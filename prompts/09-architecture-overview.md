@@ -461,3 +461,9 @@ redaction and analysis contract. No extra infrastructure or stored export object
   `/auth/action`, single Firebase sign-in parameters and its account continuation before navigation,
   then verify the final URL remains on that preview origin. Never retain or print authentication
   links, inbox addresses, screenshots, traces or video.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.

@@ -729,3 +729,17 @@ public repository.
 
 A prompt-only rebuild without those backups creates a new empty deployment. It is a product
 reconstruction, not production disaster recovery.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+Link In the press alongside Stories in navigation and the footer. Use the story card grid with publication, date, byline, headline, plain text summary, a mention label and a direct link to the source. Offer All, Mentions our group and Related reporting filters plus search. Generic mentions of owners do not count as naming the group.
+
+Use SHA-256 of the normalised HTTPS URL without fragments or tracking parameters as the document ID. Merge ten embedded references with Firestore overrides, including withdrawals. Use transactional revision checks (new 0, seed 1) to reject duplicates and stale edits. Save private contact, status, outcome notes, revision and published flag alongside the public article fields. Require publication, headline, date, summary and named or related classification before publication.
+
+Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.

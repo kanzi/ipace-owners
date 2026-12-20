@@ -8,6 +8,7 @@ require (
 	firebase.google.com/go/v4 v4.23.0
 	github.com/GoogleCloudPlatform/functions-framework-go v1.9.3
 	github.com/xuri/excelize/v2 v2.11.1
+	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
 	google.golang.org/api v0.319.0
 	google.golang.org/grpc v1.86.0
@@ -63,7 +64,6 @@ require (
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
-	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect

@@ -105,3 +105,7 @@ and behavioural assertions.
 - Run `make build`.
 - Manually review narrow and desktop layouts.
 - Check keyboard access for header navigation, mobile nav, forms, and auth-gated actions.
+
+## Cookie notice
+
+Keep the heading and explanation above the wrapping row of privacy and consent controls at every viewport width. Preserve the desktop bottom-right position and allow scrolling on small screens.

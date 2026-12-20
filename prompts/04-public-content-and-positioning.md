@@ -490,3 +490,9 @@ Promote the group’s public Instagram profile, `https://www.instagram.com/ipace
 For the October 2026 Executive Office evidence, explain that the reports are early and self-selected, and that there is no evidence yet that individual Executive Office contact changes outcomes. Recognise members may reasonably regard repeated case-by-case review as delay or divide-and-conquer unless it produces fair, timely and lasting outcomes. Invite members to record dates, responses and outcomes in private vehicle history through the member dashboard so the group can test this claim.
 
 The 2 October JLR response update must direct members who contact the Executive Office to add a private service-history entry through the member dashboard. Ask for the date sent, acknowledgement or reply timing, offer, whether it resolved the concern, and any diagnosis or repair costs. Explain that this is how the group tests whether individual review delivers fair, timely and lasting outcomes.
+
+## In the press
+
+Link In the press alongside Stories in navigation and the footer. Use the story card grid with publication, date, byline, headline, plain text summary, a mention label and a direct link to the source. Offer All, Mentions our group and Related reporting filters plus search. Generic mentions of owners do not count as naming the group.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.

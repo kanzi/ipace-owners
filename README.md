@@ -226,6 +226,7 @@ src/
       member-stories.js   # Member experience editor, evidence links and private-media submission
       story-renderer.js    # Shared public and editor story rendering
       public-member-stories.js # Published story rendering and consented impact events
+      press.js            # Public press coverage and admin editor
       admin-member-stories.js # Admin editorial, AI analysis and publication workflow
       admin-member-search.js # Server-backed member lookup
       multistep-form.js  # Multi-step form controller
@@ -993,6 +994,7 @@ the deployment value to enable lookup; without it, manual entry works.
 - `member-stories.js` — member story drafts, linked evidence, consent and private media uploads
 - `story-renderer.js` — shared safe Markdown and media rendering for published stories and editor previews
 - `public-member-stories.js` — published stories and consented impact measurement
+- `press.js` — public press coverage and private editorial and outreach tools
 - `admin-member-stories.js` — admin editing, manual AI analysis, approval and publication
 - `admin-member-search.js` — server-backed member search by identity, vehicle and preferences
 - `admin-feature-testers.js` — administrator approval of opted-in preview testers
@@ -1177,3 +1179,13 @@ charts and frozen headers are preserved; the security audit remains enabled.
 The mocked story upload browser test runs with `npm run test:e2e:stories` after installing the Playwright Chromium browser. It exercises the editor and upload API handoff without using a member account.
 
 Members can soft-delete an experience after typing DELETE. Deleted experiences are hidden from member lists, exports and public output; administrators can inspect them with the deleted status filter and can soft-delete stories after confirmation.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.

@@ -129,6 +129,10 @@ func Api(w http.ResponseWriter, r *http.Request) {
 		AdminMemberSearch(w, r)
 	case "/api/admin/feature-testers":
 		AdminFeatureTesterApproval(w, r)
+	case "/api/press":
+		pressAPI(w, r, false)
+	case "/api/admin/press":
+		pressAPI(w, r, true)
 	case "/api/stories":
 		PublicStories(w, r)
 	case "/api/story-event":

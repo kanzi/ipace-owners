@@ -1,0 +1,84 @@
+---
+layout: base.njk
+title: Press references
+description: "Review press coverage and record contact with journalists."
+permalink: /admin/press/
+noindex: true
+adminNavigation: true
+adminBreadcrumb: In the press
+eleventyExcludeFromCollections: true
+pressPage: true
+---
+{% from "partials/auth-login-gate.njk" import authLoginGate %}
+<div class="page-header page-header--compact"><div class="container"><h1 class="page-header__title">In the press</h1></div></div>
+<div class="section"><div class="container" data-admin-container>
+  {{ authLoginGate("press-email", "Sign in required", "Sign in with your admin email address.", "admin", false) }}
+  <div class="auth-gate" data-admin-only-gate hidden><h2>Access restricted</h2></div>
+  <div data-admin-content hidden class="auth-content">
+    <div data-press data-press-admin>
+      <section data-library>
+        <div class="press-toolbar">
+          <button type="button" class="btn btn--primary" data-add>Add article</button>
+          <a href="/in-the-press/">View public page</a>
+        </div>
+        <div class="press-toolbar">
+          <div class="cluster" role="group" aria-label="Filter references">
+            <button type="button" class="press-filter" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="press-filter" data-filter="draft" aria-pressed="false">Drafts</button>
+            <button type="button" class="press-filter" data-filter="published" aria-pressed="false">Published</button>
+          </div>
+          <label>Search references<input type="text" data-search placeholder="Publication, author or status"></label>
+        </div>
+        <p class="press-count" role="status" data-count>Loading references…</p>
+        <div data-list class="press-rows"></div>
+      </section>
+      <section hidden data-editor class="press-editor">
+        <button class="btn btn--secondary btn--sm" type="button" data-back>← All references</button>
+        <h2 data-editor-title>Add article</h2>
+        <fieldset class="press-fields" data-fields>
+          <legend class="sr-only">Press reference</legend>
+          <div class="dashboard-panel stack">
+            <label>Article URL<input type="url" data-field="url" maxlength="2048" placeholder="https://" required></label>
+            <a data-source target="_blank" rel="noopener noreferrer" hidden>Open original article ↗</a>
+            <details data-fallback>
+              <summary>Can’t fetch the article? Use an excerpt</summary>
+              <label>Article text<textarea rows="5" maxlength="15000" data-extract></textarea></label>
+              <p class="form-hint">Use only text you can share with Vertex AI. The excerpt replaces the web fetch and isn’t saved.</p>
+            </details>
+            <div class="cluster">
+              <button type="button" class="btn btn--secondary" data-analyse>Analyse with AI</button>
+              <button type="button" class="btn btn--secondary" data-draft>Save draft</button>
+            </div>
+            <p class="form-hint">AI suggests a summary, group mention and contact route. Check the original before publishing. No messages are sent.</p>
+            <p data-analysis role="status"></p>
+          </div>
+          <div class="dashboard-panel stack">
+            <h3>Public details</h3>
+            <label>Headline<input type="text" maxlength="300" data-field="title"></label>
+            <div class="press-pair">
+              <label>Publication<input type="text" maxlength="120" data-field="publication"></label>
+              <label>Publication date<input type="date" data-field="date"></label>
+              <label>Author (optional)<input type="text" maxlength="160" data-field="author"></label>
+              <label>Group mention<select data-field="mention"><option value="unknown">Needs checking</option><option value="named">Mentions our group</option><option value="related">Related reporting</option></select></label>
+            </div>
+            <label>Summary<textarea rows="4" maxlength="800" data-field="summary"></textarea></label>
+          </div>
+          <div class="dashboard-panel stack">
+            <h3>Private outreach</h3>
+            <p class="form-hint">Only admins can see these fields. They stay out of the AI request.</p>
+            <label>Author or publication contact<textarea data-field="contact" rows="2" maxlength="1000" placeholder="Professional email or contact page"></textarea></label>
+            <div class="press-pair">
+              <label>Contact status<select data-field="status">{% for value in ["Not contacted", "Contacted", "Replied", "Follow-up", "Closed"] %}<option>{{ value }}</option>{% endfor %}</select></label>
+            </div>
+            <label>Contact history and outcome<textarea rows="4" maxlength="4000" data-field="notes" placeholder="Dates, who made contact, response and next step"></textarea></label>
+          </div>
+          <div class="cluster">
+            <button type="button" class="btn btn--primary" data-publish>Publish article</button>
+            <button type="button" class="btn btn--secondary" data-private>Save draft</button>
+          </div>
+        </fieldset>
+        <p data-message role="status"></p>
+      </section>
+    </div>
+  </div>
+</div></div>
