@@ -438,6 +438,24 @@ deploy needs a new qualifying workflow event after the workflow change.
 - Show desktop and mobile admin navigation only after the signed-in user's ID-token claims contain
   `admin: true` or an `admin` role. Keep server-side `AdminData` verification authoritative.
 
+## InControl privacy regression
+
+Keep the file picker, local changeover date and scenario settings outside a native
+GET form. Check the preview URL stays unchanged and that the save payload has no
+locations, timestamps or file names. Never weaken ZAP rules to hide a query-string
+warning. The historical portal journey page may only show account settings. Support
+saved archives and app CSV batches without depending on a live portal export.
+
+On 18 December 2026 the signed-in historical journey request returned HTTP 502.
+This does not establish permanent removal. Keep the importer independent of the portal.
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+The environment writer supplies this default for legacy configurations without the key.
+Preserve explicit overrides including `off`. Verify ordinary members see no calculator
+and get 404 on the journey API. Only enabled admins can load totals.
+
 ## Smoke Tests
 
 - Smoke tests must run in the workflows that know the real deployed URL: the Firebase
@@ -623,21 +641,3 @@ reference; its table parts are not used as an input when creating exports.
 - The optional staging story upload journey uses `PLAYWRIGHT_STORY_E2E_ENABLED` alongside `PLAYWRIGHT_AUTH_E2E_ENABLED` and the same dedicated registered test member. It runs as a distinct job after the magic-link check, requires the member's name, display name and feature access, and creates a synthetic test vehicle if the dedicated member has none. It reuses a private draft, verifies a real MP4 upload and signed retrieval, and never retains browser traces. Detached test objects remain in the versioned story bucket and need periodic cleanup.
 
 - Staging mail uses `contact@stage.ipace-owners.org` for both sender and reply-to; the domain is verified for sending only, so replies are not expected to be delivered. Production continues using its own contact address.
-
-## InControl privacy regression
-
-Keep the file picker, local changeover date and scenario settings outside a native
-GET form. Check the preview URL stays unchanged and that the save payload has no
-locations, timestamps or file names. Never weaken ZAP rules to hide a query-string
-warning. The historical portal journey page may only show account settings. Support
-saved archives and app CSV batches without depending on a live portal export.
-
-On 18 December 2026 the signed-in historical journey request returned HTTP 502.
-This does not establish permanent removal. Keep the importer independent of the portal.
-The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
-to `admin,early-adopter,member-experiences-preview`. The existing tester approval
-grants the last role. Volunteering alone grants no access. Refresh the sign-in token
-after approval or revocation. Public Stories access has no effect on the calculator.
-The environment writer supplies this default for legacy configurations without the key.
-Preserve explicit overrides including `off`. Verify ordinary members see no calculator
-and get 404 on the journey API. Only enabled admins can load totals.
