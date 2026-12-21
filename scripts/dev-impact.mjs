@@ -4,7 +4,18 @@ import { extname } from 'node:path';
 
 // Only serve the two member pages and their static dependencies. Never write
 // the simulated identity into Eleventy's output or enable it via a site flag.
-const pages = new Set(['/member/account/', '/member/dashboard/']);
+const files = new Map([
+  ['/member/account/', '_site/member/account/index.html'],
+  ['/member/dashboard/', '_site/member/dashboard/index.html'],
+  ['/favicon.png', '_site/favicon.png'],
+  ['/assets/css/site.css', '_site/assets/css/site.css'],
+  ['/assets/data/jaguar-uk-service-providers.json', '_site/assets/data/jaguar-uk-service-providers.json'],
+  ['/assets/js/identity.js', 'scripts/dev-impact-browser.js']
+]);
+for (const name of ['journey-analysis', 'journey-widget', 'main', 'member-auth', 'member-dashboard',
+  'member-export', 'member-features', 'member-notifications', 'member-profile', 'public-stats', 'site-mode', 'surveys']) {
+  files.set(`/assets/js/${name}.js`, `_site/assets/js/${name}.js`);
+}
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
@@ -17,7 +28,8 @@ const server = createServer(async (req, res) => {
     return res.writeHead(403).end();
   }
   const path = req.url.split('?')[0];
-  if (pages.has(path + '/')) return res.writeHead(302, {Location: path + '/'}).end();
+  if (path === '/member/account') return res.writeHead(302, {Location: '/member/account/'}).end();
+  if (path === '/member/dashboard') return res.writeHead(302, {Location: '/member/dashboard/'}).end();
   if (path === '/') return res.writeHead(302, {Location: '/member/dashboard/#h572'}).end();
   if (path === '/sample.csv') {
     return res.writeHead(200, {'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="sample.csv"'}).end([
@@ -26,10 +38,8 @@ const server = createServer(async (req, res) => {
       '1000000000003,02/02/2025,09:00,02/02/2025,09:30,Start,Stop'
     ].join('\n'));
   }
-  let file = '_site' + path;
-  if (pages.has(path)) file += 'index.html';
-  else if (path === '/assets/js/identity.js') file = 'scripts/dev-impact-browser.js';
-  else if (path !== '/favicon.png' && !/^\/assets\/(?:[\w-]+\/)*[\w.-]+\.(?:css|js|json|png|svg|webp|jpg|woff2)$/.test(path)) {
+  const file = files.get(path);
+  if (!file) {
     return res.writeHead(404).end('Local preview only. Go back to the calculator.');
   }
   try {

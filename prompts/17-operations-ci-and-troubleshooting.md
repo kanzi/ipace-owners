@@ -156,7 +156,8 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
 - The Makefile is the shared command surface for local development and CI.
 - Keep `make dev-impact` as a loopback-only preview of the actual Account and My Data
   calculator with a synthetic approved member and car. Keep all identity and API
-  fixtures outside published assets. Simulate save and removal in session storage,
+  fixtures outside published assets. Use fixed redirect destinations and a fixed
+  file map for these pages and their dependencies. Reject unknown routes. Simulate save and removal in session storage,
   with no Firebase, external requests or real writes. Include a synthetic CSV and
   check account navigation, calculation, save, reload and removal at mobile and
   desktop widths with `node scripts/test-dev-impact.mjs` while the preview runs.

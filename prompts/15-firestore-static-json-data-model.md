@@ -189,7 +189,6 @@ returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge
 Each count is independent and bounded by the matched total. Aggregate by distance
 source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
 
-
 ## In the press
 
 Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.

@@ -16,6 +16,16 @@ try {
     page.on('request', req => {
       if (new URL(req.url()).origin !== origin || req.url().includes('/api/') || req.method() !== 'GET') errors.push(req.url());
     });
+    for (const route of ['/member/account', '/member/dashboard']) {
+      const response = await page.request.get(origin + route + '?preview=1', {maxRedirects:0});
+      expect(response.status()).toBe(302);
+      expect(response.headers().location).toBe(route + '/');
+    }
+    for (const route of ['/admin/', '/assets/js/admin-feature-testers.js', '/member/unknown']) {
+      const response = await page.request.get(origin + route, {maxRedirects:0});
+      expect(response.status()).toBe(404);
+      expect(response.headers().location).toBeUndefined();
+    }
     // Force the member response to win the race against dashboard setup.
     if (width === 390) await page.route('**/assets/js/member-dashboard.js', async route => {
       await page.waitForSelector('[data-auth-container][data-member-data]', {state:'attached'});
