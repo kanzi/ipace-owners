@@ -262,9 +262,11 @@ catalogue, individual stories and signed links, and check that unauthenticated w
 
 ## Repository transfers
 
-After the move to `kanzi/ipace-owners`, keep the same numeric PR author check on preview
+After the move to [kanzi/ipace-owners](https://github.com/kanzi/ipace-owners), keep the same numeric PR author check on preview
 and merged-channel cleanup. Comparing a user login with an organisation owner skips both
 jobs. Keep fork exclusion and never authorise every organisation member by default.
+Keep the Go module declaration and internal imports aligned with the repository path.
+Run `go mod tidy -diff` and `go test ./...` from `functions/firebase-go/` after a transfer.
 Update both local tfvars and examples to `github_owner = "kanzi"`. Check staging and
 production independently. Review the Workload Identity provider repository condition
 and the deployer service account principalSet together. Replace the old repository
@@ -281,8 +283,7 @@ deploy needs a new qualifying workflow event after the workflow change.
 - Deploy sequence matters:
   1. Build the site with staging Firebase web config.
   2. Deploy the Firebase Hosting preview channel and extract its generated URL.
-  3. Add that preview hostname to Firebase Auth authorized domains, replacing stale PR
-     preview domains while preserving permanent domains. The Identity Platform OpenTofu resource
+  3. Add that preview hostname to Firebase Auth authorized domains, retaining previously authorised, unexpired PR channels and permanent domains. Use the same verified preview origins for staging story upload CORS. The Identity Platform OpenTofu resource
      must ignore subsequent `authorized_domains` drift: an infrastructure apply after this step
      must never remove the active preview hostname and break magic-link continuations.
   4. Detect whether backend-related files changed.
@@ -617,3 +618,9 @@ reference; its table parts are not used as an input when creating exports.
 - The optional staging story upload journey uses `PLAYWRIGHT_STORY_E2E_ENABLED` alongside `PLAYWRIGHT_AUTH_E2E_ENABLED` and the same dedicated registered test member. It runs as a distinct job after the magic-link check, requires the member's name, display name and feature access, and creates a synthetic test vehicle if the dedicated member has none. It reuses a private draft, verifies a real MP4 upload and signed retrieval, and never retains browser traces. Detached test objects remain in the versioned story bucket and need periodic cleanup.
 
 - Staging mail uses `contact@stage.ipace-owners.org` for both sender and reply-to; the domain is verified for sending only, so replies are not expected to be delivered. Production continues using its own contact address.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.

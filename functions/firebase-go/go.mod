@@ -1,4 +1,4 @@
-module github.com/dgem/ipace-owners/functions/firebase-go
+module github.com/kanzi/ipace-owners/functions/firebase-go
 
 go 1.27.5
 

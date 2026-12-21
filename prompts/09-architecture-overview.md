@@ -73,6 +73,9 @@ Makefile                     Shared local and CI command entrypoints
 prompts/                     Sequenced rebuild/evolution prompts
 ```
 
+Use `github.com/kanzi/ipace-owners/functions/firebase-go` as the Go module path for
+the Cloud Functions and their command-line tools.
+
 Firebase/GCP is the only deployment and backend target. Do not add compatibility code for
 the retired hosting or Function platform.
 
@@ -360,7 +363,7 @@ sheet and chart format without exposing member data.
   run weekly Dependabot checks for npm, Go modules, Actions and OpenTofu, and require migration
   guide review plus full tests/build/provider validation for major updates.
 - All PRs have a read-only validation job. Only PRs authored by `dgem` (GitHub user ID `630761`) whose
-  head branch belongs to this repository may automatically request OIDC, staging secrets, or
+  head branch belongs to `kanzi/ipace-owners` may automatically request OIDC, staging secrets, or
   a staging deployment. All other PRs stop after validation, and external workflows require
   maintainer approval before that validation runs.
 - Trusted-author same-repository PRs deploy to staging preview channels and run smoke tests directly
@@ -467,3 +470,9 @@ redaction and analysis contract. No extra infrastructure or stored export object
 Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
 
 At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.

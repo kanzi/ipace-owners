@@ -36,7 +36,7 @@ We’ve built an **alpha H572 calculator**, and we need your help to check its e
 
 We’d love your help measuring the impact of H572 across the group. We’re still working out the details, and sharing will be entirely up to you, as it always has been.
 
-You can [review the code on GitHub](https://github.com/kanzi/ipace-owners/). If you spot a problem or have an idea, we’d love your help improving it.
+You can [review the code on GitHub](https://github.com/kanzi/ipace-owners). If you spot a problem or have an idea, we’d love your help improving it.
 
 To volunteer, tick “I want to try new member features before wider release” in [My Data](/member/account/). Once you have access, [choose your car](/member/dashboard/) and open “How would H572’s 90% limit affect my journeys?”
 
