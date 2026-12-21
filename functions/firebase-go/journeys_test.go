@@ -81,7 +81,7 @@ func TestJourneyAccessAndReplacement(t *testing.T) {
 	}
 	var saved *journeySummary
 	calls := 0
-	journeyStore = func(_ context.Context, uid, method string, input journeyRequest) (*journeySummary, error) {
+	journeyStore = func(_ context.Context, uid, method string, input journeyRequest) (*journeyResult, error) {
 		calls++
 		if uid != "member" || input.VehicleID != "car" {
 			return nil, errJourneyVehicle
@@ -92,7 +92,7 @@ func TestJourneyAccessAndReplacement(t *testing.T) {
 		if method == "DELETE" {
 			saved = nil
 		}
-		return saved, nil
+		return &journeyResult{Summary: saved}, nil
 	}
 	call := func(method, path, body string, want int) {
 		t.Helper()
@@ -167,6 +167,88 @@ func TestAdminJourneyTotalsOnly(t *testing.T) {
 	for _, field := range []string{"private-id", "vehicleId", "range", "speed", "consumptionTenths"} {
 		if strings.Contains(w.Body.String(), field) {
 			t.Fatal("individual identifiers or assumptions in aggregate")
+		}
+	}
+}
+
+func TestJourneyReturnTotals(t *testing.T) {
+	s := sampleJourneySummary()
+	s.Returns = []int64{1, 0, 1, 1, 0}
+	totals := aggregateJourneys([]journeySummary{s, s, sampleJourneySummary()})["measured"]
+	if totals == nil || len(totals.Returns) != 5 || totals.Returns[0] != 2 || totals.Returns[2] != 2 {
+		t.Fatal("return totals")
+	}
+	for _, bad := range [][]int64{{1}, {1, 0, 0, 2, 0}, {1, -1, 0, 0, 0}, {0, 0, 0, 0, 0}} {
+		s.Returns = bad
+		if s.valid() {
+			t.Fatal("invalid returns accepted")
+		}
+	}
+}
+
+func TestJourneyHistoryBoundary(t *testing.T) {
+	summary := sampleJourneySummary()
+	row := journeyRow{Key: strings.Repeat("a", 32), DayKey: strings.Repeat("b", 32), Period: "before", Seconds: 1800, Metres: 10000, EnergyWh: 2000, RegenWh: -1, SpeedTenths: -1}
+	other := row
+	other.Key = strings.Repeat("c", 32)
+	input := journeyRequest{VehicleID: "car", Summary: &summary, Rows: []journeyRow{row, other}}
+	if !input.valid(true) || input.valid(false) {
+		t.Fatal("history validation")
+	}
+	input.Rows[0].Outing = 1
+	if input.valid(true) {
+		t.Fatal("orphan return")
+	}
+	input.Rows[1].Outing = 1
+	summary.Returns = []int64{1, 0, 1, 1, 0}
+	if !input.valid(true) {
+		t.Fatal("matched return")
+	}
+	summary.Returns[0] = 2
+	if input.valid(true) {
+		t.Fatal("too many returns")
+	}
+	summary.Returns = nil
+	input.Rows[0] = row
+	for _, change := range []func(*journeyRow){
+		func(r *journeyRow) { r.Outing = 3 },
+		func(r *journeyRow) { r.Key = row.Key }, func(r *journeyRow) { r.DayKey = "2026-12-20" },
+		func(r *journeyRow) { r.Period = "after" }, func(r *journeyRow) { r.Seconds = 86401 },
+		func(r *journeyRow) { r.RegenWh = 500001 }, func(r *journeyRow) { r.Metres = -2 },
+		func(r *journeyRow) { r.SpeedTenths = 3501 }, func(r *journeyRow) { r.DayKey = r.Key },
+	} {
+		input.Rows[1] = other
+		change(&input.Rows[1])
+		if input.valid(true) {
+			t.Fatal("invalid record accepted")
+		}
+	}
+	input.Rows[1] = other
+	missing := row
+	missing.Key = strings.Repeat("d", 32)
+	missing.DayKey = strings.Repeat("e", 32)
+	missing.Metres = -1
+	input.Rows = append(input.Rows, missing)
+	if !input.valid(true) {
+		t.Fatal("complete day totals should allow omitted days without a speed")
+	}
+	input.Rows[2].DayKey = row.DayKey
+	if input.valid(true) {
+		t.Fatal("partial driving day was counted as complete")
+	}
+	input.Summary = nil
+	if !input.valid(true) {
+		t.Fatal("private save requires no public summary")
+	}
+	if journeyKey("user", "car", "secret") == journeyKey("other", "car", "secret") || journeyKey("user", "car", "secret") == journeyKey("user", "second", "secret") {
+		t.Fatal("shared tag keys")
+	}
+	b, _ := json.Marshal(input)
+	for _, field := range []string{"latitude", "address", "date", "timestamp", "filename", "index"} {
+		body := strings.Replace(string(b), `"seconds":`, `"`+field+`":1,"seconds":`, 1)
+		var decoded journeyRequest
+		if decodeJSON(httptest.NewRequest("POST", "/", strings.NewReader(body)), &decoded) == nil {
+			t.Fatal("unexpected field accepted", field)
 		}
 	}
 }

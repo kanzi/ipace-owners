@@ -30,14 +30,20 @@ Depending on what you choose to provide, we may collect:
   an administrator's separate identity-verification decision.
 - Vehicle registration, country, model year, mileage, ownership dates, and the final six
   characters of a VIN.
-- Optional InControl summaries linked to your vehicle. If you choose **Save and contribute**,
-  we keep counts and totals for driving days, trips, distance, time and energy by distance
-  band and charge-limit period, including regenerated energy, speed bands, your range,
-  units and any speed or energy assumptions. Battery scenario settings and prices stay local.
-  Admins can compare group totals to estimate the impact of a reduced range. Your CSV or JSON files, GPS
-  coordinates, addresses, individual journey dates and times, and changeover date stay on
-  your device. You can replace or remove the saved summary under My Data. Deleting the
-  vehicle removes its summary too.
+- Optional InControl journeys linked to your vehicle. When you choose to save, we keep
+  numbered journeys with duration, charge-limit period and available distance, average
+  speed, energy used and energy regenerated. Keyed hashes let us match overlapping
+  exports and group trips by day. We use city or address labels in your browser to
+  match return journeys. We store a number linking the legs of each matched return. These records are personal data. Your original
+  files, locations, exact dates, clock times and changeover date stay on your device.
+  We can associate trips with one another and with your car.
+- **Save privately for later** keeps journeys out of group totals and withdraws any
+  previous contribution for this car. **Save journeys and contribute** also stores
+  your range, units, speed or consumption assumptions and totals by distance band
+  and period for the admin group report. We include the number of matched returns
+  analysed and how many newly need a top-up at 40, 20, 10 and zero miles of reserve.
+  Your chosen reserve, prices and battery settings stay local. Remove saved journeys under My Data or delete the vehicle to erase both
+  the records and their contribution.
 - Battery State of Health readings, measurement dates, mileage, and source.
 - Service, fault, repair, recall, and inspection records, including notes, campaigns,
   status, service-provider name and postcode, fix duration, courtesy vehicle information,

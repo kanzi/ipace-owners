@@ -74,7 +74,7 @@ Date fields must not be in the future. Enforce this both in the browser and in
 ## Frontend copy and result state
 
 - The vehicle page callout should say that this form registers one I-PACE and that, after
-  saving, members can use My Data to add further SoH readings and service/fault history.
+  saving, members can use My I-PACE Data to add further SoH readings and service/fault history.
 - Do not describe service or fault history as unavailable now that the member workspace
   supports it.
 - Keep fuller recall, repair, loan car, payment, goodwill and evidence upload collection

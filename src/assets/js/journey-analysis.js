@@ -51,6 +51,15 @@
     return /^\d+(?:[.,]\d+)?$/.test(raw) ? Number(raw.replace(',', '.')) : NaN;
   }
 
+  // Temporary matching hints never become enumerable trip or submission fields.
+  var endpoints = new WeakMap();
+  function area(value) {
+    if (typeof value !== 'string') return '';
+    var parts = value.trim().toLowerCase().split(',');
+    var name = parts.length >= 3 ? parts[parts.length - 2] : parts[0];
+    return name.replace(/^\s*[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}\s+/,'').trim();
+  }
+
   function columns(row) {
     var headers = row.map(function (s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); });
     function find(pattern) { return headers.findIndex(function (s) { return pattern.test(s); }); }
@@ -60,6 +69,7 @@
     var end = find(/^(?:journey |trip )?(?:end|finish)(?: date(?: (?:and )?time)?)?$/);
     return {
       start: start < 0 ? from : start, end: end < 0 ? to : end, from: from, to: to,
+      origin: find(/^start location$/), destination: find(/^end location$/),
       km: find(/^(?:(?:journey|trip) )?distance (km|kilometres|kilometers)$/),
       mi: find(/^(?:(?:journey|trip) )?distance (mi|miles)$/),
       energy: find(/^(?:total )?energy(?: used| consumed| consumption)? kwh$/),
@@ -84,6 +94,7 @@
       accept({
         start: instant(item.startDateInUserFormat, item.startTimeInUserFormat),
         end: instant(item.endDateInUserFormat, item.endTimeInUserFormat),
+        origin:item.startCity || item.startAddress, destination:item.endCity || item.endAddress,
         duration: item.tripDurationFormatted,
         distance: item.tripDistance,
         factor: /^(mi|miles)$/.test(unit) ? mile : /^(km|kilometres|kilometers)$/.test(unit) ? 1 : NaN,
@@ -100,7 +111,7 @@
     readCSV(text, function (row) {
       if (!cols) {
         length = row.length;
-        if (length === 7 && /^\d+$/.test(row[0])) cols = { start: 1, from: 2, end: 3, to: 4 };
+        if (length === 7 && /^\d+$/.test(row[0])) cols = { start: 1, from: 2, end: 3, to: 4, origin:5, destination:6 };
         else {
           cols = columns(row);
           if (cols.start < 0 || cols.end < 0) throw new Error('Choose an InControl journey CSV with start and end dates and times.');
@@ -111,6 +122,7 @@
       accept({
         start: instant(row[cols.start], cols.from === cols.start ? '' : row[cols.from]),
         end: instant(row[cols.end], cols.to === cols.end ? '' : row[cols.to]),
+        origin:row[cols.origin], destination:row[cols.destination],
         duration: row[cols.duration],
         distance: row[cols.km >= 0 ? cols.km : cols.mi],
         factor: cols.km >= 0 ? 1 : mile,
@@ -137,10 +149,12 @@
       var key = record.start + '/' + record.end;
       var trip = seen.get(key);
       if (!trip) {
-        trip = {day: Math.floor(record.start / 86400000), seconds: seconds, km: NaN, energy: NaN, regen: NaN, speed: NaN, rate: NaN};
+        trip = {start:record.start, end:record.end, day: Math.floor(record.start / 86400000), seconds: seconds, km: NaN, energy: NaN, regen: NaN, speed: NaN, rate: NaN};
         seen.set(key, trip);
         trips.push(trip);
       } else duplicates++;
+      var from = area(record.origin), to = area(record.destination);
+      if (from && to) endpoints.set(trip, {from:from, to:to});
       if (!isFinite(trip.km)) trip.km = km;
       if (!isFinite(trip.speed) && record.speed <= 350) trip.speed = record.speed;
       if (!isFinite(trip.energy) && record.energy <= 500) trip.energy = record.energy;
@@ -162,6 +176,189 @@
     return { trips: trips, skipped: skipped, duplicates: duplicates, needsSpeed: trips.some(function (t) { return !isFinite(t.km); }) };
   }
 
+  // These tags allow later batches to overlap without publishing a timeline.
+  // The owner-only key is stable across devices and separate from stored rows.
+  async function tagTrips(trips, secret) {
+    var encoder = new TextEncoder();
+    var key = await crypto.subtle.importKey('raw', encoder.encode(secret), {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+    var days = new Map();
+    async function tag(value) {
+      var bytes = await crypto.subtle.sign('HMAC', key, encoder.encode(value));
+      return Array.from(new Uint8Array(bytes, 0, 16), function (n) { return n.toString(16).padStart(2, '0'); }).join('');
+    }
+    for (var i = 0; i < trips.length; i += 128) {
+      await Promise.all(trips.slice(i, i + 128).map(async function (trip) {
+        if (!days.has(trip.day)) days.set(trip.day, tag('day/' + trip.day));
+        trip.dayKey = await days.get(trip.day);
+        trip.key = await tag('trip/' + trip.start + '/' + trip.end);
+      }));
+    }
+  }
+
+  function periodFor(trip, options, change) {
+    if (trip.savedPeriod) return trip.savedPeriod;
+    return options.period === 'split' ? ((trip.localDay == null ? trip.day : trip.localDay) < change ? 'before' : 'after') : options.period;
+  }
+
+  // Link consecutive legs back to the most frequent departure area. A gap
+  // in place continuity, overlapping timestamps or a missing endpoint breaks a chain.
+  function linkReturns(local, trips) {
+    var starts = new Map(), indices = new Map();
+    trips.forEach(function (t,i) { indices.set(t.key,i+1); });
+    var legs = Array.from(local.values()).sort(function (a,b) { return a.start-b.start; });
+    legs.forEach(function (t) {
+      var pair = endpoints.get(t);
+      if (pair) starts.set(pair.from, (starts.get(pair.from) || 0)+1);
+    });
+    var base, highest = 0;
+    starts.forEach(function (n,place) {
+      if (n > highest) { highest = n; base = place; }
+    });
+    var chain = [], last, end;
+    legs.forEach(function (t) {
+      var pair = endpoints.get(t);
+      if (!pair || t.record.outing || pair.from !== last || t.start < end || pair.from === base) chain = [];
+      if (!pair || t.record.outing) return;
+      if (pair.from === base || chain.length) chain.push(t.record);
+      last = pair.to;
+      end = t.end;
+      if (last === base && chain.length > 1) {
+        var index = indices.get(chain[0].key);
+        chain.forEach(function (record) { record.outing = index; });
+        chain = [];
+      }
+    });
+  }
+
+  function mergeBatches(rows, batches) {
+    var local = new Map();
+    var seen = new Map(), periods = new Map(), duplicates = 0, skipped = 0;
+    function unpack(n, factor) { return n < 0 ? NaN : n / factor; }
+    rows.forEach(function (row) {
+      periods.set(row.dayKey, row.period);
+      seen.set(row.key, {key:row.key, day:row.dayKey, outing:row.outing, seconds:row.seconds, savedPeriod:row.period,
+        km:unpack(row.metres,1000), energy:unpack(row.energyWh,1000), regen:unpack(row.regenWh,1000), speed:unpack(row.speedTenths,10)});
+    });
+    var overlap = batches.map(function (batch) {
+      skipped += batch.skipped;
+      var matches = batch.duplicates;
+      batch.trips.forEach(function (trip) {
+        var previous = seen.get(trip.key);
+        if (previous) {
+          matches++;
+          ['km','energy','regen','speed'].forEach(function (field) {
+            if (!isFinite(previous[field]) && isFinite(trip[field])) previous[field] = trip[field];
+          });
+        } else {
+          seen.set(trip.key, {key:trip.key, day:trip.dayKey, localDay:trip.day, savedPeriod:periods.get(trip.dayKey),
+            seconds:trip.seconds, km:trip.km, energy:trip.energy, regen:trip.regen, speed:trip.speed});
+        }
+        if (!local.has(trip.key) || endpoints.has(trip)) {
+          var leg = {start:trip.start, end:trip.end, record:seen.get(trip.key)};
+          endpoints.set(leg,endpoints.get(trip));
+          local.set(trip.key,leg);
+        }
+      });
+      duplicates += matches;
+      return matches;
+    });
+    var trips = Array.from(seen.values());
+    linkReturns(local,trips);
+    return {trips:trips, duplicates:duplicates, overlap:overlap, skipped:skipped,
+      needsSpeed:trips.some(function (t) { return !isFinite(t.km); })};
+  }
+
+  // Allowlist the wire format. Index is the one-based position in this array.
+  function project(data, options) {
+    var change = instant(options.change, '00:00') / 86400000;
+    function pack(n, factor) { return isFinite(n) ? Math.round(n * factor) : -1; }
+    return data.trips.map(function (trip) {
+      return {...(trip.outing ? {outing:trip.outing} : {}), key:trip.key, dayKey:trip.day, seconds:trip.seconds, period:periodFor(trip, options, change),
+        metres:pack(trip.km,1000), energyWh:pack(trip.energy,1000), regenWh:pack(trip.regen,1000), speedTenths:pack(trip.speed,10)};
+    });
+  }
+
+  function fullRange(range, health, basis) {
+    return basis === 'new' ? Math.round(range * health / 100) : range;
+  }
+
+  // Never interpret a missing leg as zero distance on a return journey.
+  function rangeTrips(data, speed) {
+    if (speed) return data.trips;
+    var incomplete = new Set();
+    data.trips.forEach(function (t) { if (!isFinite(t.km)) incomplete.add(t.day); });
+    return data.trips.filter(function (t) { return !incomplete.has(t.day); });
+  }
+
+  // Similar distances are a clue, not evidence of a shared destination.
+  // Distances inside the model are in km. Apply one reserve per outing,
+  // using that outing’s distance-weighted energy consumption.
+  function compareReturns(data, options, capacity, health, reserveKm) {
+    var unit = options.unit === 'mi' ? mile : 1;
+    var usable = capacity * health / 100;
+    var linked = data.trips.some(function (t) { return t.outing; });
+    var journeys = new Map(), unmatched = 0;
+    data.trips.forEach(function (t,i) {
+      if (linked && !t.outing) { unmatched++; return; }
+      var key = linked ? t.outing : i;
+      var j = journeys.get(key) || {km:0, energy:0, estimated:false};
+      var km = isFinite(t.km) ? t.km : options.speed ? options.speed * unit * t.seconds / 3600 : NaN;
+      j.km += km;
+      j.estimated = j.estimated || !isFinite(t.km);
+      j.energy += t.energy;
+      journeys.set(key,j);
+    });
+    var complete = Array.from(journeys.values()).filter(function (j) { return j.km > 0; });
+    var thresholds = [40*mile,20*mile,10*mile,0];
+    var counts = [complete.length,0,0,0,0];
+    var estimated = 0;
+    function arrivalBand(km) {
+      if (km < -1e-8) return 4;
+      if (km <= 10*mile + 1e-8) return 3;
+      if (km < 20*mile - 1e-8) return 2;
+      return km < 40*mile - 1e-8 ? 1 : 0;
+    }
+    var scenarios = [100,90,80,72].map(function (limit) {
+      var arrivals = [0,0,0,0,0];
+      var budget = usable * limit / 100;
+      var buckets = new Map(), over = 0, extra = 0, added = 0;
+      complete.forEach(function (j) {
+        var measured = j.energy > 0 && isFinite(j.energy);
+        var rate = measured ? j.energy / j.km : options.consumption ? options.consumption / (100*unit) : usable / (options.range*unit);
+        var energy = measured ? j.energy : j.km * rate;
+        arrivals[arrivalBand((budget-energy)/rate)]++;
+        var demand = energy + reserveKm * rate;
+        var before = demand > usable + 1e-8, after = demand > budget + 1e-8;
+        var delta = Math.max(0,Math.min(demand,usable)-budget);
+        if (limit === 90) {
+          if (!measured || j.estimated) estimated++;
+          thresholds.forEach(function (km,i) {
+            var need = energy + km * rate;
+            if (need <= usable + 1e-8 && need > budget + 1e-8) counts[i+1]++;
+          });
+        }
+        if (after) over++;
+        if (after && !before) extra++;
+        added += delta;
+        var distance = j.km / unit, bucket = Math.round(distance / 10);
+        var g = buckets.get(bucket) || {total:0,affected:0,already:0,extra:0,min:Infinity,max:0};
+        g.total++;
+        g.min = Math.min(g.min,distance);
+        g.max = Math.max(g.max,distance);
+        if (before) g.already++;
+        else if (after) g.affected++;
+        g.extra += delta;
+        buckets.set(bucket,g);
+      });
+      var groups = Array.from(buckets.values()).filter(function (g) {
+        return g.total >= 2 && (g.affected || g.already);
+      }).sort(function (a,b) { return b.affected-a.affected || b.extra-a.extra; });
+      return {arrivals:arrivals,limit:limit,budget:budget,over:over,extra:extra,added:added,groups:groups};
+    });
+    return {linked:linked, unmatched:unmatched, omitted:journeys.size-complete.length,
+      estimated:estimated, counts:counts, scenarios:scenarios};
+  }
+
   function group(period) {
     return { period: period, slow: 0, middle: 0, fast: 0, days: 0, extraDays: 0, longDays: 0, extraTrips: 0, longTrips: 0,
       bands: [0,1,2,3,4].map(function () {
@@ -178,14 +375,14 @@
     var change = instant(options.change, '00:00') / 86400000;
     if (options.period === 'split' && !isFinite(change)) throw new Error('Choose the date the limit started.');
     if (!(range >= 10000 && range <= 1000000)) throw new Error('Enter your typical range before the limit.');
-    if (data.needsSpeed && !(speed > 0 && speed <= 200)) throw new Error('Enter a realistic overall average speed.');
+    if (data.needsSpeed && options.speed && !(speed > 0 && speed <= 200)) throw new Error('Enter a realistic overall average speed.');
     var groups = new Map(), days = new Map();
     function classify(g, metres, suffix) {
       if (metres > range) g['long' + suffix]++;
       else if (metres > limited) g['extra' + suffix]++;
     }
-    data.trips.forEach(function (trip) {
-      var period = options.period === 'split' ? (trip.day < change ? 'before' : 'after') : options.period;
+    rangeTrips(data, options.speed).forEach(function (trip) {
+      var period = periodFor(trip, options, change);
       if (!groups.has(period)) groups.set(period, group(period));
       var g = groups.get(period);
       var exactMetres = 1000 * (isFinite(trip.km) ? trip.km : speed * trip.seconds / 3600);
@@ -207,34 +404,8 @@
       days.set(trip.day, {group: g, metres: (days.get(trip.day) || {metres: 0}).metres + exactMetres});
     });
     days.forEach(function (day) { day.group.days++; classify(day.group, Math.round(day.metres), 'Days'); });
-    return { version: 1, consumptionTenths: Math.round((options.consumption || 0) * 10), unit: options.unit, range: options.range, speed: data.needsSpeed ? options.speed : 0,
+    return { version: 1, consumptionTenths: Math.round((options.consumption || 0) * 10), unit: options.unit, range: options.range, speed: data.needsSpeed ? options.speed || 0 : 0,
       groups: Array.from(groups.values()).sort(function (a,b) { return b.period.localeCompare(a.period); }) };
   }
-  // Optional local exploration only. Omit the whole start-day if any energy
-  // reading is unavailable. Only actual readings and exported rates qualify.
-  function energyScenarios(data, capacity, health, reserve) {
-    var days = new Map();
-    data.trips.forEach(function (t) {
-      var previous = days.has(t.day) ? days.get(t.day) : 0;
-      days.set(t.day, previous + t.energy);
-    });
-    var complete = Array.from(days.values()).filter(Number.isFinite);
-    var usable = capacity * health / 100;
-    var baseline = Math.round(usable * (100 - reserve) * 10);
-    return [100,90,80,72].map(function (limit) {
-      var budget = Math.round(usable * (limit - reserve) * 10);
-      var over = 0, extra = 0, addedWh = 0;
-      complete.forEach(function (kwh) {
-        var demand = Math.round(kwh * 1000);
-        if (demand > budget) {
-          over++;
-          if (demand <= baseline) extra++;
-          addedWh += Math.min(demand, baseline) - budget;
-        }
-      });
-      return {limit:limit, days:complete.length, omitted:days.size - complete.length,
-        budget:budget / 1000, over:over, extra:extra, added:addedWh / 1000};
-    });
-  }
-  window.ipaceJourneys = {energyScenarios: energyScenarios, parse: parse, analyse: analyse, limits: limits, mile: mile};
+  window.ipaceJourneys = {fullRange:fullRange, tagTrips:tagTrips, mergeBatches:mergeBatches, project:project, compareReturns:compareReturns, parse: parse, analyse: analyse, limits: limits, mile: mile};
 }());

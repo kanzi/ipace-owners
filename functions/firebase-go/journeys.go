@@ -36,6 +36,8 @@ type journeyGroup struct {
 }
 
 type journeySummary struct {
+	// Matched returns, then new top-ups at 40, 20, 10 and zero miles.
+	Returns           []int64        `json:"returns,omitempty" firestore:"returns,omitempty"`
 	ConsumptionTenths int64          `json:"consumptionTenths" firestore:"consumptionTenths"`
 	Version           int64          `json:"version" firestore:"version"`
 	Unit              string         `json:"unit" firestore:"unit"`
@@ -50,14 +52,14 @@ var journeyVehicleID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,100}$`)
 // converted to whole metres by the browser for both display units.
 func (s journeySummary) valid() bool {
 	if s.ConsumptionTenths < 0 || s.ConsumptionTenths > 1600 || (s.Unit == "km" && s.ConsumptionTenths > 1000) || s.Version != 1 || (s.Unit != "mi" && s.Unit != "km") || s.Range < 10 || s.Range > 1000 || s.Speed < 0 || s.Speed > 200 ||
-		(s.Unit == "mi" && (s.Speed > 124 || s.Range > 621)) || len(s.Groups) < 1 || len(s.Groups) > 2 {
+		(s.Unit == "mi" && (s.Speed > 124 || s.Range > 621)) || len(s.Groups) < 1 || len(s.Groups) > 3 {
 		return false
 	}
 	seen := map[string]bool{}
 	edges := []int64{0, 8047, 32187, 96561, 241402, 4800001}
 	var total int64
 	for _, g := range s.Groups {
-		if seen[g.Period] || (g.Period != "before" && g.Period != "after" && !(g.Period == "unknown" && len(s.Groups) == 1)) || len(g.Bands) != 5 {
+		if seen[g.Period] || (g.Period != "before" && g.Period != "after" && g.Period != "unknown") || len(g.Bands) != 5 {
 			return false
 		}
 		seen[g.Period] = true
@@ -81,10 +83,22 @@ func (s journeySummary) valid() bool {
 			return false
 		}
 	}
+	if s.Returns != nil {
+		if len(s.Returns) != 5 || s.Returns[0] < 1 || s.Returns[0] > 15000 {
+			return false
+		}
+		for _, n := range s.Returns[1:] {
+			if n < 0 || n > s.Returns[0] {
+				return false
+			}
+		}
+	}
 	return true
 }
 
 type journeyRequest struct {
+	Rows      []journeyRow    `json:"rows"`
+	Revision  string          `json:"revision"`
 	VehicleID string          `json:"vehicleId"`
 	Summary   *journeySummary `json:"summary"`
 }
@@ -112,8 +126,13 @@ func MemberJourneys(w http.ResponseWriter, r *http.Request) {
 	}
 	var input journeyRequest
 	if r.Method == "POST" {
-		r.Body = http.MaxBytesReader(w, r.Body, 8192)
-		if decodeJSON(r, &input) != nil || input.Summary == nil || !input.Summary.valid() {
+		limit := int64(8192)
+		history := r.URL.Query().Get("history") == "1"
+		if history {
+			limit = 7 << 20
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
+		if decodeJSON(r, &input) != nil || !input.valid(history) {
 			writeJSON(w, 400, map[string]string{"error": "Invalid journey summary"})
 			return
 		}
@@ -125,6 +144,10 @@ func MemberJourneys(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result, err := journeyStore(r.Context(), user.UID, r.Method, input)
+	if errors.Is(err, errJourneyConflict) {
+		writeJSON(w, 409, map[string]string{"error": "Refresh to load saved journeys before importing again"})
+		return
+	}
 	if errors.Is(err, errJourneyVehicle) {
 		writeJSON(w, 404, map[string]string{"error": "Vehicle unavailable"})
 		return
@@ -133,18 +156,18 @@ func MemberJourneys(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 500, map[string]string{"error": "Journey summary unavailable"})
 		return
 	}
-	writeJSON(w, 200, map[string]any{"summary": result})
+	writeJSON(w, 200, result)
 }
 
 // Read ownership in the transaction so a concurrent vehicle deletion cannot
 // leave an orphan summary. A replacement never increments an existing total.
-func storeJourneys(ctx context.Context, uid, method string, input journeyRequest) (*journeySummary, error) {
+func storeJourneys(ctx context.Context, uid, method string, input journeyRequest) (*journeyResult, error) {
 	db, err := firestoreClient(ctx)
 	if err != nil {
 		return nil, err
 	}
 	ref := db.Collection("journeySummaries").Doc(input.VehicleID)
-	var result *journeySummary
+	var result *journeyResult
 	err = db.RunTransaction(ctx, func(ctx context.Context, tx *firestore.Transaction) error {
 		result = nil
 		doc, e := tx.Get(db.Collection("vehicles").Doc(input.VehicleID))
@@ -158,35 +181,14 @@ func storeJourneys(ctx context.Context, uid, method string, input journeyRequest
 		if doc.DataTo(&v) != nil || !vehicleOwnedBy(v, uid) || recordDeleted(v.Review) {
 			return errJourneyVehicle
 		}
-		switch method {
-		case "DELETE":
-			return tx.Delete(ref)
-		case "POST":
-			result = input.Summary
-			return tx.Set(ref, *input.Summary)
-		default:
-			saved, e := tx.Get(ref)
-			if status.Code(e) == codes.NotFound {
-				return nil
-			}
-			if e != nil {
-				return e
-			}
-			var summary journeySummary
-			if e = saved.DataTo(&summary); e != nil {
-				return e
-			}
-			if !summary.valid() {
-				return errors.New("invalid saved summary")
-			}
-			result = &summary
-			return nil
-		}
+		result, e = journeyHistory(ctx, tx, ref, uid, method, input)
+		return e
 	})
 	return result, err
 }
 
 type journeyTotals struct {
+	Returns  []int64        `json:"returns,omitempty"`
 	Vehicles int            `json:"vehicles"`
 	Groups   []journeyGroup `json:"groups"`
 }
@@ -206,6 +208,14 @@ func aggregateJourneys(summaries []journeySummary) map[string]*journeyTotals {
 		}
 		t := totals[source]
 		t.Vehicles++
+		if summary.Returns != nil {
+			if t.Returns == nil {
+				t.Returns = make([]int64, 5)
+			}
+			for i, n := range summary.Returns {
+				t.Returns[i] += n
+			}
+		}
 		for _, g := range summary.Groups {
 			var target *journeyGroup
 			for i := range t.Groups {

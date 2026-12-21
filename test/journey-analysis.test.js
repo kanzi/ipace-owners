@@ -21,7 +21,9 @@ test('InControl seven-column CSV keeps only day, elapsed time and numeric measur
   assert.equal(summary.groups[0].bands[3].modelWh,35000);
   assert.equal(summary.groups[0].bands[3].energyCount,0);
   assert.doesNotMatch(JSON.stringify(summary), /Secret|Private|GPS|1234567890123|22:00|2025|day"|change/);
-  assert.throws(() => analyse(data,{...options,speed:0}),/speed/);
+  assert.equal(analyse(data,{...options,speed:0}).groups.length,0);
+  assert.equal(analyse(data,{...options,speed:undefined}).groups.length,0);
+  assert.throws(() => analyse(data,{...options,speed:-1}),/speed/);
 });
 
 test('count a round trip once per driving day and do not compound an existing cap', () => {
@@ -118,18 +120,113 @@ test('metric consumption is per 100 km, zero rate is unavailable and malformed J
   assert.throws(()=>parse(['{}']),/JSON list/);
 });
 
-test('battery scenarios use complete days and compare shortfalls to the original limit once', () => {
-  const values = context.window.ipaceJourneys.energyScenarios({trips:[
-    {day:1,energy:40},{day:1,energy:28},{day:2,energy:80},{day:3,energy:NaN},{day:3,energy:95}
-  ]},100,80,10);
-  const [base,capped,lower,restricted] = values;
-  assert.equal(base.budget,72);
-  assert.equal(base.days,2);
-  assert.equal(base.omitted,1);
-  assert.equal(base.over,1);
-  assert.equal(capped.budget,64);
-  assert.equal(capped.extra,1);
-  assert.equal(capped.added,12);
-  assert.equal(lower.budget,56);
-  assert.equal(restricted.budget,49.6);
+test('overlapping exports merge across saves without exporting time, location or file data', async () => {
+  context.crypto = require('node:crypto').webcrypto;
+  context.TextEncoder = TextEncoder;
+  const {tagTrips, mergeBatches, project} = context.window.ipaceJourneys;
+  const first = parse([legacy]);
+  const second = parse([[header,'01/04/2025,22:00,02/04/2025,00:00,50,15,Secret',
+    '02/04/2025,11:00,02/04/2025,12:00,30,10,Secret'].join('\n')]);
+  await tagTrips(first.trips, 'one');
+  await tagTrips(second.trips, 'one');
+  const saved = project(mergeBatches([], [first]), options);
+  assert.equal(saved[0].metres, -1);
+  const combined = mergeBatches(saved, [second]);
+  assert.equal(combined.trips.length, 2);
+  assert.equal(combined.overlap[0], 1);
+  const rows = project(combined, {...options, period:'split',change:'2025-04-02'});
+  assert.equal(rows[0].key, saved[0].key);
+  assert.equal(rows[0].period, 'unknown');
+  assert.equal(rows[1].period, 'after');
+  assert.equal(rows[0].metres, 80467);
+  assert.equal(rows[0].energyWh, 15000);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['dayKey','energyWh','key','metres','period','regenWh','seconds','speedTenths']);
+  assert.match(rows[0].dayKey, /^[a-f0-9]{32}$/);
+  assert.notEqual(rows[0].dayKey, rows[1].dayKey);
+  assert.equal(mergeBatches(rows,[second]).duplicates,2);
+  await tagTrips(first.trips,'two');
+  assert.notEqual(first.trips[0].key,rows[0].key);
+  assert.notEqual(first.trips[0].dayKey,rows[0].dayKey);
+});
+
+test('70–80% SoH scales new range once and leaves current real range alone', () => {
+  const {fullRange, compareReturns} = context.window.ipaceJourneys;
+  for (const health of [70,75,80]) {
+    assert.equal(fullRange(200,health,'new'),health * 2);
+    assert.equal(fullRange(200,health,'current'),200);
+    const values = compareReturns({trips:[{km:100,energy:65}]},options,100,health,0).scenarios;
+    assert.equal(values[1].budget,health * 0.9);
+    assert.equal(values[1].extra,health===70?1:0);
+  }
+});
+
+test('optional speed never turns a partial return day into a short trip', () => {
+  const data = parse([[header,measured('01/02/2025','08:00','10:00',190,60),
+    measured('01/02/2025','12:00','13:00','',5),measured('02/02/2025','08:00','10:00',190,60)].join('\n')]);
+  const opts = {...options,speed:0};
+  const summary = analyse(data,opts);
+  assert.equal(summary.groups[0].days,1);
+  assert.equal(summary.groups[0].extraDays,1);
+  assert.equal(summary.groups[0].extraTrips,1);
+  assert.equal(analyse(data,options).groups[0].days,2);
+});
+
+const {compareReturns,mergeBatches,project,mile} = context.window.ipaceJourneys;
+test('out-of-order overlapping imports link overnight returns, stopovers and separate same-day returns', async () => {
+  context.crypto = require('node:crypto').webcrypto;
+  context.TextEncoder = TextEncoder;
+  const csv = header + ',Start location,End location';
+  const a = measured('01/02/2025','16:00','18:00',80,30)+',Base,Away';
+  const b = measured('02/02/2025','08:00','09:00',3,1)+',Away,Other';
+  const c = measured('02/02/2025','09:30','11:00',80,31)+',Other,Base';
+  const d = measured('02/02/2025','12:30','14:00',80,31)+',Base,Away';
+  const e = measured('02/02/2025','15:30','17:00',83,31)+',Away,Base';
+  const batches = [[csv,b,c,d,e],[csv,a,b]].map(rows=>parse([rows.join('\n')]));
+  for (const batch of batches) await context.window.ipaceJourneys.tagTrips(batch.trips,'sample');
+  const merged=mergeBatches([],batches);
+  const rows=project(merged,options);
+  assert.doesNotMatch(JSON.stringify(rows),/Base|Away|Other|GPS|2025-02/);
+  assert.equal(rows.length,5);
+  assert.equal(rows[0].outing,rows[4].outing);
+  assert.notEqual(rows[0].outing,rows[2].outing);
+  for (const data of [merged,mergeBatches(rows,[])]) {
+    const model=compareReturns(data,options,84,85,20*mile);
+    assert.deepEqual([...model.counts],[2,0,2,2,0]);
+    assert.equal(model.scenarios[1].extra,2);
+    assert.equal(model.scenarios[1].groups[0].total,2);
+    assert.ok(Math.abs(model.scenarios[1].added-2*(62*183/163-64.26))<0.001);
+    assert.equal(compareReturns(data,options,84,85,0).scenarios[1].extra,0);
+  }
+});
+
+test('distance reserve compares each threshold independently, including exact equality and kilometre inputs', () => {
+  const data={trips:[{km:80*mile,energy:80},{km:96*mile,energy:96}]};
+  for (const unit of ['mi','km']) {
+    const model=compareReturns(data,{...options,unit},100,100,10*mile);
+    assert.equal(model.linked,false);
+    assert.deepEqual([...model.counts],[2,0,1,0,1]);
+    assert.equal(model.scenarios[1].over,1);
+    assert.equal(model.scenarios[1].extra,0);
+    assert.equal(model.scenarios[1].added,10);
+  }
+});
+
+test('a missing distance excludes the whole return and a broken chain cannot become a return', () => {
+  const trips=[{km:80*mile,energy:33,outing:1},{km:NaN,seconds:7200,energy:34,outing:1},{km:8,energy:3}];
+  const model=compareReturns({trips},{...options,speed:0},84,85,0);
+  assert.equal(model.omitted,1);
+  assert.equal(model.unmatched,1);
+  assert.equal(model.counts[0],0);
+  const csv=[header+',Start location,End location',measured('01/02/2025','08:00','10:00',85,34)+',Base,Away',
+    measured('01/02/2025','16:00','18:00',85,34)+',Elsewhere,Base'];
+  const batch=parse([csv.join('\n')]);
+  batch.trips.forEach(t=>{t.key=t.start;});
+  assert.equal(compareReturns(mergeBatches([],[batch]),options,84,85,0).linked,false);
+});
+
+test('arrival distances put 40 and 20 in the higher bands, exactly 10 in critical and a deficit in charging required', () => {
+  const trips = [60,80,85,90,100,101].map(mi=>({km:mi*mile,energy:mi}));
+  const result=compareReturns({trips},options,100,100,20*mile);
+  assert.deepEqual([...result.scenarios[0].arrivals],[1,1,1,2,1]);
+  assert.deepEqual([...result.scenarios[1].arrivals],[0,1,0,3,2]);
 });

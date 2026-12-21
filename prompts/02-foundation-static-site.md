@@ -16,7 +16,7 @@ Create a small, maintainable Eleventy 3 site that can be deployed to Firebase Ho
 - Store global data in `src/_data/site.json` and `src/_data/navigation.json`.
 - Navigation data should include:
   - Public: Home, About, Evidence, Methodology, FAQ, Updates, Join.
-  - Member: My Data and Add Vehicle. `My Data` routes to the member account homepage;
+  - Member: My Account, My I-PACE Data and Add Vehicle. Include My I-PACE Data in signed-in desktop navigation too. `My Account` routes to the member account homepage;
     do not expose the signed-in email as a separate navigation action.
   - Admin: one claim-gated Admin action routes to `/admin/`; the dashboard links to the
     implemented tools rather than repeating them in shared navigation. Admin routes use a

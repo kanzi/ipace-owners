@@ -110,7 +110,16 @@ erDiagram
         map battery "latest reading when available"
         map review
     }
+    journeySummaries ||--o{ privateJourneys : "ordered pages"
+    privateJourneys {
+        int page PK
+        bytes records "hashes and selected readings"
+    }
     journeySummaries {
+        string revision
+        int pages
+        boolean privateOnly
+        string keyID
         string vehicleId PK "document key"
         int version
         string unit
@@ -354,16 +363,19 @@ sequenceDiagram
     participant API as Go API
     participant DB as Firestore
     actor Admin
-    Owner->>Browser: Select overlapping CSV or JSON exports
-    Browser->>Browser: Match times, merge duplicates and group trips by day
+    Browser->>API: Load after sign-in and feature check
+    API->>DB: Verify ownership and load private pages
+    API-->>Browser: Saved records, revision and vehicle-specific key
+    Owner->>Browser: Select or drop overlapping CSV or JSON exports
+    Browser->>Browser: Match times, merge duplicates and link return journeys locally
     Browser-->>Owner: Show range, energy and cost scenarios locally
     opt Owner chooses Save
-        Browser->>API: ID token, vehicle ID and numeric summary with fixed choices
+        Browser->>API: ID token, car, revision, keyed records and optional summary
         API->>API: Verify sign-in, feature access and schema
         API->>DB: Read vehicle ownership in transaction
         alt Own vehicle
-            API->>DB: Replace journeySummaries for this vehicle
-            API-->>Browser: Saved summary
+            API->>DB: Check revision, save pages and replace optional totals
+            API-->>Browser: Saved records and optional summary
         else Missing or other vehicle
             API-->>Browser: Unavailable
         end
@@ -377,10 +389,11 @@ sequenceDiagram
 | Location | Contents |
 |---|---|
 | Browser only | Original files, coordinates or addresses if present, trip IDs, timestamps, first limited date, capacity, battery health, reserve and prices. |
-| Private `journeySummaries/{vehicleId}` | At most one summary per car. Version, units, full range, estimation settings, before/after or unknown period, trip and driving-day impact counts, speed groups and five distance bands. Bands hold trip counts, distance, elapsed time, energy, recovery, coverage and modelled energy. |
+| Private `journeySummaries/{vehicleId}/privateJourneys/{page}` | Ordered records with keyed hashes of day and start/end pair, optional numeric return link, limit period, duration and available metres, speed, energy and regeneration. Up to ten pages of 3,000. |
+| Private `journeySummaries/{vehicleId}` | Revision, page count, key identifier and private-only flag. At most one summary per car. Version, units, full range, estimation settings, before/after or unknown period, trip and driving-day impact counts, speed groups and five distance bands. Bands hold trip counts, distance, elapsed time, energy, recovery, coverage and modelled energy. |
 | Admin report | Combined counts and band totals. No per-car IDs in the response. Small groups can still be revealing. The saved summary remains linkable to an owner through the vehicle. |
 
-The comparison counts days that could need extra charging. It cannot locate stops or establish what someone paid. The optional energy scenarios stay in memory. See the [parser](../src/assets/js/journey-analysis.js), [widget](../src/assets/js/journey-widget.js) and [storage and authorisation](../functions/firebase-go/journeys.go).
+Contributions include the matched return count and extra top-up counts at 40, 20, 10 and zero miles of reserve. It cannot locate stops or establish what someone paid. The optional energy scenarios stay in memory. See the [parser](../src/assets/js/journey-analysis.js), [widget](../src/assets/js/journey-widget.js) and [storage and authorisation](../functions/firebase-go/journeys.go).
 
 ## Deletion
 
@@ -388,8 +401,8 @@ The comparison counts days that could need extra charging. It cannot locate stop
 flowchart LR
     A["Owner removes a record"] --> B{"Record type"}
     B -->|Vehicle| C["Mark car and linked readings and events deleted"]
-    B -->|Vehicle| D["Delete saved journey summary in same batch"]
-    B -->|Journey summary| E["Delete only the summary"]
+    B -->|Vehicle| D["Delete summary and private pages in same batch"]
+    B -->|Journey summary| E["Delete summary and private pages"]
     B -->|SoH reading| F["Mark deleted and refresh latest battery data"]
     B -->|Service event| G["Mark event deleted"]
     B -->|Story| H["Mark story deleted and remove from public view"]

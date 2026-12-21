@@ -1,12 +1,12 @@
 ---
 layout: base.njk
-title: My Data
+title: My I-PACE Data
 description: "Your vehicle and evidence data — I-PACE Owners' Advocacy Group."
 noindex: true
 permalink: /member/dashboard/
 memberNavigation: true
 journeyDashboard: true
-memberBreadcrumb: My data
+memberBreadcrumb: My I-PACE Data
 surveys: true
 date: Last Modified
 ---
@@ -15,7 +15,7 @@ date: Last Modified
 
 <div class="page-header page-header--compact">
   <div class="container">
-    <h1 class="page-header__title">My Data</h1>
+    <h1 class="page-header__title">My I-PACE Data</h1>
   </div>
 </div>
 
@@ -30,9 +30,7 @@ date: Last Modified
       <!-- Content — revealed by member-auth.js after server confirms auth -->
       <div class="auth-content" data-auth-content hidden>
 
-        <section class="survey-dashboard-callout" data-member-survey-summary aria-live="polite">
-          <p>Loading member surveys…</p>
-        </section>
+        <section class="survey-dashboard-callout" data-member-survey-summary aria-live="polite" hidden></section>
 
         {% include "partials/member-experience-callout.njk" %}
 
@@ -50,102 +48,197 @@ date: Last Modified
           </div>
         </section>
 
-        <div class="member-secondary-grid">
-          <section class="dashboard-panel">
-            <div class="dashboard-panel__header">
-              <h2 class="dashboard-panel__title">Your membership</h2>
-            </div>
-            <div data-join-container>
-              <div data-join-info>
-                <p style="color:var(--color-text-muted);">Loading...</p>
-              </div>
-            </div>
-          </section>
-
-          <section class="dashboard-panel">
-            <div class="dashboard-panel__header">
-              <h2 class="dashboard-panel__title">Group updates</h2>
-            </div>
-            <p style="color:var(--color-text-muted);">
-              Check the <a href="/updates/">Updates page</a> for the latest news.
-            </p>
-          </section>
-        </div>
       </div>
     </div>
 
   </div>
 </div>
 
+<template id="vehicle-management">
+  <section class="member-form-panel vehicle-editor" data-vehicle-edit-panel hidden aria-labelledby="vehicle-editor-title">
+    <h3 id="vehicle-editor-title">Edit vehicle</h3>
+    <p class="form-hint">Update the vehicle details we use in your private record and, where you allow it, anonymised totals.</p>
+    <form data-vehicle-edit-form>
+      <input type="hidden" name="id">
+      <div class="member-form-grid">
+        <div class="form-group"><label for="vehicle-edit-registration">Registration / plate</label>
+          <input id="vehicle-edit-registration" name="registration" autocomplete="off">
+        </div>
+        <div class="form-group"><label for="vehicle-edit-country">Country</label>
+          <select id="vehicle-edit-country" name="country">
+            <option value="">Select country</option>
+            <option value="GB">United Kingdom</option>
+            <option value="IE">Ireland</option>
+            <option value="DE">Germany</option>
+            <option value="FR">France</option>
+            <option value="NL">Netherlands</option>
+            <option value="NO">Norway</option>
+            <option value="SE">Sweden</option>
+            <option value="DK">Denmark</option>
+            <option value="AT">Austria</option>
+            <option value="CH">Switzerland</option>
+            <option value="BE">Belgium</option>
+            <option value="ES">Spain</option>
+            <option value="IT">Italy</option>
+            <option value="GR">Greece</option>
+            <option value="PT">Portugal</option>
+            <option value="US">United States</option>
+            <option value="CA">Canada</option>
+            <option value="AU">Australia</option>
+            <option value="NZ">New Zealand</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="vehicle-edit-model-year">Model year</label>
+          <select id="vehicle-edit-model-year" name="modelYear">
+            <option value="">Select year</option>
+            <option>2018</option>
+            <option>2019</option>
+            <option>2020</option>
+            <option>2021</option>
+            <option>2022</option>
+            <option>2023</option>
+            <option>2024</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="vehicle-edit-mileage">Current mileage</label>
+          <input id="vehicle-edit-mileage" name="mileage" type="number" min="0" max="500000">
+        </div>
+        <div class="form-group"><label for="vehicle-edit-owned-since">Owned since</label>
+          <input id="vehicle-edit-owned-since" name="ownedSince" type="date" data-not-future>
+        </div>
+        <div class="form-group"><label for="vehicle-edit-first-registration">First registration date</label>
+          <input id="vehicle-edit-first-registration" name="firstReg" type="date" data-not-future>
+        </div>
+      </div>
+      <div class="cluster">
+        <button class="btn btn--primary" type="submit">Save vehicle changes</button>
+        <button class="btn btn--secondary" type="button" data-close-edit-vehicle>Cancel</button>
+      </div>
+      <p class="form-hint" data-form-status role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <section class="member-form-panel vehicle-editor" data-delete-panel hidden aria-labelledby="vehicle-delete-title">
+    <h3 id="vehicle-delete-title">Delete vehicle</h3>
+    <form data-delete-form data-delete-url="/api/delete-vehicle">
+      <p data-delete-copy></p>
+      <input type="hidden" name="id">
+      <div class="cluster">
+        <div class="form-group"><label for="vehicle-delete-confirmation">Confirmation</label>
+          <input id="vehicle-delete-confirmation" name="confirmation" autocomplete="off">
+        </div>
+        <button class="btn btn--secondary" type="submit">Confirm deletion</button>
+        <button class="btn btn--secondary" type="button" data-close-delete>Cancel</button>
+      </div>
+      <p class="form-hint" data-form-status role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</template>
+
 <template id="journey-template">
   <details class="vehicle-data-section journey-widget">
-    <summary><span>How would H572’s 90% limit affect my journeys?</span></summary>
+    <summary><span>H572 journey calculator · How would the 90% limit affect me?</span></summary>
     <p class="journey-note">Compare a full charge with a 90% limit using your Jaguar InControl trips. Your files, routes, addresses and individual times stay on this device.</p>
     <div data-saved></div>
     <div class="journey-form">
-      <div class="form-group">
-        <label for="journey-files">Choose app CSVs or saved portal JSON for this car</label>
-        <input type="file" id="journey-files" accept=".csv,.json,text/csv,application/json" multiple required aria-describedby="journey-file-note">
-        <span class="form-hint" id="journey-file-note">The app exports up to 300 journeys at once. Select all batches together. Matching start and end times count once. Up to 30 files and 20 MB.</span>
+      <div class="form-group journey-drop" data-drop>
+        <label for="journey-files">Drop InControl files here</label>
+        <p>Each app export covers up to 300 journeys. Overlap your batches so you don’t miss any trips.</p>
+        <input type="file" id="journey-files" accept=".csv,.json,text/csv,application/json" multiple aria-describedby="journey-file-note">
+        <span class="form-hint" id="journey-file-note">App CSV or portal JSON · Add up to 30 files and 20 MB per batch. Matching start and end times count once.</span>
       </div>
+      <ul class="journey-files" data-batches></ul>
+      <p data-import-error role="alert"></p>
       <p data-read role="status"></p>
       <div data-settings hidden>
         <div class="journey-fields">
           <div class="form-group"><label for="journey-units">Distance unit</label>
             <select id="journey-units" data-setting="unit"><option value="mi">Miles</option><option value="km">Kilometres</option></select>
           </div>
+          <div class="form-group"><label for="j-health">Battery State of Health (SoH) <output for="j-health">97%</output></label>
+            <input id="j-health" type="range" min="0" max="100" step="0.1" value="97" aria-describedby="j-health-source">
+            <span class="form-hint" id="j-health-source"></span>
+          </div>
+          <div class="form-group"><label for="j-basis">Which full-charge range do you know?</label>
+            <select id="j-basis"><option value="current">My real range today</option><option value="new">My range when new</option></select>
+          </div>
           <div class="form-group"><label for="journey-range">Usual range at 100% (<span data-units>mi</span>)</label>
-            <input type="number" data-setting="range" id="journey-range" min="10" max="621" required placeholder="Before any limit" aria-describedby="journey-range-note">
-            <span class="form-hint" id="journey-range-note">Use a typical range before the update. If already limited, avoid using today’s reduced figure.</span>
+            <input type="number" data-setting="range" id="journey-range" min="10" max="621" required placeholder="Before the charge limit" aria-describedby="journey-range-note">
+            <span class="form-hint" id="journey-range-note">Use actual driving range, before any charge cap. Today’s range already reflects battery wear.</span>
           </div>
-          <div class="form-group" data-speed hidden><label for="journey-speed">Average speed (<span data-speed-unit>mph</span>)</label>
+          <div class="form-group" data-speed hidden><label for="journey-speed">Average speed (<span data-speed-unit>mph</span>, optional)</label>
             <input type="number" id="journey-speed" data-setting="speed" min="1" max="124" aria-describedby="journey-speed-note">
-            <span class="form-hint" id="journey-speed-note">Use your long-term trip computer average. We’ll estimate missing distances from time × speed.</span>
+            <span class="form-hint" id="journey-speed-note">Enter your trip computer average to estimate missing distances. Otherwise we leave incomplete days out of range comparisons.</span>
           </div>
-          <div class="form-group"><label for="journey-period">When did the 90% limit apply?</label>
+          <div class="form-group"><label for="journey-period">When did the 90% limit apply to these new journeys?</label>
             <select id="journey-period" data-setting="period">
               <option value="unknown">I’m not sure</option>
               <option value="before">No limit yet</option>
               <option value="after">Already limited</option>
               <option value="split">From a certain date</option>
             </select>
-            <span class="form-hint">Include an earlier limit from H570 or H571.</span>
+            <span class="form-hint">Include any H570 or H571 limit. Saved days keep their original classification.</span>
           </div>
           <div class="form-group" data-change hidden><label for="journey-change">First day with the limit</label>
             <input type="date" id="journey-change" data-setting="change">
-            <span class="form-hint">Only the before and after totals leave this device if you save.</span>
+            <span class="form-hint">Your chosen date stays here. We save the period for each journey.</span>
           </div>
         </div>
+        <p class="journey-note" data-health-report aria-live="polite"></p>
         <div class="form-group" data-consumption>
           <label for="journey-consumption">Average energy use in kWh per 100 <span data-energy-unit>mi</span> (optional)</label>
           <input id="journey-consumption" type="number" data-setting="consumption" min="1" max="160" step="0.1" aria-describedby="journey-energy-note">
           <span class="form-hint" id="journey-energy-note">Use your trip computer figure to estimate energy where readings are missing. Leave blank if unsure.</span>
         </div>
-        <button class="btn btn--primary" data-calculate type="button">See my results</button>
+        <div class="cluster">
+          <button class="btn btn--primary" data-calculate type="button">See my results</button>
+          <button class="btn btn--secondary" data-private-save type="button" aria-describedby="journey-save-note">Save privately for later</button>
+        </div>
+        <p id="journey-save-note" class="form-hint">Preview without sending anything, or save journeys without entering a range. Private saving withdraws any previous group contribution for this car. We store duration, limit period and available distance, speed, energy and regeneration in sequence. Keyed hashes match days and trips. A number links legs of a return journey. Files, locations and actual dates and times stay here.</p>
       </div>
     </div>
     <div data-preview hidden>
+      <div class="journey-fields" data-energy-settings>
+          <div class="form-group"><label for="j-capacity">Usable kWh when new</label>
+            <input id="j-capacity" type="number" min="1" max="150" step="0.1" value="84" aria-describedby="j-capacity-note">
+            <span id="j-capacity-note" class="form-hint">84 kWh is an example. Check your original usable capacity.</span></div>
+          <div class="form-group">
+            <label for="j-reserve">How much range do you want left on arrival?</label>
+            <select id="j-reserve">
+              <option value="40">40 mi · Comfortable</option>
+              <option value="20" selected>20 mi · Reduced reserve</option>
+              <option value="10">10 mi · Minimum</option>
+              <option value="custom">Custom distance</option>
+            </select>
+            <div data-custom-reserve hidden>
+              <label for="j-custom">Arrival reserve (<span data-reserve-unit>mi</span>)</label>
+              <input type="number" id="j-custom" min="0" max="1000" step="any" required>
+            </div>
+            <span class="form-hint">Planning distances only. The car’s low-power warning may differ.</span>
+          </div>
+      </div>
+      <div data-energy-headline aria-live="polite"></div>
       <div data-result tabindex="-1"></div>
       <details data-scenarios hidden>
-        <summary>Compare battery limits and charging costs</summary>
-        <p class="journey-note">Optional, on this device only. This uses each day’s energy instead of a fixed range. Set the usable capacity when new and adjust battery health for the period you want to model.</p>
+        <summary>Compare regular journeys, battery limits and charging costs</summary>
+        <p class="journey-note">These settings stay on your device. Enter prices in the same currency, for example 0.90 per kWh.</p>
         <div class="journey-fields">
-          <div class="form-group"><label for="j-capacity">Usable kWh when new</label>
-            <input id="j-capacity" type="number" min="1" max="150" step="0.1" placeholder="Enter capacity"></div>
-          <div class="form-group"><label for="j-health">Battery health <output for="j-health">100%</output></label>
-            <input id="j-health" type="range" min="40" max="100" value="100"></div>
-          <div class="form-group"><label for="j-reserve">Arrival reserve <output for="j-reserve">10%</output></label>
-            <input id="j-reserve" type="range" min="0" max="30" value="10"></div>
+          <div class="form-group"><label for="j-limit">Charge limit for regular journeys</label>
+            <select id="j-limit"><option value="90">90%</option><option value="80">80%</option><option value="72">72%</option></select></div>
+          <div class="form-group"><label for="j-power">Charging rate in kW (optional)</label>
+            <input id="j-power" type="number" min="1" max="500" step="any" placeholder="Car’s rate, e.g. 100"></div>
           <div class="form-group"><label for="j-home">Home price per kWh</label>
             <input id="j-home" type="number" min="0" max="9999" step="any" placeholder="Optional"></div>
           <div class="form-group"><label for="j-away">Public price per kWh</label>
             <input id="j-away" type="number" min="0" max="9999" step="any" placeholder="Same currency as home"></div>
         </div>
+        <div data-repeat aria-live="polite"></div>
+        <h4>Energy comparison across charge limits</h4>
         <div data-energy-report aria-live="polite"></div>
-        <p class="journey-note">These are alternative limits. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start each day at the selected limit. Costs assume only the extra energy is bought away from home, ignoring charging losses, fees and detours.</p>
+        <p class="journey-note">These are alternative limits. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start for each comparison at the selected limit. Costs assume only the extra energy is bought away from home, ignoring charging losses, fees and detours.</p>
       </details>
-      <p class="journey-note">Save these totals against this car and include them in group statistics. This replaces your previous summary. We store totals for each distance band, speed bands, regeneration, day and trip counts, range, units and any speed or energy assumptions. You can remove them here.</p>
-      <div class="cluster"><button class="btn btn--primary" data-save type="button">Save and contribute</button>
+      <p class="journey-note" data-contribution-note>Save the combined journeys for this car and contribute distance-based totals to group statistics. We include counts of matched returns newly needing a top-up at 40, 20, 10 and zero miles. Your chosen reserve and prices stay on this device. Each record has a sequence number, keyed day and journey hashes, a return journey number where matched, duration, limit period and available distance, average speed, energy used and regeneration. Hashes let us match overlaps. These records are linked to your car. No files, locations, exact dates or clock times are sent. You can delete all saved journeys for this car here.</p>
+      <div class="cluster"><button class="btn btn--primary" data-save type="button">Save journeys and contribute</button>
       <button class="btn btn--secondary" data-clear type="button">Discard preview</button></div>
     </div>
     <p data-status role="status"></p>

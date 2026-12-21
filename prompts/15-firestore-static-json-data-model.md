@@ -175,14 +175,20 @@ Update or add tests for:
 
 ## Journey summaries
 
-Store only the validated summary from prompt 16 in `journeySummaries/{vehicleId}`.
-Check the InControl feature rule before storage access, including admin aggregation.
+Use `journeySummaries/{vehicleId}` for revision, key identifier, page count, private-only
+flag and optional validated group contribution. Store ordered JSON bytes under
+`privateJourneys/{page}` in at most ten pages of 3,000 rows. Check feature access and
+vehicle ownership, and compare the prior revision and row key prefix transactionally.
+No owner keys, files, GPS, addresses or precise journey times in storage. Keep pages out
+of snapshots and group queries. Remove them with the summary or car. Include only
+band-level regeneration, broad speed counts and fixed return comparisons as extra driving context.
+Optional row field `outing` points to the one-based import index of the first leg
+of a linked return. Require a self-referencing first leg and at least two rows.
+A contribution may include `returns`, five integers comprising matched comparable
+returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge.
+Each count is independent and bounded by the matched total. Aggregate by distance
+source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
 
-Replace instead of appending. Delete alongside its vehicle and omit from generated
-snapshots. Read through the authenticated API only. Never store raw InControl data.
-
-Include only band-level recovered Wh and reading counts and broad trip speed counts
-as extra driving context. The alternative charge-limit and cost calculator stays local.
 
 ## In the press
 

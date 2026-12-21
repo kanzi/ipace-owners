@@ -249,17 +249,17 @@ Member section. `/admin/` is the directory for individual tools; do not duplicat
 in shared navigation. Member and admin routes render compact, single-line
 `Member › current page` and `Admin › current page` secondary breadcrumbs with the active
 crumb visibly emphasised. Admin tool section crumbs link back to `/admin/`, and page headings
-do not repeat a redundant Admin eyebrow. The drawer provides My Data and Add Vehicle.
-`My Data` links to `/member/account/`, and the member email is not displayed as a header
+do not repeat a redundant Admin eyebrow. The drawer provides My Account, My I-PACE Data and Add Vehicle. Include My I-PACE Data in signed-in desktop navigation too.
+`My Account` links to `/member/account/`, and the member email is not displayed as a header
 action. The signed-out mobile
 header exposes Sign in beside the menu toggle and repeats it in the drawer for discoverability;
 both signed-out actions disappear after authentication, and the mobile header action remains
 hidden at desktop widths.
 
 The authenticated account page presents preference values as a concise summary with an explicit
-`Edit preferences` action; its editing controls are hidden until requested. Vehicle cards remain
-readable summaries. Their Edit and Delete actions open one full-width, well-spaced panel below
-the vehicle list rather than inserting a form into a narrow vehicle-card column. Deletion requires
+`Edit preferences` action; its editing controls are hidden until requested. Keep both
+exports on Account. My I-PACE Data at `/member/dashboard/` owns vehicle details,
+editing and deletion within each selected tab. Hide empty survey callouts on both pages. Deletion requires
 the typed confirmation documented in the API contract.
 
 `/admin/` is the claim-gated, tools-first landing dashboard. It links to every implemented admin
@@ -283,7 +283,7 @@ change rather than assuming it exists.
 | `POST /api/auth-diagnostics` | Public, same-origin | JSON `traceCode`, bounded `stage`, and bounded `outcome`; accept only a valid opaque support code and never accept email, Firebase tokens, URLs, exception text, or free-form client diagnostics. |
 | `POST /api/submit-join` | Optional Firebase token | `name`, `email`, required allowlisted `country`, `relationship`, `skills[]`, `consent-contact`, `consent-not-legal`, `consent-data`, and `bot-field`; save the Join record and initiate guest activation. |
 | `POST /api/submit-vehicle-basics` | Member | Optional `id` for an owned edit; otherwise `vin`, `registration`, `country`, `modelYear`, `mileage`, `ownedSince`, `firstReg`, plus optional initial `soh`, `sohDate`, `sohMileage`, `sohSource`. |
-| `GET POST DELETE /api/member/journeys` | Feature enabled and vehicle owner | Read, replace or remove the private per-car InControl summary described in prompt 16. |
+| `GET POST DELETE /api/member/journeys` | Feature enabled and vehicle owner | Load, save privately, contribute or delete per-car records and totals. |
 | `GET /api/admin/journeys` | Feature enabled and admin | Numeric totals by distance source, limit period and distance band. |
 | `POST /api/submit-soh` | Member/vehicle owner | Optional `id` for an owned edit plus `vehicleId`, `soh`, `sohDate`, `sohMileage`, `sohSource`; maintain the vehicle compatibility value. |
 | `POST /api/upsert-service-event` | Member/vehicle and record owner | `id`, `vehicleId`, `eventType`, `occurredAt`, `mileage`, `title`, `description`, `status`, `campaigns[]`, `serviceProviderId`, `serviceProviderName`, `serviceProviderPostcode`, `serviceProviderAuthorised`, `finalFixAt`, `courtesyVehicleOffered`, `courtesyVehicleProvided`, `partsDelay`, `goodwillPayment`, `milesDrivenWhilstFaulty`, `warrantyCover`, `disputeStatus`, `executiveOfficeAcknowledgedAt`, `executiveOfficeRepliedAt`, `executiveOfficeOutcome`, `executiveOfficeSatisfied`. Derive `daysToFinalFix` server-side. For Executive Office contacts, supplied acknowledgement/reply dates must be valid, non-future, and on or after `occurredAt`. |
@@ -740,14 +740,18 @@ grants the last role. Volunteering alone grants no access. Refresh the sign-in t
 after approval or revocation. Public Stories access has no effect on the calculator.
 
 Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dashboards.
-Keep optional `journeySummaries` keyed by vehicle ID outside public and member snapshots.
-Follow prompt 16 for numeric fields, assumptions, tests and fixed buckets. Explicit save
+Keep optional `journeySummaries` and their `privateJourneys` pages keyed by vehicle ID
+outside public and member snapshots. Only explicit save sends keyed day and trip
+hashes, optional numeric return links and selected measurements. Contributions can include the four fixed reserve counts and matched total from prompt 16. Private saves exclude this car from totals.
+Follow prompts 15 and 16 for ownership, hashing, records and totals. Explicit save
 replaces a contribution. Vehicle deletion removes it in the same batch. No new bucket,
 index, secret, external service, file upload or public aggregate endpoint is required.
 
 Support overlapping app CSV batches and saved portal JSON. Follow prompt 16 for
 trip speed distributions, regeneration and browser-only energy scenarios. No native
 form submission or location lookup is allowed.
+
+Show the H572 journey calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#h572` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
 
 ## In the press
 

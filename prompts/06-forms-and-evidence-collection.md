@@ -153,7 +153,7 @@ formats and valid VINs that do not look like typical Jaguar/JLR VINs. Server-sid
 must remain authoritative for future dates and identifier requirements.
 
 The vehicle form callout should explain that this page starts the vehicle record and that,
-after saving, members can use My Data to add further SoH readings and service/fault history.
+after saving, members can use My I-PACE Data to add further SoH readings and service/fault history.
 Do not use stale copy saying service/fault history is unavailable; only fuller recall,
 repair, loan car, payment, goodwill and evidence upload collection should be framed as
 future expansion until those fields exist.
@@ -240,8 +240,8 @@ future summary of entered information.
 ## Journey comparison
 
 Use the local CSV preview and explicit per-vehicle save in prompt 16. Do not submit
-the file input, per-trip data or date of the first limit. Explain the optional
+the file input, raw trip rows or date of the first limit. Explain the optional
 contribution, estimates, group reporting and removal in the form and privacy notice.
 
 Allow multi-file app CSV and saved portal JSON import through unnamed controls outside
-a native form. The optional energy comparison, price inputs and reserve stay local.
+a native form. Offer 40, 20 (default), 10 miles or custom. Personal settings stay local. Contribute only fixed reserve counts alongside the existing summary on explicit opt-in.

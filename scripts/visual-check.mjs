@@ -117,7 +117,7 @@ async function checkDesktopAdminHeader() {
   assert.equal(await admin.textContent(), 'Admin');
   assert.equal(await page.locator('.site-admin-nav').count(), 0);
   assert.equal(await page.locator('#identity-user-display').count(), 0);
-  assert.equal(await page.locator('.site-header__actions a[href="/member/account/"][data-requires-auth]').textContent(), 'My Data');
+  assert.equal(await page.locator('.site-header__actions a[href="/member/account/"][data-requires-auth]').textContent(), 'My Account');
 
   const headerBox = await header.boundingBox();
   const primaryBox = await primary.boundingBox();
@@ -146,8 +146,8 @@ async function checkMobileAdminDrawer() {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, 'admin-outreach-mobile.png'), fullPage: true });
   await revealAdminState(page);
-  assert.equal(await page.locator('.mobile-nav__identity a[href="/member/account/"][data-requires-auth]').textContent(), 'My Data');
-  assert.equal(await page.locator('.mobile-nav__identity a[href="/member/dashboard/"]').count(), 0);
+  assert.equal(await page.locator('.mobile-nav__identity a[href="/member/account/"][data-requires-auth]').textContent(), 'My Account');
+  await expect(page.locator('.mobile-nav__identity a[href="/member/dashboard/"]')).toBeVisible();
   assert.equal(await page.locator('.mobile-nav__identity a[href="/admin/"]').isVisible(), true);
   assert.equal(await page.locator('#identity-mobile-logout-btn').isVisible(), true);
   assert.equal(await page.locator('#identity-mobile-header-login-btn').isVisible(), false);
@@ -465,7 +465,7 @@ async function checkMemberStories(viewport, screenshotName) {
   assert.equal(await page.locator('[data-story-media-previews] img').evaluate((image) => image.src.startsWith('blob:') && image.naturalWidth > 1), true);
   assert.equal(await page.locator('[name="title"]').count(), 0);
   assert.equal(await page.locator('[data-story-editor]').count(), 1);
-  assert.equal(await page.getByRole('link', { name: 'My Data' }).count() > 0, true);
+  assert.equal(await page.getByRole('link', { name: 'My Account' }).count() > 0, true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
   await page.locator('[data-story-editor]').fill('A story about my I-PACE.');
@@ -763,7 +763,7 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
       apps: [],
       initializeApp: () => app,
       app: () => app,
-      auth: { Auth: { Persistence: { LOCAL: 'LOCAL' } } }
+      auth: Object.assign(() => auth, { Auth: { Persistence: { LOCAL: 'LOCAL' } } })
     };
   });
   await page.route('**/api/member-data', async (route) => {
@@ -773,7 +773,8 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
       batteryReadings: []
     }) });
   });
-  await page.route('**/api/member/surveys', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ surveys: [] }) }));
+  const surveys = [];
+  await page.route('**/api/member/surveys', route => route.fulfill({json:{surveys}}));
   await page.route('**/api/member-profile', async (route) => {
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({
       profile: { name: 'Alex Example', country: 'United Kingdom', represent: false },
@@ -782,21 +783,15 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
     }) });
   });
   await page.goto(baseURL + '/member/account/', { waitUntil: 'networkidle' });
-  await page.locator('[data-vehicle-list] .account-vehicle-card').waitFor({ state: 'visible' });
+  await expect(page.locator('[data-toggle-preferences]')).toBeVisible();
+  await expect(page.getByRole('heading', {name:'Export your data'})).toBeVisible();
+  await expect(page.locator('[data-vehicle-container]')).toHaveCount(0);
   const emptyNotice = page.locator('[data-member-survey-summary]');
-  await emptyNotice.evaluate((element) => {
-    element.dataset.memberNotification = '';
-    element.dataset.notificationId = 'survey:none:v1';
-    element.innerHTML = '<div class="survey-dashboard-callout__content"><div class="survey-dashboard-callout__message"><h2 class="survey-dashboard-callout__title">Member surveys</h2><p>There are no open surveys right now.</p></div></div>';
-    window.ipaceRefreshMemberNotifications();
-  });
-  await emptyNotice.getByText('There are no open surveys right now.').waitFor({ state: 'visible' });
-  assert.equal(await emptyNotice.getByRole('button', { name: 'Dismiss this notice' }).count(), 1);
+  await expect(emptyNotice).toBeHidden();
   await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-no-surveys.png')), fullPage: true });
-  await page.locator('[data-member-survey-summary]').evaluate((element) => {
-    element.hidden = false;
-    element.innerHTML = '<div class="survey-dashboard-callout__content"><p class="dashboard-panel__eyebrow">Your voice matters</p><div class="survey-dashboard-callout__message"><h2 class="survey-dashboard-callout__title">What do you think the group should do next?</h2><p>There is an open member survey waiting for you.</p></div></div><div class="survey-dashboard-callout__actions"><a class="btn btn--primary btn--sm" href="/member/survey-response/?id=survey_what_next_october_2026">Take the survey</a><a class="btn btn--primary btn--sm" href="/member/surveys/?filter=closed">Past surveys</a></div><button class="member-notification__dismiss" type="button" aria-label="Dismiss this notice">Dismiss</button>';
-  });
+  surveys.push({canRespond:true,survey:{id:'survey_what_next_october_2026',title:'What next?'}},
+    {canRespond:false,survey:{id:'past',status:'closed',startsOn:'2025-01-01'}});
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   const surveyCallout = page.locator('[data-member-survey-summary]');
   await surveyCallout.getByRole('link', { name: 'Take the survey' }).waitFor({ state: 'visible' });
   assert.equal(await surveyCallout.locator('ul').count(), 0, 'survey callout must not repeat its title as a bullet');
@@ -825,13 +820,28 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
   await page.locator('[data-preferences-form]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-preferences.png')), fullPage: true });
   await page.getByRole('button', { name: 'Cancel' }).first().click();
+  surveys.length = 0;
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(surveyCallout).toBeHidden();
+  const dashboardLink = page.locator('.site-nav a[href="/member/dashboard/"]');
+  await expect(dashboardLink).toHaveText('My I-PACE Data');
+  if (viewport.width >= 1024) await expect(dashboardLink).toBeVisible();
+  else await expect(page.locator('#mobile-nav a[href="/member/dashboard/"]')).toHaveText('My I-PACE Data');
+  await page.getByRole('link', { name:'Vehicles', exact:true }).click();
+  await expect(page.getByRole('heading', {name:'My I-PACE Data'})).toBeVisible();
+  await expect(page.locator('[data-member-survey-summary]')).toBeHidden();
   await page.getByRole('button', { name: 'Edit vehicle' }).click();
+  await expect(page.locator('#vehicle-edit-registration')).toHaveValue('EXAMPLE');
   const editor = page.locator('[data-vehicle-edit-panel]');
   assert.equal(await editor.isVisible(), true);
   assert.equal(await editor.evaluate((element) => element.scrollWidth <= element.clientWidth), true, 'vehicle editor must fit its panel');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await editor.scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  await page.locator('[data-close-edit-vehicle]').click();
+  await page.getByRole('button',{name:'Delete vehicle'}).click();
+  await expect(page.locator('[data-delete-copy]')).toContainText('EXAMPLE');
+  await page.locator('[data-close-delete]').click();
   await page.close();
 }
 
@@ -843,21 +853,41 @@ async function checkJourneyImpact(viewport) {
     json: {features: {'owners-stories': true, 'incontrol-journeys': approved}}
   }));
   let summary = null;
+  let rows = [];
   let writes = 0;
   await page.route('**/api/member/journeys**', async (route) => {
     const request = route.request();
     assert.equal(request.headers().authorization, 'Bearer visual-member-token');
     if (request.method() === 'POST') {
       writes++;
-      assert.doesNotMatch(request.postData(), /Private|2025|2026|02:00|9876543210123|csv|address|latitude/i);
+      assert.doesNotMatch(request.postData(), /Private|01\/02\/202[56]|02:00|9876543210123|csv|address|latitude/i);
       const body = request.postDataJSON();
       assert.equal(body.vehicleId, 'vehicle-example');
+      rows = body.rows;
+      assert.equal(rows.length, 3);
+      for (const row of rows) {
+        assert.match(row.dayKey, /^[a-f0-9]{32}$/);
+        assert.match(row.key, /^[a-f0-9]{32}$/);
+      }
       summary = body.summary;
     }
-    if (request.method() === 'DELETE') summary = null;
-    await route.fulfill({json:{summary}});
+    if (request.method() === 'DELETE') { summary = null; rows = []; }
+    await route.fulfill({json:{summary,rows,tagKey:'visual-example'}});
   });
-  await page.goto(baseURL + '/member/dashboard/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/member/account/', {waitUntil:'networkidle'});
+  await page.evaluate(() => {
+    document.querySelector('[data-auth-content]').hidden = false;
+    document.querySelectorAll('[data-auth-pending], [data-auth-login-gate], .cookie-notice').forEach(el => { el.hidden = true; });
+  });
+  const shortcut = page.getByRole('link', {name:'H572 journey calculator'});
+  await expect(shortcut).toBeHidden();
+  approved = true;
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data')));
+  await expect(shortcut).toBeVisible();
+  await shortcut.locator('..').screenshot({path:path.join(outputDir, 'journey-shortcut-' + viewport.width + '.png')});
+  approved = false;
+  await shortcut.click();
+  await page.waitForURL('**/member/dashboard/#h572', {waitUntil:'networkidle'});
   await page.evaluate(() => {
     window.ipaceGetIdentityToken = async () => 'visual-member-token';
     document.querySelectorAll('[data-auth-content]').forEach((element) => { element.hidden = false; });
@@ -877,7 +907,11 @@ async function checkJourneyImpact(viewport) {
             id: 'vehicle-example',
             vehicle: { registration: 'EXAMPLE', modelYear: '2021', country: 'United Kingdom', mileage: 42000 }
           }],
-          batteryReadings: [],
+          batteryReadings: [
+            {vehicleId:'vehicle-example',battery:{stateOfHealth:76.5,measuredAt:'2026-03-01'}},
+            {vehicleId:'vehicle-other',battery:{stateOfHealth:99,measuredAt:'2026-04-01'}},
+            {vehicleId:'vehicle-example',battery:{stateOfHealth:88,measuredAt:'2025-03-01'}}
+          ],
           serviceEvents: []
         }
       }
@@ -889,10 +923,10 @@ async function checkJourneyImpact(viewport) {
   await expect(widget).toHaveAttribute('hidden', '');
   await expect(widget.locator('summary').first()).toBeHidden();
   approved = true;
+  const load = page.waitForResponse('**/api/member/journeys**');
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data', {detail:window.visualMember})));
   await expect(widget.locator('summary').first()).toBeVisible();
-  const load = page.waitForResponse('**/api/member/journeys**');
-  await widget.locator('summary').first().click();
+  await expect(widget.locator('details').first()).toHaveJSProperty('open', true);
   await load;
   await widget.locator('input[type=file]').setInputFiles([{name:'Private.csv', mimeType:'text/csv', buffer:Buffer.from([
     '9876543210123,01/02/2025,02:00,01/02/2025,04:00,"Private, address",End',
@@ -905,6 +939,8 @@ async function checkJourneyImpact(viewport) {
   }]))}]);
   assert.equal(await widget.locator('form, [name]').count(),0);
   await expect(widget.locator('[data-read]')).toContainText('1 duplicate');
+  await expect(widget.locator('#j-health')).toHaveValue('76.5');
+  await expect(widget.locator('#j-health-source')).toContainText('2026-03-01');
   await widget.locator('[data-setting=range]').fill('200');
   await widget.locator('[data-setting=speed]').fill('50');
   await widget.locator('[data-setting=period]').selectOption('split');
@@ -916,6 +952,8 @@ async function checkJourneyImpact(viewport) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.addStyleTag({content: '.site-header {position:static !important}'});
+  await expect(widget.locator('#j-reserve')).toHaveValue('20');
+  await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
   await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
   await widget.locator('[data-scenarios] summary').click();
   await widget.locator('#j-capacity').fill('84');
@@ -931,11 +969,13 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-status]')).toContainText('Summary saved');
   assert.equal(writes, 1);
   const groups = summary.groups;
+  const returns = summary.returns;
+  assert.equal(returns[0],1);
   page.once('dialog', (dialog) => dialog.accept());
   await widget.locator('[data-remove]').click();
   await expect(widget.locator('[data-status]')).toContainText('Summary removed');
   assert.equal(summary, null);
-  await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{vehicles:1, groups}}}));
+  await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{vehicles:1, groups, returns}}}));
   await page.goto(baseURL + '/admin/', {waitUntil:'networkidle'});
   await revealAdminState(page);
   await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-admin-token'; });
@@ -1681,6 +1721,9 @@ try {
   }
   if (['press', 'journeys'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
+  } else if (process.env.VISUAL_FOCUS === 'account') {
+    await checkMemberAccountManagement({width:1440,height:1000},'member-account-management-desktop.png');
+    await checkMemberAccountManagement({width:390,height:844},'member-account-management-mobile.png');
   } else if (process.env.VISUAL_FOCUS === 'member-progress') {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');

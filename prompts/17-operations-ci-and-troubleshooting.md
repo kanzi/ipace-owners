@@ -154,6 +154,12 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
 ## Command Surface
 
 - The Makefile is the shared command surface for local development and CI.
+- Keep `make dev-impact` as a loopback-only preview of the actual Account and My Data
+  calculator with a synthetic approved member and car. Keep all identity and API
+  fixtures outside published assets. Simulate save and removal in session storage,
+  with no Firebase, external requests or real writes. Include a synthetic CSV and
+  check account navigation, calculation, save, reload and removal at mobile and
+  desktop widths with `node scripts/test-dev-impact.mjs` while the preview runs.
 - `make` and `make help` must list documented targets.
 - CI workflows should call Make targets rather than duplicating raw npm, Go, Firebase, or
   gcloud command bodies where a Make target exists.
