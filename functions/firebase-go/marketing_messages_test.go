@@ -304,6 +304,11 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 			t.Errorf("December preview missing %s", link)
 		}
 	}
+	for _, detail := range []string{"https://find-and-update.company-information.service.gov.uk/company/17637439", "Will H572 affect me?", "alpha H572 calculator", "where you go or when", "#how-to-help"} {
+		if !strings.Contains(decemberPreview.HTML, detail) || !strings.Contains(decemberPreview.Text, detail) {
+			t.Errorf("December preview missing %s", detail)
+		}
+	}
 	if !strings.Contains(decemberPreview.HTML, "/images/member-progress-motorway-v7.png") || !strings.Contains(decemberPreview.HTML, "Unsubscribe") {
 		t.Error("missing December hero or unsubscribe link")
 	}

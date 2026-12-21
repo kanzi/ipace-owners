@@ -479,3 +479,9 @@ index, secret, external service, file upload or public aggregate endpoint is req
 
 App CSVs and portal JSON are local inputs only. Persist non-geographic speed bands
 and recovered energy totals. Exclude calculator scenarios, prices and reserve from the API.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.

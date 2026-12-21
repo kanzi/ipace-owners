@@ -194,16 +194,24 @@ the same hero, links the update and October results, and offers My Data, feature
 vehicle registration and service/fault or Executive Office experience actions,
 and must remain source controlled.
 
-Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
+Write `src/updates/member-progress-december-2026.md` in Markdown with the shared update layout.
+Preserve the `#how-to-help` target for email links. Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
 `member-progress-december-2026` Mass Mailing for the full eligible audience, respecting opt-outs.
 List the December update first after the blank option in the admin Prepared campaign selector.
 Check desktop and mobile selection and preview with the same template ID and no send. Replace the sandboxed preview frame for each new preview so switching campaigns cannot leave it blank.
 Reuse November’s motorway hero and link the article from the email. Acknowledge the reply backlog,
-volunteer independence, human replies and AI-assisted development. Link the 9 December forum
-report of JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
-from individual 72% fault reports. Ask about later models and out-of-warranty costs. Cover UK
-articles of association and separate authority, regional teams and story review. Link public Owners’ stories and invite all signed-in members to submit with separate publication permission. Describe experimental
-browser-only InControl analysis with voluntary totals and early testing. Never solicit GPS logs.
+the time needed for personal replies and the group’s use of AI. Link the UK recall and describe
+JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
+from individual 72% fault reports. Ask about later models, full battery swaps and out-of-warranty costs. Cover UK
+articles of association and separate authority, regional teams and story review. Link public Owners’ stories and invite all signed-in members to submit with separate publication permission. Link both pieces to the Companies House record for I-PACE Owners Advocacy Group Limited
+(17637439), incorporated on 15 December 2026. Explain the guarantee structure in the article.
+Describe “Will H572 affect me?” as an alpha for approved early adopters, with estimates still under test.
+Keep the privacy message independent of the alpha implementation. We do not want to
+know where members travel or when. Ask them to keep GPS data and journey files private.
+Sharing is voluntary and the privacy details remain open. Avoid promising a final data
+schema or describing the prototype’s storage choices as policy. Invite readers to review
+and improve the code via the public GitHub repository in the article.
+Explain that H570 or H571 does not incur a second reduction. Avoid implying general availability.
 Link the dated public figures (2,857 joins, 1,412 contributors, 1,438 cars, 1,126 MY19–21)
 and distinguish the goals of 7,000 members and 5,000 cars from InsideEVs’ mid-2024 sales count of 66,750.
 Both pieces ask owners to check country, legal name and volunteering in My Data, register
@@ -482,3 +490,9 @@ Promote the group’s public Instagram profile, `https://www.instagram.com/ipace
 For the October 2026 Executive Office evidence, explain that the reports are early and self-selected, and that there is no evidence yet that individual Executive Office contact changes outcomes. Recognise members may reasonably regard repeated case-by-case review as delay or divide-and-conquer unless it produces fair, timely and lasting outcomes. Invite members to record dates, responses and outcomes in private vehicle history through the member dashboard so the group can test this claim.
 
 The 2 October JLR response update must direct members who contact the Executive Office to add a private service-history entry through the member dashboard. Ask for the date sent, acknowledgement or reply timing, offer, whether it resolved the concern, and any diagnosis or repair costs. Explain that this is how the group tests whether individual review delivers fair, timely and lasting outcomes.
+
+## In the press
+
+Link In the press alongside Stories in navigation and the footer. Use the story card grid with publication, date, byline, headline, plain text summary, a mention label and a direct link to the source. Offer All, Mentions our group and Related reporting filters plus search. Generic mentions of owners do not count as naming the group.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.

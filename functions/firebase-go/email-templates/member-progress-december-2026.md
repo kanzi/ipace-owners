@@ -8,15 +8,17 @@ heroImageAlt: "An I-PACE convoy approaches motorway signs for Europe and beyond,
 ---
 Hi {{firstName}},
 
-If you’ve emailed us and heard nothing back, we’re sorry. We read your messages. We’re independent volunteers fitting this around day jobs, and we’ve fallen behind. We use AI to help build the site, but we write our replies to you ourselves.
+If you’ve written to us and heard nothing back, we’re sorry. We read your emails and want to reply personally. We’ve fallen behind, and we’ve been too quiet about what we’re doing.
 
-JLR says H572 will leave most affected owners with the equivalent of a 90% charge limit. Which journeys will now need an extra stop? We’re testing ways to estimate that without asking for your location history.
+**Will H572 affect me?** We’ve built an **alpha H572 calculator**, and we need your help to check its estimates. It uses your Jaguar InControl journeys to compare a full charge with a 90% limit. You can volunteer to test it in [My Data](https://ipace-owners.org/member/account/).
 
-Tim is leading UK legal preparations. Members in Norway and France are exploring local options too.
+**We don’t want to know where you go or when.** Please don’t send us your journey files or GPS data. We’re still working out the details, and sharing will be entirely up to you, as it always has been.
+
+In a significant step, on 15 December 2026, we registered [I-PACE Owners Advocacy Group Limited](https://find-and-update.company-information.service.gov.uk/company/17637439). Tim is leading the UK work. Ole in Norway and Kevin in France are exploring local options with members.
 
 [Read the five-month update](https://ipace-owners.org/updates/member-progress-december-2026/){.button}
 
-So far, 2,857 owners have joined. [1,412 contributors have shared data on 1,438 cars](https://ipace-owners.org/updates/member-progress-december-2026/#how-to-help). Can you help us reach 7,000 members and 5,000 registered cars?
+Can you help us reach [7,000 members and 5,000 registered cars](https://ipace-owners.org/updates/member-progress-december-2026/#how-to-help)?
 
 - [Check your country and legal name](https://ipace-owners.org/member/account/) and tell us if you can volunteer.
 - [Register each I-PACE](https://ipace-owners.org/member/dashboard/), ideally with its VIN.

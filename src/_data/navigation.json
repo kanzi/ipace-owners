@@ -15,6 +15,7 @@
       "url": "/member-stories/",
       "feature": "owners-stories"
     },
+    { "label": "In the press", "url": "/in-the-press/" },
     { "label": "Join", "url": "/join/", "highlight": true }
   ],
   "member": [
