@@ -30,7 +30,7 @@ test('launch homepage leads with recruitment and constructive resolution', funct
 
   const intro = homepage.match(/{% set h572Introduction %}([\s\S]+?){% endset %}/)?.[1];
   assert.ok(intro, 'the homepage should have a shared H572 introduction');
-  assert.match(homepage, /^heroHeadline: .*10%.*range.*for good.*fair/im);
+  assert.match(homepage, /^heroHeadline: .*10%.*range.*for ever.*fair/im);
   for (const mode of ['launch', 'full']) {
     const section = homepage.split('data-site-mode-only="' + mode + '"')[1].split('</section>')[0];
     assert.match(section, /<h1[^>]*>\s*{{ heroHeadline }}\s*<\/h1>/);
