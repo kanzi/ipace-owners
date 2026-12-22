@@ -22,7 +22,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(article.content.includes('Will H572 affect me?'));
   assert.ok(article.content.includes('alpha H572 calculator'));
   assert.ok(article.content.includes('where you go or when'));
-  assert.ok(article.content.includes('href="https://github.com/kanzi/ipace-owners/"'));
+  const articleBody = article.content.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1];
+  assert.ok(articleBody?.includes('href="https://github.com/kanzi/ipace-owners"'), 'the update must link to the repository independently of the footer');
   assert.ok(article.content.includes('id="how-to-help"'));
   for (const link of ['/member/account/', '/member/dashboard/', '/join/', '/member/stories/', '/']) {
     assert.ok(article.content.includes('href="' + link + '"') && pages.some((page) => page.url === link), link);

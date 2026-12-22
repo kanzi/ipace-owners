@@ -249,3 +249,7 @@ Keep rollback simple:
   authorization boundary.
 - Changing the public default back from launch to full mode should require only the central
   site-mode configuration edit and deployment.
+
+## H572 homepage
+
+Both modes include `src/_includes/partials/h572.njk`. Explain how the permanent 90% limit for affected MY19–21 cars appears as 100% in the car and InControl, with a gradual reduction towards 80% between roughly 150,000 and 300,000 miles. Distinguish MY22 onward and JLR’s cell changes. Give used buyers VIN, service history and outstanding recall checks. Link the JLR US filing, UK reporting, the December update and /in-the-press/. Avoid speculating about JLR’s intent or future recalls.

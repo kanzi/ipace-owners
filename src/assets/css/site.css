@@ -755,6 +755,7 @@ a.site-context-nav__section:focus-visible {
 }
 
 .hero__title {
+  text-wrap: balance;
   color: #ffffff;
   font-size: clamp(var(--text-3xl), 6vw, var(--text-5xl));
   margin-bottom: var(--space-6);
@@ -769,6 +770,23 @@ a.site-context-nav__section:focus-visible {
   max-width: 56ch;
   margin-inline: auto;
   margin-bottom: var(--space-8);
+}
+
+.h572-intro .hero__subtitle {
+  text-wrap: balance;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  margin-bottom: var(--space-4);
+}
+
+.hero__subtitle a,
+.hero__subtitle strong {
+  color: #fff;
+}
+
+.hero__subtitle a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .hero__ctas {
@@ -883,6 +901,10 @@ a.site-context-nav__section:focus-visible {
   letter-spacing: -0.04em;
   line-height: 1;
   text-shadow: 0 0.12rem 0.16rem rgb(0 0 0 / 0.5);
+}
+
+.launch-hero__actions .launch-member-count__value:not([data-count-size]) {
+  font-size: 0.8125rem;
 }
 
 .launch-member-count__value[data-count-size="four"] {
@@ -1119,6 +1141,19 @@ a.site-context-nav__section:focus-visible {
   color: var(--color-primary);
   font-size: var(--text-xl);
   line-height: 1.5;
+}
+
+.launch-why-grid {
+  margin-top: var(--space-6);
+}
+
+.h572-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  max-width: none;
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
 }
 
 .launch-route-grid .card {

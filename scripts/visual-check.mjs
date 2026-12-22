@@ -1569,6 +1569,13 @@ try {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
+  } else if (process.env.VISUAL_FOCUS === 'homepage') {
+    for (const width of [390, 1440]) {
+      for (const mode of ['launch','full']) {
+        await checkPublicContentPage('/?site-mode=' + mode, /10%.*range.*fair/i,
+          {width, height:width === 390 ? 844 : 1000}, 'home-' + mode + '-' + width + '.png');
+      }
+    }
   } else if (process.env.VISUAL_FOCUS === 'member-experiences') {
     await checkJoinCountry({ width: 1440, height: 1000 }, 'launch', 'join-country-launch-desktop.png');
     await checkJoinCountry({ width: 390, height: 844 }, 'launch', 'join-country-launch-mobile.png');

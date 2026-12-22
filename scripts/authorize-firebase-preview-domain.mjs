@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export function previewHostname(projectId, previewUrl) {
@@ -6,18 +7,46 @@ export function previewHostname(projectId, previewUrl) {
 
   const url = new URL(previewUrl);
   const hostname = url.hostname.toLowerCase();
-  if (url.protocol !== "https:" || !hostname.startsWith(`${projectId}--`) || !hostname.endsWith(".web.app")) {
+  if (url.protocol !== "https:" || url.username || url.password || url.port ||
+      !hostname.startsWith(`${projectId}--`) ||
+      !/^pr-[1-9][0-9]*-[a-z0-9]+\.web\.app$/.test(hostname.slice(projectId.length + 2))) {
     throw new Error("FIREBASE_PREVIEW_URL must be a Firebase Hosting preview URL for GCP_PROJECT_ID");
   }
   return hostname;
 }
 
-export function mergeAuthorizedDomains(existing, hostname, projectId) {
-  const previewPrefix = `${projectId}--pr-`;
-  const permanentDomains = (Array.isArray(existing) ? existing : []).filter(
-    (domain) => !(domain.startsWith(previewPrefix) && domain.endsWith(".web.app")),
-  );
-  return [...new Set([...permanentDomains, hostname])].sort();
+// A new PR must not invalidate sign-in links on other active previews.
+// Keep only previously trusted, unexpired channel URLs plus this deployment.
+export function mergeAuthorizedDomains(existing, hostname, projectId, active) {
+  if (!active.has(hostname)) throw new Error("Preview URL does not match an active Hosting channel");
+  const retained = existing.filter(domain =>
+    !domain.startsWith(`${projectId}--pr-`) || !domain.endsWith(".web.app") || active.has(domain));
+  return [...new Set([...retained, hostname])].sort();
+}
+
+export async function activePreviews(projectId, readPage, now = Date.now()) {
+  const endpoint = new URL(`https://firebasehosting.googleapis.com/v1beta1/sites/${encodeURIComponent(projectId)}/channels`);
+  const hosts = new Set();
+  let page;
+  do {
+    page = await readPage(endpoint.toString());
+    for (const channel of page.channels || []) {
+      const id = channel.name?.split("/").pop();
+      if (!/^pr-[1-9][0-9]*$/.test(id) || !(Date.parse(channel.expireTime) > now)) continue;
+      const host = previewHostname(projectId, channel.url);
+      if (host.startsWith(`${projectId}--${id}-`)) hosts.add(host);
+    }
+    if (page.nextPageToken) endpoint.searchParams.set("pageToken", page.nextPageToken);
+  } while (page.nextPageToken);
+  return hosts;
+}
+
+export function uploadCors(domains, active) {
+  const previews = domains.filter(domain => active.has(domain)).map(domain => "https://" + domain);
+  return [{
+    origin: [...previews, "https://stage.ipace-owners.org", "http://localhost:8080", "http://localhost:5000"],
+    method: ["GET", "HEAD", "PUT"], responseHeader: ["Content-Type", "ETag"], maxAgeSeconds: 3600
+  }];
 }
 
 async function request(url, options, requiredPermission) {
@@ -64,7 +93,11 @@ async function main() {
   const endpoint = `https://identitytoolkit.googleapis.com/admin/v2/projects/${encodeURIComponent(projectId)}/config`;
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
   const existingDomains = await readAuthorizedDomains(endpoint, headers);
-  const authorizedDomains = mergeAuthorizedDomains(existingDomains, hostname, projectId);
+  const active = await activePreviews(projectId, url => request(url, { headers }, "firebasehosting.channels.list"));
+  const authorizedDomains = mergeAuthorizedDomains(existingDomains, hostname, projectId, active);
+  if (process.env.PREVIEW_CORS_FILE) {
+    writeFileSync(process.env.PREVIEW_CORS_FILE, JSON.stringify(uploadCors(authorizedDomains, active)));
+  }
 
   if (JSON.stringify([...existingDomains].sort()) === JSON.stringify(authorizedDomains)) {
     console.log(`Firebase Auth already authorizes ${hostname}`);

@@ -130,32 +130,38 @@ jobs:
       - name: Verify GCP deployment credentials
         run: gcloud auth print-access-token >/dev/null
 
+      - name: Pin the staging API revision for this preview
+        run: |
+          # The Go function is deployed by gcloud. Firebase CLI function.pinTag
+          # would try to deploy it again using a Firebase Functions codebase.
+          jq -e '
+            (.hosting.rewrites[] | select(.source == "/api/**")) |=
+              (.run = {serviceId: (.function.functionId | ascii_downcase), region: .function.region, pinTag: true} | del(.function))
+          ' firebase.json > firebase-preview-config.json
+          jq -e '.hosting.rewrites[] | select(.source == "/api/**") | .run.serviceId == "api" and .run.pinTag' firebase-preview-config.json
+
       - name: Deploy Firebase Hosting preview
         id: hosting
         env:
           GCP_PROJECT_ID: ${{ vars.FIREBASE_STAGING_PROJECT_ID }}
           CHANNEL_ID: pr-${{ github.event.pull_request.number }}
+          PREVIEW_CONFIG: firebase-preview-config.json
           FIREBASE_CLI_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
         run: make deploy-hosting-preview
-
-      - name: Allow current preview to upload story media
-        env:
-          GCP_PROJECT_ID: ${{ vars.FIREBASE_STAGING_PROJECT_ID }}
-          MEMBER_STORY_MEDIA_BUCKET: ${{ vars.MEMBER_STORY_MEDIA_BUCKET_STAGING }}
-          PREVIEW_URL: ${{ steps.hosting.outputs.url }}
-        run: |
-          cors_file="$(mktemp)"
-          trap 'rm -f "$cors_file"' EXIT
-          cat > "$cors_file" <<EOF
-          [{"origin":["$PREVIEW_URL","https://stage.ipace-owners.org","http://localhost:8080","http://localhost:5000"],"method":["GET","HEAD","PUT"],"responseHeader":["Content-Type","ETag"],"maxAgeSeconds":3600}]
-          EOF
-          gcloud storage buckets update "gs://$MEMBER_STORY_MEDIA_BUCKET" --project="$GCP_PROJECT_ID" --cors-file="$cors_file"
 
       - name: Authorize Firebase Hosting preview for passwordless sign-in
         env:
           GCP_PROJECT_ID: ${{ vars.FIREBASE_STAGING_PROJECT_ID }}
           FIREBASE_PREVIEW_URL: ${{ steps.hosting.outputs.url }}
+          PREVIEW_CORS_FILE: ${{ runner.temp }}/preview-cors.json
         run: make authorize-preview-domain
+
+      - name: Allow current preview to upload story media alongside other active previews
+        env:
+          GCP_PROJECT_ID: ${{ vars.FIREBASE_STAGING_PROJECT_ID }}
+          MEMBER_STORY_MEDIA_BUCKET: ${{ vars.MEMBER_STORY_MEDIA_BUCKET_STAGING }}
+          PREVIEW_CORS_FILE: ${{ runner.temp }}/preview-cors.json
+        run: gcloud storage buckets update "gs://$MEMBER_STORY_MEDIA_BUCKET" --project="$GCP_PROJECT_ID" --cors-file="$PREVIEW_CORS_FILE"
 
       - name: Detect backend deploy changes
         id: backend
@@ -200,6 +206,7 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ vars.FIREBASE_STAGING_PROJECT_ID }}
           CHANNEL_ID: pr-${{ github.event.pull_request.number }}
+          PREVIEW_CONFIG: firebase-preview-config.json
           FIREBASE_CLI_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
         run: make deploy-hosting-preview
 

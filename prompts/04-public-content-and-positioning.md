@@ -310,24 +310,9 @@ Create or maintain:
 The default homepage should be a concise, mobile-first recruitment landing page that:
 
 - Presents one organised owner voice and one primary Join call to action.
-- Use the launch headline direction "I-PACE owners working together for fair outcomes" rather
-  than duplicating separate scene-setting sections.
-- For launch, the public ask is registration only. Ask owners for name, email, contact consent,
-  and the non-legal-claim acknowledgement. Do not ask for vehicle details in launch mode, and
-  do not imply that structured evidence collection is already the current public task.
-- Include concise launch-visible "Why now?" context naming traction battery faults, recall or
-  customer notice work, warranty uncertainty, and inconsistent support. Keep this high-level;
-  do not restore recall-code/statistics-heavy content to launch mode.
-- The launch "Why now?" section should use the same structured visual design language as the
-  full homepage's issue list: responsive columns, `why-item` rows, and a clear callout. Its
-  copy remains launch-specific and registration-only.
-- Offers JLR a direct route to understand owner preferences and shape a broadly acceptable offer.
-- Prefers a constructive agreement before Jaguar's next vehicle launch without inventing a date.
-- Explains neutrally that data-protection restrictions prevent JLR sharing customer identities,
-  so an independent consent-based group is needed to bring owners together.
-- Clarifies that this is an advocacy group pursuing an outcome, not another discussion forum.
-- States that the group is not an open comment board and is not intended to fragment into
-  individual settlement demands.
+- Use the same `heroHeadline` from homepage front matter in both modes. Lead with the group’s view that losing 10% of range forever is unfair. Define H572 as a battery safety recall for affected 2019–2021 I-PACEs, explain that a 90% charge cap means 10% less range than an unrestricted full charge under the same driving conditions and use one short sentence about a return trip that used to leave 10% to spare and now leaves no reserve. State the choice directly, stop and charge or risk being stranded. Explain how the independent international group of more than 3,000 owners brings evidence of faults, repair delays and warranty disputes to Jaguar Land Rover. Keep the Join action prominent. Place the linked November 2026 US filing, exact replacement pack exclusion and question about equivalent treatment beside the request for replacement batteries.
+- Use the shared H572 partial with a responsive four-item grid, a used-car buyer callout and source links. Keep the questions about restoring capacity and supporting owners distinct from JLR’s statements.
+- Keep the advocacy group’s focus on constructive engagement, fair outcomes and warranty support.
 - Explains that this is a UK-led initiative; overseas owners can register interest, but any
   market-specific representation or future legal route must be scoped separately.
 - Keeps credible escalation available without confrontational language.
@@ -344,7 +329,7 @@ The default homepage should be a concise, mobile-first recruitment landing page 
 
 The retained full-mode homepage should include:
 
-- Headline around owners working together for fair outcomes.
+- Shared H572 headline and buyer guidance above the other owner concerns.
 - Context for traction battery faults, recall work, degradation, warranty uncertainty, and
   cars moving beyond the 8-year battery warranty.
 - Feature cards for Collective Voice, Constructive Approach, and Evidence Based.
@@ -472,7 +457,8 @@ offer a downloadable sample Excel workbook generated with fictional data only.
 - Include simple social share links for common channels such as X, Facebook, LinkedIn, and
   WhatsApp. Use accessible link text, open external share targets safely with
   `rel="noopener noreferrer"`, and keep the UI restrained.
-- Link the shared footer to `https://github.com/kanzi/ipace-owners` using the familiar
+- Link public updates and the shared footer to `https://github.com/kanzi/ipace-owners`.
+  In the footer, use the familiar
   monochrome GitHub mark with visible `GitHub` link text. Render the inline SVG with
   `currentColor`, hide it from assistive technology as decorative, and open the repository
   safely in a new tab.
@@ -496,3 +482,5 @@ The 2 October JLR response update must direct members who contact the Executive 
 Link In the press alongside Stories in navigation and the footer. Use the story card grid with publication, date, byline, headline, plain text summary, a mention label and a direct link to the source. Offer All, Mentions our group and Related reporting filters plus search. Generic mentions of owners do not count as naming the group.
 
 In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.

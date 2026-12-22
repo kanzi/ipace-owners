@@ -1,5 +1,8 @@
 # Clean-room Reconstruction Contract
 
+Declare `github.com/kanzi/ipace-owners/functions/firebase-go` in `functions/firebase-go/go.mod`.
+Use its `internal/authlink` package for both sign-in email and re-engagement links.
+
 Preserve Hosting redirects `/auth/action` and `/auth/action/` → `/__/auth/action` (302,
 same origin, query preserved) and no-store/no-referrer/noindex headers for `/auth/**`.
 Brand application-generated Resend sign-in and registration-reminder links through the shared
@@ -609,7 +612,7 @@ responsive gold racing-wreath presentation shared by the launch-page owners, reg
 SoH-readings, and service/fault-record counters. Keep the three evidence counters within the
 hero as a transparent subsection over the same graduated background rather than introducing
 a separate solid-colour band. Place them directly beneath the hero image, retaining that
-image-column composition on desktop so the following `Why now?` section is not needlessly
+image-column composition on desktop so the following H572 section is not needlessly
 pushed below the fold. Keep all three on one row at mobile and desktop widths and make them
 clearly smaller than the headline Owners joined wreath. Show authenticated members a
 restrained, evidence-led CTA from those counters to the member vehicle-data workspace, using
@@ -638,7 +641,7 @@ and frozen headers. See prompt 17 for the audit mitigation.
   ranges; verify them with a zero-result npm audit and the affected CLI/build paths, then
   remove them once upstream dependency ranges include the patched releases.
 - Recreate staging and production workflows, read-only PR validation, trusted author (`dgem`, GitHub user ID `630761`) plus
-  same-repository preview deployment gating, approval for all external contributors,
+  same-repository preview deployment gating for `kanzi/ipace-owners`, approval for all external contributors,
   job-scoped permissions, immutable Action pins including GitHub-maintained actions, Workload Identity Federation,
   serialized staging and production deployment, runtime-authorized public snapshot
   regeneration verified by smoke testing, branch-run cancellation, direct smoke testing,
@@ -743,3 +746,15 @@ Use SHA-256 of the normalised HTTPS URL without fragments or tracking parameters
 Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
 
 In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+## H572 homepage
+
+Both modes include `src/_includes/partials/h572.njk`. Explain how the permanent 90% limit for affected MY19–21 cars appears as 100% in the car and InControl, with a gradual reduction towards 80% between roughly 150,000 and 300,000 miles. Distinguish MY22 onward and JLR’s cell changes. Give used buyers VIN, service history and outstanding recall checks. Link the JLR US filing, UK reporting, the December update and /in-the-press/. Avoid speculating about JLR’s intent or future recalls.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
