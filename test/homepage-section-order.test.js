@@ -30,16 +30,15 @@ test('launch homepage leads with recruitment and constructive resolution', funct
 
   const intro = homepage.match(/{% set h572Introduction %}([\s\S]+?){% endset %}/)?.[1];
   assert.ok(intro, 'the homepage should have a shared H572 introduction');
-  assert.match(homepage, /^heroHeadline: .*fair/im);
+  assert.match(homepage, /^heroHeadline: .*10%.*range.*for good.*fair/im);
   for (const mode of ['launch', 'full']) {
     const section = homepage.split('data-site-mode-only="' + mode + '"')[1].split('</section>')[0];
     assert.match(section, /<h1[^>]*>\s*{{ heroHeadline }}\s*<\/h1>/);
     assert.ok(section.includes('{{ h572Introduction | safe }}'));
   }
-  assertText(intro, /H572.*90%.*permanent/i);
-  assertText(intro, /November 2026 US.*excludes.*battery packs.*outside the at-risk range/i);
-  assertText(intro, /affected owners elsewhere.*equivalent solution/i);
-  assert.ok(intro.includes('href="https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=2"'));
+  assertText(intro, /H572 battery safety recall.*permanently.*90%.*2019–2021.*around 10% less range/i);
+  assertText(intro, /return trip.*charging stop/i);
+  assertText(intro, /battery faults.*repair delays.*warranty disputes.*Jaguar Land Rover/i);
   assertText(intro, /independent international group.*I-PACE owners/i);
   assertText(launch, /legal counsel within the group to help test the process and options/);
   assertText(launch, /does not enrol you in legal action/);
@@ -52,6 +51,9 @@ test('both homepage modes explain H572 and give buyers practical checks', functi
   const launchWhy = fs.readFileSync(path.join(__dirname, '../src/_includes/partials/h572.njk'), 'utf8');
   assert.equal(homepage.split('include "partials/h572.njk"').length, 3);
   assert.ok(launchHomepage().includes('include "partials/h572.njk"'));
+  assertText(launchWhy, /November 2026 US.*excludes.*battery packs.*outside the at-risk range/i);
+  assertText(launchWhy, /affected owners elsewhere.*equivalent solution/i);
+  assert.ok(launchWhy.includes('href="https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=2"'));
   assertText(launchWhy, /Model years 2019–2021/);
   assertText(launchWhy, /Model year 2022 onwards/);
   assertText(launchWhy, /150,000 miles.*90% to 80%.*300,000 miles/);
@@ -66,7 +68,7 @@ test('both homepage modes explain H572 and give buyers practical checks', functi
   assertText(launchWhy, /90% state of health .*81% of the original capacity/);
   assertText(launchWhy, /A fair deal for early owners/);
   assertText(launchWhy, /InControl app will show 100%/);
-  assertText(launchWhy, /offer that option to every affected 2019–2021 I-PACE owner/);
+  assertText(launchWhy, /offer replacement packs to every affected 2019–2021 I-PACE owner/);
   assertText(launchWhy, /eight years or 100,000 miles.*expires/);
   assertText(launchWhy, /JLR should pay for the tests.*defective module.*Who pays for the repair is a separate question/);
 });

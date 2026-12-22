@@ -310,7 +310,7 @@ Create or maintain:
 The default homepage should be a concise, mobile-first recruitment landing page that:
 
 - Presents one organised owner voice and one primary Join call to action.
-- Use the same `heroHeadline` from homepage front matter in both modes. Ask whether a permanent limitation is fair. Share one introduction covering the permanent H572 90% restriction, the filing’s exact replacement battery exclusion in an inline quotation, the question of equivalent treatment for owners elsewhere and the independent international group of more than 3,000 owners. Link the 17 November 2026 US filing directly in the hero. Explain the display below. Preserve the independent owner voice and join action.
+- Use the same `heroHeadline` from homepage front matter in both modes. Lead with the group’s view that losing 10% of range for good is unfair. Define H572 as a battery safety recall for affected 2019–2021 I-PACEs, distinguish the 90% charge cap from the approximate range effect and give a return-trip example. Explain how the independent international group of more than 3,000 owners brings evidence of faults, repair delays and warranty disputes to Jaguar Land Rover. Keep the Join action prominent. Place the linked November 2026 US filing, exact replacement pack exclusion and question about equivalent treatment beside the request for replacement batteries.
 - Use the shared H572 partial with a responsive four-item grid, a used-car buyer callout and source links. Keep the questions about restoring capacity and supporting owners distinct from JLR’s statements.
 - Keep the advocacy group’s focus on constructive engagement, fair outcomes and warranty support.
 - Explains that this is a UK-led initiative; overseas owners can register interest, but any
