@@ -37,7 +37,7 @@ test('launch homepage leads with recruitment and constructive resolution', funct
     assert.ok(section.includes('{{ h572Introduction | safe }}'));
   }
   assertText(intro, /H572 battery safety recall.*permanently.*90%.*2019–2021.*around 10% less range/i);
-  assertText(intro, /return trip.*charging stop/i);
+  assertText(intro, /get home with 10% left.*entire reserve.*stop and charge.*other road users at risk/i);
   assertText(intro, /battery faults.*repair delays.*warranty disputes.*Jaguar Land Rover/i);
   assertText(intro, /independent international group.*I-PACE owners/i);
   assertText(launch, /legal counsel within the group to help test the process and options/);
