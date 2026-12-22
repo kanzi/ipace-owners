@@ -36,7 +36,7 @@ test('launch homepage leads with recruitment and constructive resolution', funct
     assert.match(section, /<h1[^>]*>\s*{{ heroHeadline }}\s*<\/h1>/);
     assert.ok(section.includes('{{ h572Introduction | safe }}'));
   }
-  assertText(intro, /H572 battery safety recall.*permanently.*90%.*2019–2021.*around 10% less range/i);
+  assertText(intro, /H572 battery safety recall.*permanently.*90%.*2019–2021.*That means 10% less range under the same driving conditions/i);
   assertText(intro, /get home with 10% to spare, you now have to stop and charge or risk being stranded/i);
   assertText(intro, /battery faults.*repair delays.*warranty disputes.*Jaguar Land Rover/i);
   assertText(intro, /independent international group.*I-PACE owners/i);
