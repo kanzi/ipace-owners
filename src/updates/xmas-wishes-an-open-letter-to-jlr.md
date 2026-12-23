@@ -1,5 +1,5 @@
 ---
-title: "All I want for Christmas is the car I paid for"
+title: "All we want for Christmas is the car we paid for"
 date: 2026-12-23
 summary: "An open letter to Jaguar Land Rover from the I-PACE Owners’ Advocacy Group, which has 3,360 members, asking about replacement batteries, alternative remedies, vehicle data, diagnosis and repair costs."
 description: "The I-PACE Owners’ Advocacy Group asks JLR about alternatives to the permanent H572 charge limit, the H576 study, diagnostic fees and repair costs."
@@ -12,7 +12,7 @@ heroImageAlt: "Illustration of a woman driving a right-hand-drive I-PACE on a sn
 
 Dear Jaguar Land Rover,
 
-**All I want for Xmas is the car I paid for.**
+**All we want for Christmas is the car we paid for.**
 
 There are now 3,360 of us in the I-PACE Owners’ Advocacy Group. We launched on 17 July 2026. On [24 September](/updates/after-our-first-jlr-meeting/), our founding member met Andrew Woolliscroft, your UK Director of Client Care, and Nicola Savery from your legal team. We explained what was going wrong for owners and what we hoped you’d do about it.
 
