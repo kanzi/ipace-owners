@@ -205,3 +205,7 @@ Add Go tests for admin authorization, strict request decoding, media-path allowl
 caption limits, review confirmation, exact publish confirmation, configuration failure and
 provider failure. Add browser contract tests for token use, preview invalidation and disabled
 publish controls. Run `make test` and `make build`.
+
+## Support
+
+Show the shared Report a bug error panel on failed Instagram requests. Include the trace ID without attaching the creative prompt. See `22-support-and-tracing.md`.

@@ -1073,14 +1073,15 @@ extended in a controlled order:
   readiness, Instagram generation/publishing, and reconstruction requirements.
 - `20-instagram-campaign-publishing.md` defines the creative, generation, review, and
   controlled-publishing boundary.
-- `22-clean-room-reconstruction-contract.md` is the final
+- `22-support-and-tracing.md` covers in-site support and API traces.
+- `23-clean-room-reconstruction-contract.md` is the final
   route/API/schema/configuration and acceptance contract for rebuilding the product from
   scratch. It must remain the highest-numbered prompt as more feature prompts are added.
 
 When adding or refining prompts, keep the numeric prefix and make the prompt independently
 usable. Keep cross-layer implementation details canonical in
 `prompts/09-architecture-overview.md` and exact reconstruction inventories canonical in
-`prompts/22-clean-room-reconstruction-contract.md`; feature prompts may repeat only the
+`prompts/23-clean-room-reconstruction-contract.md`; feature prompts may repeat only the
 details needed to apply them safely.
 
 Keep prompts in sync with implemented behaviour so the project can be recreated from
@@ -1095,7 +1096,7 @@ checks catch structural drift; they do not prove that an agent can reproduce the
 from prose alone.
 
 For a genuine reproducibility test, follow the isolated clean-room procedure in
-`prompts/22-clean-room-reconstruction-contract.md`: provide only AGENTS.md, all numbered
+`prompts/23-clean-room-reconstruction-contract.md`: provide only AGENTS.md, all numbered
 prompt files, approved public assets, and separately secured configuration in a new
 repository, then run the full acceptance checklist and record every manual intervention.
 
@@ -1197,3 +1198,20 @@ In All coverage, group matching reports from newest to oldest. Each group includ
 Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
 
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+## Support and trace correlation
+
+Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` open a short
+bug report without sign-in. POST `/api/support` accepts create, read and reply with a browser
+generated 256-bit key. Save the private `/support/` fragment link to follow replies. Only the
+key digest is stored. Anyone holding the link can participate. There is no email delivery.
+At `/admin/support/` the server verifies an admin claim on POST `/api/admin/support` for list,
+reply, close and reopen. Keep Firestore `supportTickets` (area, traceId, authTrace, status,
+version, updated, messages) private and include them in restricted recovery backups.
+`supportLimits` holds transient minute counters. Never publish these collections in snapshots.
+
+Provision telemetry.googleapis.com and cloudtrace.googleapis.com plus roles/telemetry.tracesWriter and roles/serviceusage.serviceUsageConsumer
+on the runtime account before rollout. The Go Api uses OTLP, W3C context with Cloud Run fallback,
+X-Trace-Id, structured error logs and traceId on JSON errors. Keep secrets out of spans.
+To verify, run `make dev` and `VISUAL_FOCUS=support make test-visual`, then check an authorised
+staging failure in Cloud Logging using its reference. Sampling can omit spans.

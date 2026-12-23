@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"firebase.google.com/go/v4/auth"
+	"go.opentelemetry.io/otel/trace"
 )
 
 var emailRE = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
@@ -100,6 +101,9 @@ func requestCorrelationID(r *http.Request) string {
 	if r == nil {
 		return ""
 	}
+	if id := trace.SpanContextFromContext(requestTraceContext(r)).TraceID(); id.IsValid() {
+		return id.String()
+	}
 	if raw := strings.TrimSpace(r.Header.Get("X-Cloud-Trace-Context")); raw != "" {
 		traceID := strings.SplitN(raw, "/", 2)[0]
 		if cloudTraceRE.MatchString(traceID) {
@@ -149,6 +153,9 @@ func jsonUnmarshal(data []byte, v any) error {
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
+	if data, ok := body.(map[string]any); ok && status >= 400 && data != nil && w.Header().Get("X-Trace-Id") != "" {
+		data["traceId"] = w.Header().Get("X-Trace-Id")
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(body); err != nil {
@@ -182,7 +189,8 @@ func cors(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Vary", "Origin")
 	}
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Ipace-Auth-Trace")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Ipace-Auth-Trace, traceparent, tracestate")
+	w.Header().Set("Access-Control-Expose-Headers", "X-Trace-Id")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)
 		return true

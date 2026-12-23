@@ -1,0 +1,33 @@
+<template id="error-panel">
+  <span class="error-panel">
+    <span data-error-message></span>
+    <span class="support-ref" data-error-ref></span>
+    <span class="cluster">
+      <button type="button" class="btn btn--secondary btn--sm" data-copy-ref>Copy reference</button>
+      <button type="button" class="btn btn--primary btn--sm" data-report-bug>Report a bug</button>
+    </span>
+  </span>
+</template>
+<dialog class="support-dialog" aria-labelledby="support-title" data-support-dialog>
+  <div class="stack">
+    <div class="support-heading">
+      <h2 id="support-title">Report a bug</h2>
+      <button type="button" class="btn btn--secondary btn--sm" data-support-close>Close</button>
+    </div>
+    <form class="stack" data-support-create>
+      <div class="form-group stack stack--sm">
+        <label for="support-message">What went wrong?</label>
+        <textarea id="support-message" name="message" required maxlength="1000" rows="4" aria-describedby="support-hint"></textarea>
+        <p class="form-hint" id="support-hint">Leave out personal details and sign-in links.</p>
+        <input type="text" name="website" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="form-hint support-ref" data-support-details></p>
+      </div>
+      <button class="btn btn--primary" type="submit">Send to Support</button>
+    </form>
+    <div data-support-sent hidden class="stack">
+      <p><strong>Report sent.</strong> Save this private link to read replies. Anyone with it can join the conversation.</p>
+      <div class="cluster"><button class="btn btn--primary" type="button" data-copy-link>Copy link</button><a data-support-link>View report</a></div>
+    </div>
+    <p role="status" data-support-feedback></p>
+  </div>
+</dialog>

@@ -9,6 +9,8 @@ import (
 	"cloud.google.com/go/storage"
 	firebase "firebase.google.com/go/v4"
 	"firebase.google.com/go/v4/auth"
+	"google.golang.org/api/option"
+	"google.golang.org/grpc"
 )
 
 var (
@@ -63,7 +65,8 @@ func firebaseAuth(ctx context.Context) (*auth.Client, error) {
 
 func firestoreClient(ctx context.Context) (*firestore.Client, error) {
 	firestoreOnce.Do(func() {
-		firestoreDB, firestoreErr = firestore.NewClientWithDatabase(ctx, projectID(), firestoreDatabaseID())
+		firestoreDB, firestoreErr = firestore.NewClientWithDatabase(ctx, projectID(), firestoreDatabaseID(),
+			option.WithGRPCDialOption(grpc.WithChainUnaryInterceptor(traceFirestore)))
 	})
 	return firestoreDB, firestoreErr
 }

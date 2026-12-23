@@ -687,7 +687,7 @@ func sendCampaignPayload(ctx context.Context, email, subject, htmlBody, text, ca
 	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(os.Getenv("RESEND_API_KEY")))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", id+"/"+campaignEmailFingerprint(email))
-	res, err := http.DefaultClient.Do(req)
+	res, err := tracedRequest(http.DefaultClient, req, "Resend")
 	if err != nil {
 		return "", err
 	}

@@ -35,6 +35,7 @@ assert.equal(siteReady, true, `site did not become ready at ${baseURL}`);
 const browser = await chromium.launch({ executablePath, headless: true });
 const expectedAdminDestinations = [
   '/admin/',
+  '/admin/support/',
   '/admin/members/',
   '/admin/stats/',
   '/admin/member-stories/',
@@ -404,11 +405,11 @@ async function checkAdminDashboard() {
   });
   await revealAdminState(page);
   await assertAdminBreadcrumb(page, 'Dashboard');
-  assert.equal(await page.locator('.admin-dashboard-grid .card').count(), 9);
-  assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), 9);
-  assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), 9);
+  assert.equal(await page.locator('.admin-dashboard-grid .card').count(), expectedAdminDestinations.length - 1);
+  assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), expectedAdminDestinations.length - 1);
+  assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), expectedAdminDestinations.length - 1);
   assert.deepEqual(await page.locator('.admin-dashboard-grid .btn').allTextContents(), [
-    'Manage members', 'View statistics', 'Review experiences', 'Manage coverage', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
+    'Open Support', 'Manage members', 'View statistics', 'Review experiences', 'Manage coverage', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
   ]);
   assert.deepEqual(await page.locator('.admin-dashboard-grid a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), expectedAdminDestinations.slice(1));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
@@ -1567,12 +1568,98 @@ async function checkPress(viewport) {
   await page.close();
 }
 
+async function checkSupport(viewport) {
+  const page = await browser.newPage({ viewport });
+  const traceId = 'abcdef0123456789abcdef0123456789';
+  const message = 'The sign-in link did not arrive.';
+  const ticket = { area: 'Sign-in', traceId, status: 'Open', version: 1, id: 'a'.repeat(64),
+    messages: [{ text: message, author: 'Reporter', at: '2026-12-23T10:00:00Z' }] };
+  let key;
+  const capture = async (name) => {
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+    await page.screenshot({ path: path.join(outputDir, 'support-' + name + '-' + viewport.width + '.png') });
+  };
+  await page.route('**/api/auth-diagnostics', r => r.fulfill({ json: {} }));
+  await page.route('**/api/send-magic-link', r => r.fulfill({ status: 503, json: { traceId } }));
+  await page.route('**/api/support', r => {
+    const data = r.request().postDataJSON();
+    assert.equal(r.request().headers().authorization, undefined);
+    assert.ok(!JSON.stringify(data).includes('example.com'));
+    if (data.action === 'create') {
+      assert.equal(data.area, 'Sign-in');
+      assert.equal(data.traceId, traceId);
+      assert.equal(data.message, message);
+      assert.match(data.key, /^[a-f0-9]{64}$/);
+      key = data.key;
+    } else { assert.equal(data.key, key); }
+    return r.fulfill({ json: ticket });
+  });
+  await page.goto(baseURL + '/member/account/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    document.querySelector('.cookie-notice').hidden = true;
+    document.querySelector('[data-auth-login-gate]').hidden = false;
+    document.querySelector('[data-auth-pending]').hidden = true;
+  });
+  const form = page.locator('[data-auth-login-gate] [data-magic-link-form]').first();
+  await form.locator('input[type=email]').fill('example@example.com');
+  await form.locator('button[type=submit]').click();
+  await expect(form.locator('[data-error-ref]')).toContainText(traceId);
+  await expect(page.locator('[data-auth-login-gate] [data-report-bug]:visible')).toHaveCount(1);
+  await form.locator('[data-report-bug]').scrollIntoViewIfNeeded();
+  await capture('failure');
+  await form.locator('[data-report-bug]').click();
+  await page.locator('#support-message').fill(message);
+  await capture('report');
+  await page.locator('[data-support-create] button').click();
+  await expect(page.locator('[data-support-link]')).toBeVisible();
+  assert.equal(await page.locator('[data-support-link]').getAttribute('href'), '/support/#' + key);
+  await page.locator('[data-support-link]').click();
+  await expect(page.locator('.support-message')).toContainText(message);
+  await page.route('**/api/admin/support', r => {
+    assert.equal(r.request().headers().authorization, 'Bearer admin-test');
+    const data = r.request().postDataJSON();
+    if (data.action === 'list') return r.fulfill({ json: { tickets: [ticket], more: false } });
+    assert.equal(data.id, ticket.id);
+    assert.equal(data.version, ticket.version);
+    ticket.version++;
+    if (data.action === 'reply') {
+      ticket.messages.push({ author: 'Support', at: '2026-12-23T11:00:00Z', text: data.message });
+      ticket.status = 'Replied';
+    } else { ticket.status = 'Closed'; }
+    return r.fulfill({ json: ticket });
+  });
+  await page.goto(baseURL + '/admin/support/', { waitUntil: 'networkidle' });
+  await revealAdminState(page);
+  await page.evaluate(() => {
+    window.firebase = { auth: () => ({ currentUser: { getIdToken: async () => 'admin-test' } }) };
+    document.dispatchEvent(new CustomEvent('admin:data'));
+  });
+  await page.locator('[data-support-list] summary').click();
+  await page.locator('[data-support-list] textarea').fill('Please try requesting a fresh link.');
+  await capture('admin');
+  await page.getByRole('button', { name: 'Send reply' }).click();
+  await expect(page.locator('.support-message--reply')).toContainText('fresh link');
+  await page.getByRole('button', { name: 'Close report' }).click();
+  await expect(page.getByRole('button', { name: 'Reopen' })).toBeVisible();
+  await page.goto(baseURL + '/support/#' + key, {waitUntil: 'networkidle'});
+  await expect(page.locator('.support-message--reply')).toContainText('fresh link');
+  await expect(page.locator('[data-support-thread] textarea')).toHaveCount(0);
+  await capture('reply');
+  await page.close();
+}
+
 try {
+  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'support') {
+    await checkSupport({width:1440,height:1000});
+    await checkSupport({width:390,height:844});
+  }
   if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'press') {
     await checkPress({width:1440,height:1000});
     await checkPress({width:390,height:844});
   }
-  if (process.env.VISUAL_FOCUS === 'press') {
+  if (process.env.VISUAL_FOCUS === 'support') {
+    console.log('Support checks passed');
+  } else if (process.env.VISUAL_FOCUS === 'press') {
     console.log('Press checks passed');
   } else if (process.env.VISUAL_FOCUS === 'member-progress') {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');

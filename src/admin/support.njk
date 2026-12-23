@@ -1,0 +1,24 @@
+---
+layout: base.njk
+title: Support
+description: "Read and reply to bug reports."
+adminNavigation: true
+adminBreadcrumb: Support
+noindex: true
+eleventyExcludeFromCollections: true
+---
+{% from "partials/auth-login-gate.njk" import authLoginGate %}
+<div class="page-header page-header--compact"><div class="container"><h1 class="page-header__title">Support</h1></div></div>
+<div class="section"><div class="container" data-admin-container>
+  {{ authLoginGate("support-admin-email", "Sign in required", "Sign in to manage reports.", "admin", false) }}
+  <div class="auth-gate" data-admin-only-gate hidden><h2>Access restricted</h2></div>
+  <div data-admin-content hidden>
+    <section class="stack support-page" data-support-inbox>
+      <div class="support-heading"><h2>Bug reports</h2><button type="button" class="btn btn--secondary" data-support-refresh>Refresh</button></div>
+      <p>Anyone with a report link can read replies. Never share account details.</p>
+      <p role="status" data-support-status></p>
+      <div data-support-list class="stack"></div>
+      <button type="button" class="btn btn--secondary" data-support-more hidden>Older reports</button>
+    </section>
+  </div>
+</div></div>

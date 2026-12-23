@@ -219,3 +219,7 @@ the API confirms auth.
   `functions/firebase-go` for backend/auth changes.
 - Test logged-out, logged-in, and admin states.
 - Confirm no private data appears in `_site/`.
+
+## Support
+
+Sign-in failures use the shared error panel with a copyable reference. Reporting works without authentication. See `22-support-and-tracing.md`.

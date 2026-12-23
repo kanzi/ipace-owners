@@ -5203,6 +5203,39 @@ video.story-review-media {
 /* ------------------------------------------------------------
    20. PRINT
    ------------------------------------------------------------ */
+/* Support and reusable error panel */
+.error-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-inline-start: 4px solid var(--color-danger);
+  color: var(--color-text);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.support-ref, .support-message { overflow-wrap: anywhere; white-space: pre-wrap; }
+.support-ref { font-size: .875rem; color: var(--color-text-muted); }
+.support-dialog {
+  margin: auto;
+  padding: var(--space-5);
+  width: min(32rem, 94vw);
+  max-height: 90dvh;
+  border: 0;
+  border-radius: 1rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+.support-dialog::backdrop { background: rgb(18 50 74 / 60%); }
+.support-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.support-page { max-width: 48rem; margin-inline: auto; }
+.support-message { border-inline-start: 3px solid var(--color-primary); padding-inline-start: var(--space-3); }
+.support-message--reply { border-color: var(--color-accent); }
+.magic-link-form:has(.error-panel) + [data-report-bug] { display: none; }
+.support-footer { background: transparent; padding: 0; border: 0; cursor: pointer; font: inherit; }
+.support-page textarea, .support-dialog textarea { width: 100%; }
+.support-page summary { cursor: pointer; font-weight: 700; overflow-wrap: anywhere; }
+
 @media print {
   .site-header,
   .mobile-nav,

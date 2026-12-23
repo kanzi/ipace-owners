@@ -93,6 +93,7 @@
 	};
 
 	function withAuthTrace(message) {
+		if (window.ipaceErrorPanel) return message;
 		return message + ' If you contact us, please quote sign-in code ' + authTrace + ' and the approximate time.';
 	}
 
@@ -196,7 +197,8 @@
 
 	function setAllMagicLinkStatuses(message, tone) {
 		document.querySelectorAll('[data-magic-link-status]').forEach(function (status) {
-			status.textContent = message;
+			if (tone === 'error' && window.ipaceErrorPanel) window.ipaceErrorPanel(status, message);
+			else status.textContent = message;
 			status.style.color = tone === 'error' ? 'var(--color-danger)' : 'var(--color-text-muted)';
 		});
 	}
@@ -361,10 +363,12 @@
 
 	window.ipaceGetIdentityToken = getIdentityToken;
 
-	function setMagicLinkStatus(form, message, tone) {
+	function setMagicLinkStatus(form, message, tone, traceID) {
 		var status = form.querySelector('[data-magic-link-status]');
 		if (!status) return;
-		status.textContent = message;
+		if (tone === 'error' && window.ipaceErrorPanel && traceID !== false) {
+			window.ipaceErrorPanel(status, message, traceID);
+		} else status.textContent = message;
 		status.style.color = tone === 'error' ? 'var(--color-danger)' : 'var(--color-text-muted)';
 	}
 
@@ -377,7 +381,7 @@
 				var email = emailInput ? emailInput.value.trim() : '';
 
 				if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-					setMagicLinkStatus(form, 'Enter a valid email address.', 'error');
+					setMagicLinkStatus(form, 'Enter a valid email address.', 'error', false);
 					if (emailInput) emailInput.focus();
 					return;
 				}
@@ -399,7 +403,9 @@
 				}).then(function (res) {
 					return res.json().catch(function () { return {}; }).then(function (data) {
 						if (!res.ok || !data.ok) {
-							throw new Error(data && data.error ? data.error : 'Could not send sign-in link');
+							var failure = new Error('Could not send sign-in link');
+							failure.traceId = data.traceId || (res.headers && res.headers.get('X-Trace-Id'));
+							throw failure;
 						}
 						window.ipaceReportAuthDiagnostic('magic-link-request', 'accepted');
 						setMagicLinkStatus(form, 'If this email address is registered, a secure sign-in link will be sent. You can return here after opening it.', 'info');
@@ -407,7 +413,7 @@
 				}).catch(function (err) {
 					console.warn('[identity.js] Magic link request failed.', err);
 					window.ipaceReportAuthDiagnostic('magic-link-request', 'failed');
-					setMagicLinkStatus(form, withAuthTrace('We could not send a sign-in link right now. Please try again or contact us.'), 'error');
+					setMagicLinkStatus(form, withAuthTrace('We could not send a sign-in link. Please try again.'), 'error', err.traceId);
 				}).finally(function () {
 					if (submitBtn) submitBtn.disabled = false;
 				});

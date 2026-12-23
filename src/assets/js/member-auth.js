@@ -54,7 +54,7 @@
   }
 
   function signInSupportMessage(message) {
-    if (!window.ipaceAuthTraceCode) return message;
+    if (window.ipaceErrorPanel || !window.ipaceAuthTraceCode) return message;
     return message + ' If you contact us, please quote sign-in code ' + window.ipaceAuthTraceCode + ' and the approximate time.';
   }
 
@@ -65,7 +65,9 @@
     var bodyEl = pending.querySelector('[data-auth-pending-body]');
     var retryButton = pending.querySelector('[data-auth-retry]');
     if (titleEl) titleEl.textContent = title;
-    if (bodyEl) bodyEl.textContent = body;
+    if (bodyEl && retry && window.ipaceErrorPanel) window.ipaceErrorPanel(bodyEl, body, container.dataset.errorTrace);
+    else if (bodyEl) bodyEl.textContent = body;
+    if (!retry) delete container.dataset.errorTrace;
     if (retryButton) retryButton.hidden = !retry;
     pending.hidden = false;
   }
@@ -374,6 +376,7 @@
     }).then(function (res) {
       if (res.noToken) throw new Error('TOKEN_UNAVAILABLE');
       if (!window.ipaceIdentityUser || window.ipaceIdentityUser.uid !== expectedUID) return;
+      if (res.headers) container.dataset.errorTrace = res.headers.get('X-Trace-Id') || '';
       if (res.status === 401 || res.status === 403) {
         reportAuthDiagnostic('member-verification', res.status === 401 && tokenRetried ? 'unauthorized-after-refresh' : 'access-rejected');
         showMemberError(container, 'Your browser still has a sign-in session, but we could not verify it with the member service. Please try again.');
@@ -654,6 +657,7 @@
     }).then(function (res) {
       if (res.noToken) throw new Error('TOKEN_UNAVAILABLE');
       if (!window.ipaceIdentityUser || window.ipaceIdentityUser.uid !== expectedUID) return;
+      if (res.headers) container.dataset.errorTrace = res.headers.get('X-Trace-Id') || '';
       if (res.status === 401) {
         reportAuthDiagnostic('admin-verification', tokenRetried ? 'unauthorized-after-refresh' : 'access-rejected');
         return showAdminError(container, 'Your browser still has a sign-in session, but we could not verify it with the administrator service. Please try again.');

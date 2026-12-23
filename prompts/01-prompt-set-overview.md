@@ -33,7 +33,8 @@ Use [kanzi/ipace-owners](https://github.com/kanzi/ipace-owners) for source links
     asynchronous Veo generation, full-media review, and controlled organic publishing.
 21. Use `21-member-stories-and-impact.md` to add member story submission, editorial review,
     publication permissions, private media and impact measurement.
-22. Use `22-clean-room-reconstruction-contract.md` as the final authority for a from-scratch
+22. Use `22-support-and-tracing.md` for the Support inbox and OpenTelemetry.
+23. Use `23-clean-room-reconstruction-contract.md` as the final authority for a from-scratch
     rebuild, exact route/API/data inventories, acceptance criteria, asset preservation, and
     the boundary between source reconstruction and production disaster recovery. It must
     remain the highest-numbered prompt; insert future feature prompts before it and renumber

@@ -65,7 +65,7 @@ func sendResendMagicLinkEmailRequest(ctx context.Context, email string, actionLi
 	req.Header.Set("Authorization", "Bearer "+apiKey)
 	req.Header.Set("Content-Type", "application/json")
 
-	res, err := http.DefaultClient.Do(req)
+	res, err := tracedRequest(http.DefaultClient, req, "Resend")
 	if err != nil {
 		return err
 	}

@@ -18,7 +18,11 @@
       body: JSON.stringify(body)
     });
     var data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'The Instagram campaign request failed.');
+    if (!response.ok) {
+      var error = new Error(data.error || 'The Instagram campaign request failed.');
+      error.traceId = data.traceId || response.headers.get('X-Trace-Id');
+      throw error;
+    }
     return data;
   }
 
@@ -153,7 +157,7 @@
       try {
         renderHistory(await request(root.getAttribute('data-history-endpoint'), {}));
       } catch (error) {
-        historyStatus.textContent = error.message;
+        window.ipaceErrorPanel(historyStatus, error.message, error.traceId);
       }
       historyRefresh.disabled = false;
     }
@@ -216,7 +220,7 @@
       try {
         renderGeneration(await request(root.getAttribute('data-generation-status-endpoint'), { jobId: jobID }));
       } catch (error) {
-        generateStatus.textContent = error.message + ' Retrying shortly…';
+        window.ipaceErrorPanel(generateStatus, error.message + ' Retrying shortly…', error.traceId);
         generationTimer = window.setTimeout(function () { pollGeneration(jobID); }, 15000);
       }
     }
@@ -234,7 +238,7 @@
         generateConfirm.value = '';
         renderGeneration(result);
       } catch (error) {
-        generateStatus.textContent = error.message;
+        window.ipaceErrorPanel(generateStatus, error.message, error.traceId);
         generateButton.disabled = false;
       }
     });
@@ -267,7 +271,7 @@
         loadHistory();
       } catch (error) {
         invalidate();
-        status.textContent = error.message;
+        window.ipaceErrorPanel(status, error.message, error.traceId);
       }
       previewButton.disabled = false;
     });
@@ -291,7 +295,7 @@
         status.textContent = 'Published successfully as Instagram media ' + result.mediaId + '.';
         loadHistory();
       } catch (error) {
-        status.textContent = error.message;
+        window.ipaceErrorPanel(status, error.message, error.traceId);
         publishButton.disabled = !current.configured;
       }
     });
