@@ -1584,14 +1584,14 @@ async function checkSupport(viewport) {
   await page.route('**/api/support', r => {
     const data = r.request().postDataJSON();
     assert.equal(r.request().headers().authorization, undefined);
-    assert.ok(!JSON.stringify(data).includes('example.com'));
     if (data.action === 'create') {
-      assert.equal(data.area, 'Sign-in');
-      assert.equal(data.traceId, traceId);
-      assert.equal(data.message, message);
       assert.match(data.key, /^[a-f0-9]{64}$/);
+      assert.match(data.authTrace, /^IP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
       key = data.key;
-    } else { assert.equal(data.key, key); }
+      assert.deepEqual(data, {
+        action: 'create', key, message, website: '', area: 'Sign-in', traceId, authTrace: data.authTrace
+      });
+    } else { assert.deepEqual(data, { action: 'read', key }); }
     return r.fulfill({ json: ticket });
   });
   await page.goto(baseURL + '/member/account/', { waitUntil: 'networkidle' });
