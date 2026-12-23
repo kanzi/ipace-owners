@@ -1,13 +1,13 @@
 ---
 title: "All I want for Christmas is the car I paid for"
 date: 2026-12-23
-summary: "An open letter to Jaguar Land Rover from 3,360 I-PACE owners, with three questions about replacement batteries, vehicle data and the cost of finding a fault."
+summary: "An open letter to Jaguar Land Rover from 3,360 I-PACE owners, with four questions about battery replacements, the choices other manufacturers made, vehicle data and diagnostic fees."
 description: "The I-PACE Owners’ Advocacy Group asks JLR about alternatives to the permanent H572 charge limit, the H576 study and battery diagnostic fees."
 layout: update.njk
 eyebrow: Open letter · Christmas 2026
 seoType: article
 heroImage: /images/christmas-journey-2026.jpg
-heroImageAlt: "Illustration of a woman driving a right-hand-drive I-PACE on a snowy British road. Her passenger holds Christmas presents as the centre screen reads ‘Warning Low Power Mode’."
+heroImageAlt: "Illustration of a woman driving a right-hand-drive I-PACE on a snowy British road. Her passenger holds presents. The screen reads ‘Warning Low Power Mode’. There are 42 miles of range left and 43 miles to Mum’s."
 ---
 
 Dear Jaguar Land Rover,
@@ -30,7 +30,7 @@ In March, [JLR Germany told *kfz-betrieb*](https://www.kfz-betrieb.vogel.de/lade
 
 We backed Jaguar by buying your first all-electric model. We saw that purchase as an investment in your research and development. Later buyers benefit from what you learned. We’re the ones being asked to live with less range for the rest of our cars’ lives. How is that fair?
 
-We’d like you to answer three questions.
+We’d like you to answer four questions.
 
 ## 1. Why won’t you offer every affected owner a replacement battery pack?
 
@@ -40,13 +40,19 @@ In [your 17 November 2026 filing with the US National Highway Traffic Safety Adm
 
 Is that pack outside the at-risk range? Could it restore full charging on our cars? If there’s a technical reason why some cars can’t take a replacement pack, please tell us which cars and why.
 
-## 2. What did you learn from our cars?
+## 2. Why make the limit permanent when other manufacturers are replacing batteries?
+
+[Volvo asks affected EX30 owners](https://www.volvocars.com/uk/l/recall/) to limit charging to 70% while they wait for their battery modules to be inspected and replaced where necessary. [Mercedes-Benz initially issued a software update](https://www.adac.de/news/auto-rueckruf-mercedes-eqa-eqb/) for affected EQA and EQB cars. It has since announced a recall to replace their high-voltage batteries.
+
+What was different about the I-PACE? When you weighed up replacing modules or whole packs against a permanent charge limit, how much weight did you give to the extra time and cost owners will face on every journey that now needs a charging stop?
+
+## 3. What did you learn from our cars?
 
 Under [your H576 engineering programme](/updates/jlr-response-2-october-2026/), you identified individual battery modules in specific cars for removal and study. We understand you wanted to compare their condition after real-world use with what your models predicted.
 
 Did you analyse data transmitted by every I-PACE to make that selection, or only a subset? Will you tell each owner what you learned about their battery and publish the overall findings?
 
-## 3. Why must we agree to pay to find out what’s wrong?
+## 4. Why must we agree to pay to find out what’s wrong?
 
 Some members whose high-voltage batteries are still under warranty tell us they’ve been asked to agree to diagnostic charges of around £260 an hour if the investigation finds no fault covered by the warranty.
 
