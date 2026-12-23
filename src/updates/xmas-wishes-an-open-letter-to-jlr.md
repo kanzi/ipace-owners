@@ -40,7 +40,9 @@ Your filing describes extensive joint work with LG Energy Solution (LGES), your 
 
 ## 2. Why make the limit permanent when other manufacturers are replacing batteries?
 
-[Volvo asks affected EX30 owners](https://www.volvocars.com/uk/l/recall/) to limit charging to 70% while they wait for their battery modules to be inspected and replaced where necessary. [Mercedes-Benz initially issued a software update](https://www.adac.de/news/auto-rueckruf-mercedes-eqa-eqb/) for affected EQA and EQB cars. It has since announced a recall to replace their high-voltage batteries.
+[Volvo asks affected EX30 owners](https://www.volvocars.com/uk/l/recall/) to limit charging to 70% while they wait for their battery modules to be inspected and replaced where necessary. [Mercedes-Benz initially issued a software update](https://www.adac.de/news/auto-rueckruf-mercedes-eqa-eqb/) for affected EQA and EQB cars. It has since announced a recall to replace their high-voltage batteries. Porsche's [Taycan recall programme](https://static.nhtsa.gov/odi/rcl/2024/RCMN-24V732-7161.pdf#page=1) also provides for inspection, replacement of affected modules where necessary, and updated diagnostics. The [EV Compared November guide](https://www.evcompared.co.uk/news/volvo-ex30-battery-recall/) compares these battery recalls and illustrates the extra cost when energy that could have been bought at home must instead be bought from a public charger. Our journey calculator helps owners estimate when they may need those extra stops.
+
+The [Audi e-tron recall 93U9/93V2](https://static.nhtsa.gov/odi/rcl/2023/RCLRPT-23V867-4491.pdf) is particularly relevant because Audi identifies LGES battery modules. Its US filing describes diagnostic software, monitoring and replacement of affected modules where indicated, including a temporary 80% limit in certain cases pending replacement. The shared supplier does not establish that the defects are identical.
 
 **The German EQA cases are particularly relevant.** [AutoNext reported](https://www.autonext.co/news/mercedes-eqa-court-buyback-battery-fire-risk-stuttgart) that on 30 July 2026 the Stuttgart Regional Court ordered the unwinding of two Mercedes EQA 250+ purchases (53 O 3/26 and 53 O 27/26). According to the [lawyers who acted for the buyers](https://www.dr-stoll-kollegen.de/news-urteile/e-mobilitaet/mercedes-eqa-wegen-brandgefahr-mangelhaft-lg-stuttgart-verurteilt-mercedes-zur-rueckabwicklung), the concrete battery fire risk and restrictions on ordinary use, including outdoor-only parking, were sufficient to establish a defect without a fire in the individual vehicle. These are first-instance judgments; we have not established that either is final, and they do not determine the outcome of I-PACE claims.
 
@@ -48,7 +50,7 @@ Consumer law also provides remedies against the selling trader distinct from the
 
 What was different about the I-PACE? When considering alternatives, what weight did you give to the extra time and cost of charging stops, the loss of usable range and the potential impact on resale value?
 
-Your [US recall filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=4) also records the decision in November 2024 to buy back affected US model year 2019 vehicles. We recognise that recall populations and regulatory requirements differ between countries. What options, including buyback or compensation, have you considered for owners elsewhere whose cars cannot have their original functionality restored?
+Jaguar itself has offered hardware replacement or buyback before: [H484 (UK recall R/2024/120)](https://www.moveelectric.com/gallery/fire-risk-prompts-jlr-buy-back-i-paces-0) covered 264 UK cars with an earlier battery cohort. Your [US recall filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=4) also records the decision in November 2024 to buy back affected US model year 2019 vehicles. We recognise that recall populations and regulatory requirements differ between countries. What options, including buyback or compensation, have you considered for owners elsewhere whose cars cannot have their original functionality restored?
 
 ## 3. What did you learn from our cars?
 
@@ -65,6 +67,8 @@ The dashboard says “Traction Battery Fault”. It doesn’t tell us which comp
 Will you cover the cost of diagnosing that warning, including after the battery warranty expires, and give owners a written explanation of what you find?
 
 ## 5. Who pays for repair?
+
+Audi’s US recall filing also provides for a reimbursement plan because some vehicles are already outside their warranty. Ford's [Kuga PHEV recall information for the Netherlands](https://www.ford.nl/ondersteuning/hoe/terugroepactie/terugroepacties-en-faq/veiligheidsterugroepactie-hoogspanningsaccu-ford-kuga-phev) offers a one-time repair or replacement for the specified battery fault, including parts and labour, up to 10 years or 150,000 miles (240,000 km). [Ford identifies Samsung SDI as the supplier in its related US recall filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V091-2283.pdf#page=3), rather than LGES. Will JLR make comparable commitments to owners?
 
 Separately from the cost of diagnosis, where investigation identifies a battery defect associated with the affected components, will JLR cover the cost of replacement parts and labour, regardless of whether the battery warranty has expired? Please clarify how owners will be supported if faults recur after H572 has been applied.
 
@@ -92,7 +96,10 @@ Recent coverage of H572 and its effect on owners, including reporting that menti
 - 22 December: [electrive – Jaguar I-Pace receives ‘battery lock’ amid fire risk concerns](https://www.electrive.com/2026/12/22/jaguar-i-pace-receives-battery-lock-amid-fire-risk-concerns/)
 - 22 December: [CarSauce – Older Jaguar I-Pace EVs lose range for good (Australia)](https://carsauce.com/news/jaguar-i-pace-uk-recall-permanent-charge-limit-australia)
 
-**Related legal coverage:** 30 August: [AutoNext – Mercedes told owners to park outside, a court called that a defect](https://www.autonext.co/news/mercedes-eqa-court-buyback-battery-fire-risk-stuttgart).
+**Related coverage of other battery recalls and remedies:**
+
+- 30 August: [AutoNext – Mercedes told owners to park outside, a court called that a defect](https://www.autonext.co/news/mercedes-eqa-court-buyback-battery-fire-risk-stuttgart)
+- 10 November: [EV Compared – Volvo EX30 battery recall: the facts on fire risk, the 70% cap and the I-Pace and Taycan recalls](https://www.evcompared.co.uk/news/volvo-ex30-battery-recall/) (published before H572 was announced)
 
 [See our full press coverage archive](/in-the-press/). Members can also read about [our journey calculator in the December update](/updates/member-progress-december-2026/).
 

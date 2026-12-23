@@ -25,12 +25,16 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.match(letter.content, /Stuttgart Regional Court[\s\S]*53 O 3\/26 and 53 O 27\/26/);
   assert.ok(letter.content.includes('href="https://www.legislation.gov.uk/ukpga/2015/15/section/23"'));
   assert.ok(letter.content.includes('href="https://www.legislation.gov.uk/ukpga/2015/15/section/24"'));
+  assert.match(letter.content, /H484 \(UK recall R\/2024\/120\)/);
+  assert.match(letter.content, /Audi e-tron recall 93U9\/93V2/);
+  assert.match(letter.content, /10 years or 150,000 miles/);
   const pressPosition = letter.content.indexOf('In the press</h2>');
   const signoffPosition = letter.content.indexOf('The I-PACE Owners’ Advocacy Group</p>');
   assert.ok(signoffPosition >= 0 && pressPosition > signoffPosition, 'press coverage follows the group sign-off');
   assert.ok(letter.content.includes('href="https://www.motor.no/aktuelt/jaguar-struper-ladingen-og-gjor-90-til-100/378419"'));
   assert.ok(letter.content.includes('href="https://www.aol.com/articles/jaguar-blocks-electric-car-drivers-060000000.html"'));
   assert.ok(letter.content.indexOf('https://www.autonext.co/news/mercedes-eqa-court-buyback-battery-fire-risk-stuttgart', pressPosition) > pressPosition, 'related legal coverage appears after sign-off');
+  assert.ok(letter.content.indexOf('https://www.evcompared.co.uk/news/volvo-ex30-battery-recall/', pressPosition) > pressPosition, 'related Volvo coverage follows sign-off');
   const progress = 'href="/updates/member-progress-november-2026/"';
   const results = 'href="/updates/september-survey-results/"';
   const reminder = 'href="/updates/survey-final-straight/"';
