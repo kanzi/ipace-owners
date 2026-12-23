@@ -45,5 +45,8 @@ test('UK company details are consistent across the public pages', function () {
     assert.match(page, /not-for-profit basis/);
   }
   assert.match(about, /15 December 2026/);
+  assert.match(terms, /We speak for owners as a group, guided by responses to surveys and shared evidence/);
+  assert.match(terms, /does not authorise us to act as your legal representative/);
+  assert.match(terms, /start proceedings\s+or incur costs on your behalf/);
   assert.doesNotMatch([about, terms, faq, privacy].join(' '), /informal|not (?:formally |currently )?incorporated/i);
 });

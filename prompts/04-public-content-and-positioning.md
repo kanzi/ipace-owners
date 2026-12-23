@@ -426,7 +426,8 @@ About Us and the Participation Statement should link to the Companies House reco
 I-PACE Owners Advocacy Group Limited (17637439), incorporated on 15 December 2026.
 Describe the UK company as private, limited by guarantee without share capital. State the
 group’s not-for-profit purpose separately. Remove outdated informal status from FAQ and privacy.
-Joining does not authorise representation, proceedings or costs without separate agreement.
+Say “We speak for owners as a group, guided by responses to surveys and shared evidence.” Acting as an individual’s
+legal representative, starting proceedings or incurring costs requires separate agreement.
 
 The Participation Statement should explain that the site does not provide legal advice,
 submitting data does not create a client

@@ -761,6 +761,8 @@ On About Us and the Participation Statement link to the Companies House entry fo
 Owners Advocacy Group Limited (17637439), incorporated on 15 December 2026 as a private
 company limited by guarantee without share capital. State that the group operates on a
 not-for-profit basis. Keep the FAQ and privacy notice consistent with incorporation.
+Distinguish speaking up for owners collectively from acting as an individual’s legal
+representative, starting proceedings or incurring costs, which require separate agreement.
 
 ## H572 homepage
 
