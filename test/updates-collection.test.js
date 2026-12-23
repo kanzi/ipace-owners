@@ -13,6 +13,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(letter && letter.inputPath.endsWith('/xmas-wishes-an-open-letter-to-jlr.md'));
   const letterPosition = listing.content.indexOf('href="' + letter.url + '"');
   assert.ok(letterPosition >= 0 && letterPosition < listing.content.indexOf(december));
+  assert.ok(letter.content.includes('src="/images/christmas-journey-2026.jpg"'));
+  assert.match(letter.content, /alt="[^"]*Warning Low Power Mode/);
   assert.match(letter.content, /Dear Jaguar Land Rover/);
   assert.match(letter.content, /interim H570 recall covered just over 29,000 cars worldwide/);
   assert.match(letter.content, /17,700 cars in the UK/);

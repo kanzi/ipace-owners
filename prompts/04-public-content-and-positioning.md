@@ -202,7 +202,9 @@ and 2022-onwards models unfair. Preserve the replacement-pack exclusions.
 Keep the Christmas wish, the return journey example and the three questions on
 replacement packs, H576 data and reported diagnostic fees. Link the interview,
 recall filing and parts listing. Ask about compatibility and telematics scope
-without assuming either. Keep this page separate from email campaigns.
+without assuming either. Use the Christmas journey hero showing a right-hand-drive car travelling on the
+left, wrapped gifts and the low-power warning. Identify the dashboard as an
+illustration. Keep this page separate from email campaigns.
 
 Write `src/updates/member-progress-december-2026.md` in Markdown with the shared update layout.
 Preserve the `#how-to-help` target for email links. Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short

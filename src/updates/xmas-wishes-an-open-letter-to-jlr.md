@@ -6,6 +6,8 @@ description: "The I-PACE Owners’ Advocacy Group asks JLR about alternatives to
 layout: update.njk
 eyebrow: Open letter · Christmas 2026
 seoType: article
+heroImage: /images/christmas-journey-2026.jpg
+heroImageAlt: "Illustration of a woman driving a right-hand-drive I-PACE on a snowy British road. Her passenger holds Christmas presents as the centre screen reads ‘Warning Low Power Mode’."
 ---
 
 Dear Jaguar Land Rover,
@@ -57,3 +59,7 @@ We’d love to sit down with you again. Our members include owners in the UK, ac
 We wish you all a merry Christmas and look forward to hearing from you in January, if not before.
 
 The I-PACE Owners’ Advocacy Group
+
+---
+
+The image above is an AI illustration of a Christmas journey. The warning shown may differ from the display in your car.

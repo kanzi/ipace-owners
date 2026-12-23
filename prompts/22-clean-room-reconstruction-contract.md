@@ -565,6 +565,7 @@ the repository or an artifact archive:
 - `public/favicon.png`;
 - `public/images/ipace-hero.png`;
 - `public/images/jlr-client-care-september-hero.png`;
+- `public/images/christmas-journey-2026.jpg`;
 - `public/images/september-survey-2026-hero.jpg`;
 - `public/images/jlr-next-steps-2026-hero.jpg` and
   `public/images/jlr-next-steps-2026-email.jpg`;
