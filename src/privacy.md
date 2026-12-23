@@ -12,7 +12,7 @@ website. We will update it when our services or data use materially change.
 
 ## Who is responsible for your data
 
-The I-PACE Owners' Advocacy Group is an informal, UK-led owners' initiative and is the
+The I-PACE Owners' Advocacy Group is the
 controller for personal data submitted through this website.
 
 For privacy questions or requests, email
