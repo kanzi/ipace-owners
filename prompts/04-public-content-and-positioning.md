@@ -422,8 +422,15 @@ the live notice as a draft or placeholder; update it when implementation changes
 a recommendation for human legal/privacy review before materially expanding collection or
 changing the group's legal structure.
 
-Terms / Participation Statement should say the group is informal unless a formal organisation
-is created, the site does not provide legal advice, submitting data does not create a client
+About Us and the Participation Statement should link to the Companies House record for
+I-PACE Owners Advocacy Group Limited (17637439), incorporated on 15 December 2026.
+Describe the UK company as private, limited by guarantee without share capital. State the
+group’s not-for-profit purpose separately. Remove outdated informal status from FAQ and privacy.
+Say “We speak for members, guided by surveys and shared evidence.” Acting as an individual’s
+legal representative, starting proceedings or incurring costs requires separate agreement.
+
+The Participation Statement should explain that the site does not provide legal advice,
+submitting data does not create a client
 relationship with any lawyer, owners should submit accurate information to the best of their
 knowledge, and data may be used in anonymised aggregate reporting if consent is given. It
 should also explain that authenticated personal exports contain private information and that
