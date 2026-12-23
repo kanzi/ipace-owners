@@ -20,7 +20,13 @@ Andrew, we’d hoped for more.
 
 Imagine driving home for Christmas. Every year, you’ve made the round trip to see your family on one charge and got home with 10% to spare. This year, that’s the 10% you can’t put in the car. You have to stop and pay for a public charge or risk being stranded.
 
-[Your H572 battery safety recall](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=5) makes the 90% charge limit permanent for affected I-PACEs. That takes 10% off the capacity the battery still has after years of use. For owners already limited to 90%, the news is that the range they hoped to get back is gone for good.
+[Your H572 battery safety recall](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=5) makes the 90% charge limit permanent for affected I-PACEs from model years 2019 to 2021. That takes 10% off the capacity the battery still has after years of use. For owners already limited to 90%, the news is that the range they hoped to get back is gone for good.
+
+In March, [JLR Germany told *kfz-betrieb*](https://www.kfz-betrieb.vogel.de/ladestandsbegrenzung-fuer-den-i-pace-a-9d167d6b80045bc616cb2007c81e5473/) that the interim H570 recall covered just over 29,000 cars worldwide. In December, [*The Guardian* reported that about 17,700 cars in the UK](https://www.theguardian.com/business/2026/dec/20/jaguar-i-pace-ev-car-owners-charging-limit-battery-fire-risk) are affected by the permanent limit. Please publish the worldwide figure for H572, broken down by country and model year.
+
+[I-PACEs from model year 2022 onwards are outside H572](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=6). You say battery cell manufacturing changed and your data shows no pattern of increased risk in those later cars.
+
+We backed Jaguar by buying your first all-electric model. We saw that purchase as an investment in your research and development. Later buyers benefit from what you learned. We’re the ones being asked to live with less range for the rest of our cars’ lives. How is that fair?
 
 We’d like you to answer three questions.
 

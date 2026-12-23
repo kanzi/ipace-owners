@@ -14,6 +14,9 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   const letterPosition = listing.content.indexOf('href="' + letter.url + '"');
   assert.ok(letterPosition >= 0 && letterPosition < listing.content.indexOf(december));
   assert.match(letter.content, /Dear Jaguar Land Rover/);
+  assert.match(letter.content, /interim H570 recall covered just over 29,000 cars worldwide/);
+  assert.match(letter.content, /17,700 cars in the UK/);
+  assert.match(letter.content, /model year 2022 onwards are outside H572/);
   assert.match(letter.content, /H572[\s\S]*431124566[\s\S]*H576[\s\S]*£260/);
   const progress = 'href="/updates/member-progress-november-2026/"';
   const results = 'href="/updates/september-survey-results/"';

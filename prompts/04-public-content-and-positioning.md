@@ -196,6 +196,9 @@ and must remain source controlled.
 
 Preserve the 23 December 2026 Christmas open letter to JLR at
 `/updates/christmas-open-letter-to-jlr/` as public Markdown using the update layout.
+Distinguish the worldwide interim H570 count from UK reporting on the permanent
+limit. Explain why early buyers consider the different treatment of 2019–2021
+and 2022-onwards models unfair. Preserve the replacement-pack exclusions.
 Keep the Christmas wish, the return journey example and the three questions on
 replacement packs, H576 data and reported diagnostic fees. Link the interview,
 recall filing and parts listing. Ask about compatibility and telematics scope
