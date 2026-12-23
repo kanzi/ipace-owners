@@ -20,11 +20,23 @@ In [an interview with Engage Customer](https://www.engagecustomer.com/blog/andre
 
 Imagine driving home for Christmas. Every year, you’ve made the round trip to see your family on one charge and got home with 10% to spare. That journey may now require an additional charging stop, with the extra time and cost that entails.
 
-We welcome measures to address the battery fire risk. But [your H572 battery safety recall](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=5) makes the charging restriction permanent for affected I-PACEs. JLR has told us the UK recall covers model years 2019 to 2021. Your US filing describes a 90% limit up to 150,000 miles, progressively reducing to 80% at 300,000 miles, and says that the car and InControl will show the revised maximum as 100%. For most owners already limited to 90%, this is not another 10% reduction; it is the loss of the range they hoped to get back.
+<h2 id="battery-recalls">How did we get to H572?</h2>
+
+For many of us, H572 is the latest in a long line of recalls. The concern running through them is what you call “thermal overload”. If the lithium-ion cells in our batteries overheat uncontrollably, the result can be a fire.
+
+- Under [H420](https://www.vehiclerecallcheck.co.uk/jaguar/r-2023-065/), you offered replacement batteries for a small number of cars. [H441](https://static.nhtsa.gov/odi/rcl/2023/RCONL-23V369-5854.pdf) updated the software that monitors the battery and warns drivers of a fault.
+- [H459](https://static.nhtsa.gov/odi/rcl/2023/RCAK-23V709-9887.pdf) and [H471](https://static.nhtsa.gov/odi/rcl/2024/RCRIT-24V085-5306.pdf) followed when some authorised repairers failed to complete H441 correctly. [H484](https://static.nhtsa.gov/odi/rcl/2024/RCONL-24V183-1897.pdf) addressed a higher risk in a particular group of early battery packs.
+- [H570 and H571](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=5) introduced a temporary charge limit. H570 covered affected cars before model year 2021 and H571 covered affected 2021 models.
+
+Owners have also had to contend with separate risks. [H468](https://static.nhtsa.gov/odi/rcl/2024/RCAK-24V086-1247.pdf) concerned loose electrical connections between battery modules that could cause arcing and fire. [H508](https://platescout.nl/terugroepactie/mgp260291) concerned reused battery cover fixings that could let hot gases escape if a pack overheated.
+
+Your TOPIx bulletin for H441 is now on version 7 and H484 is on version 8. Some revisions simply clarify workshop instructions. What matters to owners is knowing whether a repair carried out under earlier instructions still protects them.
+
+We welcome measures to reduce the fire risk. But [your H572 battery safety recall](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=5) makes the charging restriction permanent for affected I-PACEs. JLR has told us the UK recall covers model years 2019 to 2021. Your US filing describes a 90% limit up to 150,000 miles, progressively reducing to 80% at 300,000 miles, and says that the car and InControl will show the revised maximum as 100%. For most owners already limited to 90%, this is not another 10% reduction; it is the loss of the range they hoped to get back.
 
 In March, [JLR Germany told *kfz-betrieb*](https://www.kfz-betrieb.vogel.de/ladestandsbegrenzung-fuer-den-i-pace-a-9d167d6b80045bc616cb2007c81e5473/) that the interim H570 recall covered just over 29,000 cars worldwide. In December, [*The Guardian* reported that about 17,700 cars in the UK](https://www.theguardian.com/business/2026/dec/20/jaguar-i-pace-ev-car-owners-charging-limit-battery-fire-risk) are affected by the permanent limit. Please publish the worldwide figure for H572, broken down by country and model year.
 
-Your [US recall filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=6) explains that cell manufacturing improvements were introduced before model year 2022 and that your field data shows no elevated risk trend for later model years. Early buyers backed Jaguar’s first all-electric model. We welcome the improvements, but believe it is unfair that affected early owners should have to live with permanently reduced usable capacity.
+Your [US recall filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=6) explains that cell manufacturing improvements were introduced before model year 2022 and that your field data shows no elevated risk trend for later model years. You date changes to LG Energy Solution’s cell design and manufacturing process to October 2020. Please tell us when the supplier first alerted you to the risk. Early buyers backed Jaguar’s first all-electric model. We welcome the improvements, but believe it is unfair that affected early owners should have to live with permanently reduced usable capacity.
 
 We’d like you to answer five questions.
 

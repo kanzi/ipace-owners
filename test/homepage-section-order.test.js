@@ -38,7 +38,7 @@ test('launch homepage leads with recruitment and constructive resolution', funct
     assert.ok(section.includes('{{ h572Introduction | safe }}'));
   }
   assert.ok(homepage.includes('/images/christmas-journey-2026.jpg'));
-  assertText(intro, /H441, H484, H570, H571 and now H572.*same risk.*lithium-ion.*thermal runaway/i);
+  assertText(intro, /H572.*latest.*H441, H484, H570 and H571.*thermal runaway.*lithium-ion/i);
   assertText(intro, /H572.*90%.*permanent.*2019–2021.*10% less range under the same driving conditions/i);
   assertText(intro, /five simple questions.*open answers/i);
   assert.ok(intro.includes('href="/updates/xmas-wishes-an-open-letter-to-jlr/"'));
@@ -57,9 +57,8 @@ test('both homepage modes explain H572 and give buyers practical checks', functi
   assertText(launchWhy, /November 2026 US.*excludes.*battery packs.*outside the at-risk range/i);
   assertText(launchWhy, /affected owners elsewhere.*equivalent solution/i);
   assert.ok(launchWhy.includes('href="https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=2"'));
-  assertText(launchWhy, /H420.*replacement batteries.*H441.*H459 and H471.*incomplete.*H484/i);
-  assertText(launchWhy, /H570.*H571.*2021.*H572.*permanent/i);
-  assertText(launchWhy, /October 2020.*When did the supplier first alert Jaguar/i);
+  assert.ok(launchWhy.includes('href="/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls"'));
+  assertText(launchWhy, /temporary limit under H570 and H571.*permanent under H572/i);
   assert.doesNotMatch(homepage + launchWhy, /H264|H280|H295|H448|H525/);
   assertText(launchWhy, /Model years 2019–2021/);
   assertText(launchWhy, /Model year 2022 onwards/);

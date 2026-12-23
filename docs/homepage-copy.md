@@ -12,8 +12,7 @@ posts, announcements, briefings and other communications. Keep substantive edits
 
 ### Losing 10% of your range forever isn’t fair.
 
-H441, H484, H570, H571 and now H572 all address the same risk. Cells in the I-PACE’s
-lithium-ion battery can overheat uncontrollably. This process, known as thermal runaway, can cause a fire.
+H572 is the latest in a series of I-PACE battery recalls. Like H441, H484, H570 and H571, it addresses the risk of thermal runaway, when lithium-ion cells overheat uncontrollably and can catch fire.
 
 H572 makes the 90% charge limit permanent for affected 2019–2021 I-PACEs. That means 10% less range under the same driving conditions.
 

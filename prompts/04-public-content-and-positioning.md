@@ -324,7 +324,12 @@ Create or maintain:
 
 Both homepage heroes use `/images/christmas-journey-2026.jpg` and link to
 `/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
-Explain the shared lithium-ion battery thermal runaway risk (JLR’s “thermal overload”).
+Keep the homepage short. Present H572 as the latest in a series including H441, H484, H570
+and H571 addressing lithium-ion thermal runaway. Link to `#battery-recalls` in the Christmas
+letter introduction before the five unchanged questions. Keep linked article headings clear
+of the sticky header at mobile and desktop widths. There explain JLR’s “thermal overload”,
+link each campaign to public records and distinguish H468 busbar arcing and H508 reused cover
+fixings. Mention H441v7 and H484v8 without equating revisions with failed repairs.
 TOPIx H420v2 covers targeted pack replacement, H441v7 monitoring software, H459v5 and
 H471v3 incomplete H441 repairs, H484v8 a higher-risk subset of packs, and H570v2
 identifies H570 (before MY21) and H571 (MY21) as interim measures ahead of permanent H572.
