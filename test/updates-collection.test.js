@@ -9,8 +9,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(listing, 'Updates listing must be generated');
   const meeting = 'href="/updates/after-our-first-jlr-meeting/"';
   const december = 'href="/updates/member-progress-december-2026/"';
-  const letter = pages.find(page => page.url === '/updates/christmas-open-letter-to-jlr/');
-  assert.ok(letter && letter.inputPath.endsWith('/christmas-open-letter-to-jlr.md'));
+  const letter = pages.find(page => page.url === '/updates/xmas-wishes-an-open-letter-to-jlr/');
+  assert.ok(letter && letter.inputPath.endsWith('/xmas-wishes-an-open-letter-to-jlr.md'));
   const letterPosition = listing.content.indexOf('href="' + letter.url + '"');
   assert.ok(letterPosition >= 0 && letterPosition < listing.content.indexOf(december));
   assert.match(letter.content, /Dear Jaguar Land Rover/);
