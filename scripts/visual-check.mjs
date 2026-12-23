@@ -753,6 +753,7 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
 
   const saves = [];
+  const privatePath = '/api/instagram-media/veo-' + 'a'.repeat(24) + '/' + 'b'.repeat(43) + '.mp4';
   await page.route('**/api/admin/instagram-preview', route => {
     const input = route.request().postDataJSON();
     assert.equal(input.saveOnly, true);
@@ -767,7 +768,7 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   ] } }));
   await page.locator('[data-instagram-name]').fill('Winter');
   await page.locator('[data-instagram-caption]').fill('');
-  await page.locator('[data-instagram-media-path]').fill('');
+  await page.locator('[data-instagram-media-path]').fill(privatePath);
   await page.locator('[data-instagram-save]').first().click();
   await expect(page.locator('[data-instagram-history-list] h3').first()).toHaveText('Winter');
   assert.equal(saves[0].prompt, brief);
@@ -776,6 +777,11 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   await expect(prompt).toHaveValue('');
   await page.getByRole('button', { name: 'Edit draft' }).click();
   await expect(prompt).toHaveValue(brief);
+  await expect(page.locator('[data-veo-video]')).toHaveAttribute('src', privatePath);
+  await expect(page.locator('[data-veo-download]')).toHaveAttribute('href', privatePath);
+  await page.locator('[data-instagram-media-path]').fill(privatePath + '?invalid');
+  await expect(page.locator('[data-instagram-renew]')).toBeHidden();
+  await page.locator('[data-instagram-media-path]').fill('');
   await expect(model).toHaveValue('veo-3.1-lite-generate-001');
   await expect(duration).toHaveValue('15');
   await expect(confirmation).toHaveValue('');

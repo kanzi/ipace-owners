@@ -85,9 +85,15 @@
       saveMessages.forEach(function (item) { item.textContent = message; });
     }
 
+    function privateMedia(path) {
+      var match = /^\/api\/instagram-media\/(veo-[a-f0-9]{24})\/([A-Za-z0-9_-]{40,60})\.mp4$/.exec(path);
+      if (!match) return null;
+      return { jobId: match[1], path: '/api/instagram-media/' + match[1] + '/' + match[2] + '.mp4' };
+    }
+
     function privateJob() {
-      var match = mediaPath.value.match(/^\/api\/instagram-media\/(veo-[a-f0-9]{24})\//);
-      return match && match[1];
+      var media = privateMedia(mediaPath.value);
+      return media && media.jobId;
     }
 
     function setBusy(value) {
@@ -145,12 +151,15 @@
       generateVideo.load();
       generateResult.hidden = true;
       generateStatus.textContent = 'No generation job is running.';
-      if (privateJob()) {
+      download.hidden = true;
+      download.removeAttribute('href');
+      var media = privateMedia(campaign.mediaPath);
+      if (media) {
         generateResult.hidden = false;
-        generateJobID.textContent = privateJob();
-        generateVideo.src = mediaPath.value;
+        generateJobID.textContent = media.jobId;
+        generateVideo.src = media.path;
         generateVideo.hidden = false;
-        download.href = mediaPath.value;
+        download.href = media.path;
         download.hidden = false;
         generateStatus.textContent = 'If the link has expired, renew it in Step 2.';
       }
