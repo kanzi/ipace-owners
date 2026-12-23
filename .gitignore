@@ -61,3 +61,9 @@ deno.lock
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+functions/firebase-go/merchandise-webhooks
+assets/image-prompts/member-progress-motorway-v2.md
+assets/image-prompts/member-progress-motorway-v6.md
+assets/image-prompts/member-progress-motorway-v4.md
+assets/image-prompts/member-progress-motorway-v3.md
+assets/image-prompts/member-progress-motorway-v1.md

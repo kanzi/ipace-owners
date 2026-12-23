@@ -30,3 +30,43 @@ func TestDeletedVehicleSetsSoftDeleteState(t *testing.T) {
 		t.Fatalf("deleted vehicle = %#v", got)
 	}
 }
+
+func TestMemberDisplayNameDefaultsToFirstLegalName(t *testing.T) {
+	for _, test := range []struct {
+		saved string
+		legal string
+		want  string
+	}{
+		{saved: "Roadrunner", legal: "Alex Example", want: "Roadrunner"},
+		{legal: "  Alex   Example  ", want: "Alex"},
+		{legal: "", want: ""},
+	} {
+		if got := memberDisplayName(test.saved, test.legal); got != test.want {
+			t.Errorf("memberDisplayName(%q, %q) = %q, want %q", test.saved, test.legal, got, test.want)
+		}
+	}
+}
+
+func TestValidMemberCountryRequiresSupportedCountryValue(t *testing.T) {
+	for _, test := range []struct {
+		country string
+		valid   bool
+	}{
+		{country: "GB", valid: true},
+		{country: "GR", valid: true},
+		{country: "", valid: false},
+		{country: "XX", valid: false},
+	} {
+		if got := validMemberCountry(test.country); got != test.valid {
+			t.Errorf("validMemberCountry(%q) = %v, want %v", test.country, got, test.valid)
+		}
+	}
+}
+
+func TestPreferenceRequestAcceptsFeatureTesterOptIn(t *testing.T) {
+	request := httptest.NewRequest(http.MethodPost, "/api/update-member-preferences", strings.NewReader(`{"country":"GB","contact":true,"anonymisedAnalysis":true,"betaTester":true}`))
+	var input preferenceRequest
+	if err := decodeJSON(request, &input); err != nil || input.BetaTester == nil || !*input.BetaTester {
+		t.Fatalf("beta feature tester opt-in was not decoded: %#v, %v", input, err)
+	}
+}

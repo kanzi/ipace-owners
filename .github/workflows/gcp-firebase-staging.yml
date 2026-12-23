@@ -8,18 +8,18 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  validate-source:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: functions/firebase-go/go.mod
           cache-dependency-path: functions/firebase-go/go.sum
@@ -43,24 +43,36 @@ jobs:
       - name: Build site without deployment credentials
         run: make build
 
+  visual-check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: make ci-install
+
       - name: Check rendered desktop and mobile states
-        env:
-          VISUAL_BASE_URL: http://127.0.0.1:8080
-        run: |
-          npm run dev -- --port=8080 > /tmp/ipace-visual-server.log 2>&1 &
-          make test-visual
+        run: make test-visual
 
       - name: Upload visual checkpoints
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rendered-admin-checkpoints
           path: visual-artifacts/
           if-no-files-found: error
 
+  # Only dgem (GitHub user ID 630761) can trigger same-repository previews.
+  # The owner is now an organisation and cannot author pull requests.
   deploy-preview:
-    needs: validate
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner
+    needs: [validate-source, visual-check]
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 630761
     runs-on: ubuntu-latest
     environment: staging
     outputs:
@@ -73,16 +85,16 @@ jobs:
       id-token: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: functions/firebase-go/go.mod
           cache-dependency-path: functions/firebase-go/go.sum
@@ -113,16 +125,27 @@ jobs:
           export_environment_variables: true
           token_format: access_token
 
-      - uses: google-github-actions/setup-gcloud@v3
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
 
       - name: Verify GCP deployment credentials
         run: gcloud auth print-access-token >/dev/null
+
+      - name: Pin the staging API revision for this preview
+        run: |
+          # The Go function is deployed by gcloud. Firebase CLI function.pinTag
+          # would try to deploy it again using a Firebase Functions codebase.
+          jq -e '
+            (.hosting.rewrites[] | select(.source == "/api/**")) |=
+              (.run = {serviceId: (.function.functionId | ascii_downcase), region: .function.region, pinTag: true} | del(.function))
+          ' firebase.json > firebase-preview-config.json
+          jq -e '.hosting.rewrites[] | select(.source == "/api/**") | .run.serviceId == "api" and .run.pinTag' firebase-preview-config.json
 
       - name: Deploy Firebase Hosting preview
         id: hosting
         env:
           GCP_PROJECT_ID: ${{ vars.FIREBASE_STAGING_PROJECT_ID }}
           CHANNEL_ID: pr-${{ github.event.pull_request.number }}
+          PREVIEW_CONFIG: firebase-preview-config.json
           FIREBASE_CLI_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
         run: make deploy-hosting-preview
 
@@ -130,7 +153,15 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ vars.FIREBASE_STAGING_PROJECT_ID }}
           FIREBASE_PREVIEW_URL: ${{ steps.hosting.outputs.url }}
+          PREVIEW_CORS_FILE: ${{ runner.temp }}/preview-cors.json
         run: make authorize-preview-domain
+
+      - name: Allow current preview to upload story media alongside other active previews
+        env:
+          GCP_PROJECT_ID: ${{ vars.FIREBASE_STAGING_PROJECT_ID }}
+          MEMBER_STORY_MEDIA_BUCKET: ${{ vars.MEMBER_STORY_MEDIA_BUCKET_STAGING }}
+          PREVIEW_CORS_FILE: ${{ runner.temp }}/preview-cors.json
+        run: gcloud storage buckets update "gs://$MEMBER_STORY_MEDIA_BUCKET" --project="$GCP_PROJECT_ID" --cors-file="$PREVIEW_CORS_FILE"
 
       - name: Detect backend deploy changes
         id: backend
@@ -154,6 +185,8 @@ jobs:
           FIREBASE_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY_STAGING }}
           SNAPSHOT_BUCKET: ${{ vars.SNAPSHOT_BUCKET_STAGING }}
           CAMPAIGN_MEDIA_BUCKET: ${{ vars.CAMPAIGN_MEDIA_BUCKET_STAGING }}
+          MEMBER_STORY_MEDIA_BUCKET: ${{ vars.MEMBER_STORY_MEDIA_BUCKET_STAGING }}
+          MEMBER_FEATURE_ACCESS: ${{ vars.MEMBER_FEATURE_ACCESS_STAGING || '{"owners-stories":"public"}' }}
           VEO_LOCATION: ${{ vars.VEO_LOCATION_STAGING }}
           VEO_MODEL_ID: ${{ vars.VEO_MODEL_ID_STAGING }}
           SEED_NEXT_STEPS_SURVEY: "true"
@@ -173,6 +206,7 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ vars.FIREBASE_STAGING_PROJECT_ID }}
           CHANNEL_ID: pr-${{ github.event.pull_request.number }}
+          PREVIEW_CONFIG: firebase-preview-config.json
           FIREBASE_CLI_ACCESS_TOKEN: ${{ steps.gcp-auth.outputs.access_token }}
         run: make deploy-hosting-preview
 
@@ -181,20 +215,9 @@ jobs:
           SMOKE_BASE_URL: ${{ steps.hosting.outputs.url }}
         run: make smoke
 
-      - name: OWASP ZAP baseline scan
-        uses: zaproxy/action-baseline@v0.15.0
-        with:
-          target: ${{ steps.hosting.outputs.url }}
-          docker_name: ghcr.io/zaproxy/zaproxy:2.17.0
-          rules_file_name: .zap/rules.tsv
-          cmd_options: -m 3
-          fail_action: true
-          allow_issue_writing: false
-          artifact_name: zap-baseline-report
-
       - name: Comment preview details
         if: always()
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const fs = require('fs');
@@ -228,6 +251,25 @@ jobs:
               body
             });
 
+  zap-preview:
+    needs: deploy-preview
+    if: needs.deploy-preview.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: ${{ needs.deploy-preview.outputs.preview_url }}
+          docker_name: ghcr.io/zaproxy/zaproxy:2.17.1
+          rules_file_name: .zap/rules.tsv
+          cmd_options: -m 3
+          fail_action: true
+          allow_issue_writing: false
+          artifact_name: zap-baseline-report
+
   playwright-member-auth:
     needs: deploy-preview
     if: needs.deploy-preview.result == 'success'
@@ -240,6 +282,12 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Check story test configuration
+        if: vars.PLAYWRIGHT_STORY_E2E_ENABLED == 'true' && vars.PLAYWRIGHT_AUTH_E2E_ENABLED != 'true'
+        run: |
+          echo "Story upload testing requires the live authentication test."
+          exit 1
+
       - if: vars.PLAYWRIGHT_AUTH_E2E_ENABLED != 'true'
         run: echo "Live member authentication journey is disabled."
 
@@ -247,7 +295,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - if: vars.PLAYWRIGHT_AUTH_E2E_ENABLED == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -266,10 +314,41 @@ jobs:
           E2E_BASE_URL: ${{ needs.deploy-preview.outputs.preview_url }}
           E2E_RESEND_API_KEY: ${{ secrets.E2E_RESEND_API_KEY_STAGING }}
           E2E_RESEND_INBOX: ${{ secrets.E2E_RESEND_INBOX_STAGING }}
+          E2E_STORY_UPLOAD_ENABLED: false
         run: make test-e2e-auth
 
+  playwright-member-story:
+    needs: [deploy-preview, playwright-member-auth]
+    if: needs.deploy-preview.result == 'success' && needs.playwright-member-auth.result == 'success' && vars.PLAYWRIGHT_STORY_E2E_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 10
+    concurrency:
+      group: firebase-staging-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: make ci-install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify a member can upload and save a private story draft
+        env:
+          E2E_BASE_URL: ${{ needs.deploy-preview.outputs.preview_url }}
+          E2E_RESEND_API_KEY: ${{ secrets.E2E_RESEND_API_KEY_STAGING }}
+          E2E_RESEND_INBOX: ${{ secrets.E2E_RESEND_INBOX_STAGING }}
+          E2E_STORY_UPLOAD_ENABLED: true
+          E2E_STORY_ALLOWED_ORIGIN: ${{ needs.deploy-preview.outputs.preview_url }}
+        run: make test-e2e-member-story
+
   cleanup-merged-preview:
-    if: github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner
+    if: github.event.action == 'closed' && github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 630761
     runs-on: ubuntu-latest
     environment: staging
     concurrency:
@@ -279,8 +358,8 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm

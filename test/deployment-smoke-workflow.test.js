@@ -8,6 +8,7 @@ const deploymentSmokeWorkflowPath = resolve(__dirname, '../.github/workflows/dep
 const stagingWorkflowPath = resolve(__dirname, '../.github/workflows/gcp-firebase-staging.yml');
 const productionWorkflowPath = resolve(__dirname, '../.github/workflows/gcp-firebase-production.yml');
 const firebaseAccessTokenPreloadPath = resolve(__dirname, '../scripts/firebase-access-token-preload.cjs');
+const memberStoryDevMiddleware = require('../scripts/member-story-dev-middleware.js');
 
 test('deployment smoke tests run inside Firebase deploy workflows', function () {
   const stagingWorkflow = readFileSync(stagingWorkflowPath, 'utf8');
@@ -27,7 +28,8 @@ test('staging validation renders desktop and mobile visual checkpoints', functio
   const makefile = readFileSync(resolve(__dirname, '../Makefile'), 'utf8');
   assert.match(workflow, /Check rendered desktop and mobile states[\s\S]*make test-visual/);
   assert.match(workflow, /Upload visual checkpoints[\s\S]*rendered-admin-checkpoints/);
-  assert.match(makefile, /test-visual:[\s\S]*npm run test:visual/);
+  assert.match(makefile, /test: test-node test-go test-visual/);
+  assert.match(makefile, /test-visual:[\s\S]*node scripts\/run-visual-check\.mjs/);
 });
 
 test('Firebase deploy workflows lint all source languages before testing', function () {
@@ -53,6 +55,31 @@ test('deployment smoke requires the current regenerated public statistics schema
 
   assert.match(smoke, /publicStatsData\.schemaVersion !== 6/);
   assert.match(smoke, /Number\.isFinite\(publicStatsData\.joinedOwners\)/);
+});
+
+test('deployment smoke checks the published story path rewrite', function () {
+  const smoke = readFileSync(resolve(__dirname, '../scripts/smoke-test-deployment.mjs'), 'utf8');
+  const firebase = JSON.parse(readFileSync(resolve(__dirname, '../firebase.json'), 'utf8'));
+  const storyRewrite = firebase.hosting.rewrites.find((rewrite) => rewrite.source === '/member-stories/**');
+
+  assert.equal(storyRewrite?.destination, '/member-stories/index.html');
+  assert.match(smoke, /\/member-stories\/smoke-story-slug-Av9rBPh9\//);
+  assert.match(smoke, /data-public-stories/);
+});
+
+test('Eleventy dev server resolves story slugs to the shared story page', function () {
+  const config = readFileSync(resolve(__dirname, '../.eleventy.js'), 'utf8');
+  assert.match(config, /member-story-dev-middleware/);
+
+  const req = { url: '/member-stories/example-story-AbCd1234/?campaign=test' };
+  let nextCalled = false;
+  memberStoryDevMiddleware(req, {}, function () { nextCalled = true; });
+  assert.equal(req.url, '/member-stories/?campaign=test');
+  assert.equal(nextCalled, true);
+
+  const catalogue = { url: '/member-stories/' };
+  memberStoryDevMiddleware(catalogue, {}, function () {});
+  assert.equal(catalogue.url, '/member-stories/');
 });
 
 test('Firebase deploy workflows skip Function deploys when backend is unchanged', function () {

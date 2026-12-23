@@ -17,6 +17,8 @@ It is the current source of truth for the I-PACE Owners' Advocacy Group architec
 
 ## Current target architecture
 
+- **Typography:** At build time, use htmlparser2 text offsets to insert a non-breaking
+  hyphen in visible I-PACE names without reserialising HTML or changing links.
 - **Static site:** Eleventy 3, Markdown/Nunjucks, custom CSS, no frontend framework.
 - **Frontend JavaScript:** vanilla IIFEs loaded with `defer`; no bundler or transpilation.
   ESLint rejects dangling commas in browser function calls and parameter lists, which avoids the
@@ -72,6 +74,9 @@ firebase.json                Firebase Hosting headers and rewrites
 Makefile                     Shared local and CI command entrypoints
 prompts/                     Sequenced rebuild/evolution prompts
 ```
+
+Use `github.com/kanzi/ipace-owners/functions/firebase-go` as the Go module path for
+the Cloud Functions and their command-line tools.
 
 Firebase/GCP is the only deployment and backend target. Do not add compatibility code for
 the retired hosting or Function platform.
@@ -135,7 +140,7 @@ header.
 | `POST /api/submit-vehicle-basics` | `SubmitVehicleBasics` | Member | Create or edit one owned vehicle basics record; creation may include an initial SoH reading. |
 | `POST /api/submit-soh` | `SubmitSOH` | Member | Create or edit an owned SoH reading after verifying vehicle ownership. |
 | `POST /api/upsert-service-event` | `UpsertServiceEvent` | Member | Add or edit an owned vehicle's service/fault timeline record. |
-| `POST /api/update-member-preferences` | `UpdateMemberPreferences` | Member | Update contact and anonymised-analysis consent for all Join records of the signed-in email. |
+| `POST /api/update-member-preferences` | `UpdateMemberPreferences` | Member | Update country, the non-unique display name, volunteering choices, contact consent and anonymised-analysis consent for all Join records of the signed-in email. |
 | `GET/POST /api/member-profile` | `MemberProfile` | Member | Read or update the member's sole contact profile and versioned UK representation choice. |
 | `GET /api/member-address-lookup` | `MemberAddressLookup` | Member | Optional server-side UK postcode lookup; requires an Ideal Postcodes API key. |
 | `POST /api/admin/member-verification` | `AdminMemberVerification` | Admin | Set a separate, admin-only identity-verification flag. |
@@ -143,13 +148,24 @@ header.
 | `POST /api/delete-soh` | `DeleteSOH` | Member | Soft-delete an owned SoH reading after typed confirmation. |
 | `POST /api/delete-service-event` | `DeleteServiceEvent` | Member | Soft-delete an owned service/fault record after typed confirmation. |
 | `GET /api/member-data` | `MemberData` | Member | Return the signed-in user's generated snapshot. |
-| `GET /api/member-export?format=csv\|xlsx` | `MemberExport` | Member | Download that snapshot as separate CSV datasets in a ZIP or a formatted Excel workbook. |
+| `GET /api/member-export?format=csv\|xlsx` | `MemberExport` | Member | Download account records and member experiences as five CSV datasets in a ZIP or a six-sheet Excel workbook. |
+| `GET /api/member/features` | `MemberFeatures` | Member, or anonymous when public | Resolve server-enforced feature access from release and Firebase-role rules. |
+| `POST /api/admin/feature-testers` | `AdminFeatureTesterApproval` | Admin | Grant or revoke the preview role for a member who opted in to feature testing, preserving unrelated Firebase claims. |
+| `GET/POST /api/member/notifications` | `MemberNotifications` | Member | List versioned notices dismissed by this member or persist one dismissal. |
+| `GET/POST/DELETE /api/member/stories` | `MemberStories` | Member | Check eligibility, list owned evidence, save or submit an experience, or soft-delete an owned experience with typed confirmation. |
+| `POST /api/member/story-upload` | `MemberStoryUpload` | Member | Reserve bounded private media and return an expiring signed upload URL. |
+| `POST /api/member/story-upload-complete` | `MemberStoryUploadComplete` | Member | Verify and promote a completed private media upload. |
+| `POST /api/member/story-withdraw` | `MemberStoryWithdraw` | Member | Remove publication permissions immediately and place the story into withdrawal review. |
 | `GET /api/admin/authorize` | `AdminAuthorize` | Admin | Verify an admin page gate without returning admin review records. |
 | `GET /api/admin-data` | `AdminData` | Admin | Return review data for administrators. |
+| `GET /api/admin/members` | `AdminMemberSearch` | Admin | Search member identity, vehicle, preference and story records. |
+| `GET/POST /api/admin/stories` | `AdminStories` | Admin | Paginated, filterable and sortable member-story review; inspect/edit/analyse/approve/publish, archive records, soft-delete individual records with typed confirmation, filter deleted stories, and archive selected records in bulk. |
+| `GET /api/stories` | `PublicStories` | Allowed `owners-stories` role | Return publication-safe fields and signed media URLs under the owners-stories access rule; both environments use public for anonymous viewing. Sign only owner-free story/media keys. Authoring always requires authentication. Use private no-store. |
+| `POST /api/story-event` | `StoryEvent` | Public | Record a consent-gated pseudonymous story impact event. |
 | `GET /api/admin/stats` | `AdminStats` | Admin | Return public consent-filtered homepage counters alongside private all-record member, vehicle, SoH, and service-event statistics with `Cache-Control: private, no-store`; canonical emails are deduplicated at the first Join before the daily Join trend and country rows are calculated. Include an admin-only model-year service-record breakdown: registered cars, cars with records, all records, faults, repairs, recalls and records tagged H570–H572. It joins service records only to an owned, non-deleted vehicle; it is self-selected evidence, not a fleet fault rate. Derive country from the Join, one unambiguous vehicle country, or a strict UK registration, otherwise use `Unknown` (including conflicting vehicle countries). Magic-link-verified accounts have a separate daily line chart, and no per-vehicle evidence is returned. |
 | `POST /api/admin/reengagement-preview` | `AdminReengagementPreview` | Admin | Return aggregate counts for the consented, unsigned-in Join audience. |
 | `POST /api/admin/reengagement-send` | `AdminReengagementSend` | Admin | Confirm and send the next resumable batch of at most ten reminders. |
-| `POST /api/admin/marketing-message-templates` | `AdminMarketingMessageTemplates` | Admin | Load source-controlled prepared marketing messages (September survey invitation, nonrespondent reminders, JLR updates including the October letter/what-next survey invitation, member referral and growth drive), filling public evidence totals server-side. |
+| `POST /api/admin/marketing-message-templates` | `AdminMarketingMessageTemplates` | Admin | Load source-controlled prepared marketing messages (September survey invitation, nonrespondent reminders, JLR updates including the October letter/what-next survey invitation, November and December 2026 member updates, member referral and growth drive), filling public evidence totals server-side. |
 | `POST /api/admin/marketing-message-preview` | `AdminMarketingMessagePreview` | Admin | Validate a prepared or administrator-authored Markdown marketing message, calculate the canonical-email-deduplicated member audience from verified historic Firebase Auth accounts and modern Join registrations, excluding explicit withdrawals, and return a sandboxable rendered preview and exact send confirmation without contacting Resend. |
 | `POST /api/admin/marketing-message-send` | `AdminMarketingMessageSend` | Admin | Recalculate that member audience and, only after the exact confirmation and unchanged count, send the next resumable batch of at most 100 individual Resend emails. Each continuation uses the current eligible audience; the Firestore recipient ledger, rather than an old audience cutoff, skips recipients already recorded for the same prepared message. A prepared template's stable source identity, not dynamic aggregate values in its rendered copy, identifies the campaign, and all matching legacy ledgers are unioned before sending. Pre-ledger aggregate provider-failure counters are logged as a warning but cannot halt a continuation because they identify no recipient; only the per-recipient ledger determines suppression. Only name/email are transferred and each message has an opaque, recipient-specific unsubscribe link. Log one privacy-safe aggregate batch outcome (campaign ID; accepted, held/failed and remaining counts; supplied auth trace) without recipient or provider identifiers. |
 | `POST /api/admin/marketing-message-deliveries` | `AdminMarketingMessageDeliveries` | Admin | Return a masked, recipient-deduplicated view of every matching legacy and current delivery ledger for a marketing message, including attempted, sent and failed states, so the history reflects the same records the send guard uses. |
@@ -172,6 +188,7 @@ header.
 | `GET/HEAD /api/instagram-media/**` | `InstagramGeneratedMedia` | Expiring bearer path | Range-stream a private completed master after constant-time token and expiry validation. |
 | `GET /api/public-stats` | `PublicStats` | No | Return the generated anonymised aggregate snapshot. |
 | `GET /api/survey-participation` | `SurveyParticipation` | No | Return only the fixed published September survey response total; cache for 60 seconds, never expose answers or identities. |
+| `GET /api/public-survey-results` | `PublicSurveyResults` | No | Return only the explicitly published, closed October next-steps survey's aggregate counts; never expose individual responses or free text. |
 
 The prepared `survey-reminder-september-2026` and `survey-closing-reminder-september-2026` marketing campaigns narrow the consented member
 audience to nonrespondents, using response document IDs and batched Auth email lookup. Resolve
@@ -207,7 +224,7 @@ sheet and chart format without exposing member data.
   insight JSON/PPTX versions; future evidence blobs will use authenticated storage.
 - Member pages read a generated member snapshot through `MemberData`; the Function verifies
   auth before returning it.
-- Member exports are generated in memory from the same authenticated snapshot, exclude
+- Member exports are generated in memory from the authenticated snapshot plus experiences owned by the same UID, exclude
   internal UID and hash fields, neutralise spreadsheet formula injection, and use private
   no-store attachment responses.
 - Public dashboard pages read anonymised aggregate data through `PublicStats`. Aggregates
@@ -269,9 +286,12 @@ sheet and chart format without exposing member data.
   deriving `${project_id_prefix}-${environment}` by default while still allowing an explicit
   project ID for existing projects or global ID collisions.
 - Required resources include Firebase project enablement, Firestore native mode, Cloud
-  Web App config, Firestore native mode, Cloud Storage snapshot and private campaign-media
+  Web App config, Cloud Storage snapshot, private campaign-media and dedicated member-story-media
   buckets, Vertex AI API enablement, Secret Manager
   secrets, Function runtime service account, and GitHub Workload Identity Federation.
+- Pass `MEMBER_STORY_MEDIA_BUCKET` to the Function deployment as a required value. It must name
+  the dedicated private story-media bucket, never the campaign-media bucket; fail the deployment
+  environment generation if it is missing so story uploads cannot silently target the wrong bucket.
 - OpenTofu must configure Firebase Authentication / Identity Platform for passwordless
   email sign-in, with email sign-in enabled, password-required disabled, and authorized
   domains derived from `site_url` plus any explicit extra auth domains.
@@ -326,8 +346,8 @@ sheet and chart format without exposing member data.
   unrelated email DNS records. Protect custom-domain resources from accidental deletion.
 - GitHub Actions must delegate common operations through Make targets. Before deploying,
   run `make test-node`, `make test-go`, and `make build`; local verification can use
-  `make test` and `make build`.
-- GitHub Actions should use the current Node.js Active LTS from `.nvmrc`, Go 1.26.6 / `go126` for
+  `make test` and `make build`. `make test` includes visual checks; `make test-visual` builds and serves the site automatically unless a caller supplies `VISUAL_BASE_URL`.
+- GitHub Actions should use the current Node.js Active LTS from `.nvmrc`, Go 1.27.5 / `go127` for
   Cloud Run functions, and current runtime-compatible action majors. Deploy Cloud Function runtime
   environment variables from an env vars file rather than comma-separated `--set-env-vars`,
   because values such as `ALLOWED_ORIGINS` contain commas.
@@ -344,11 +364,11 @@ sheet and chart format without exposing member data.
   compatible provider major, and latest compatible stable package releases. Commit lockfiles,
   run weekly Dependabot checks for npm, Go modules, Actions and OpenTofu, and require migration
   guide review plus full tests/build/provider validation for major updates.
-- All PRs have a read-only validation job. Only PRs authored by the repository owner whose
-  head branch belongs to this repository may automatically request OIDC, staging secrets, or
+- All PRs have a read-only validation job. Only PRs authored by `dgem` (GitHub user ID `630761`) whose
+  head branch belongs to `kanzi/ipace-owners` may automatically request OIDC, staging secrets, or
   a staging deployment. All other PRs stop after validation, and external workflows require
   maintainer approval before that validation runs.
-- Repository-owner same-repository PRs deploy to staging preview channels and run smoke tests directly
+- Trusted-author same-repository PRs deploy to staging preview channels and run smoke tests directly
   in the staging workflow against the published URL. Do not rely on GitHub `deployment_status` events
   for smoke testing, because Firebase Hosting preview deployments do not consistently
   provide a usable site URL through those events.
@@ -374,7 +394,7 @@ sheet and chart format without exposing member data.
   sender/reply-to/asset-base values may be managed as GitHub environment variables by
   OpenTofu. OpenTofu may also manage the Resend sending-domain resource and output DNS
   verification records; DNS remains manual while Fasthosts is authoritative.
-- Use Resend's official Go SDK (`github.com/resend/resend-go/v3`) for every application and
+- Use Resend's official Go SDK (`github.com/resend/resend-go/v4`) for every application and
   re-engagement CLI send and for paginated sent-email status reconciliation. Preserve the
   existing per-recipient Firestore delivery ledger, explicit idempotency keys, and bounded
   batches; do not assume the SDK retries provider failures or replace the ledger with batch
@@ -430,7 +450,8 @@ Keep these related prompts aligned when the architecture changes:
 - `15-firestore-static-json-data-model.md`
 - `17-operations-ci-and-troubleshooting.md`
 - `20-instagram-campaign-publishing.md`
-- `21-clean-room-reconstruction-contract.md`
+- `21-member-stories-and-impact.md`
+- `22-clean-room-reconstruction-contract.md`
 
 ## Private admin service export
 
@@ -450,3 +471,15 @@ redaction and analysis contract. No extra infrastructure or stored export object
   `/auth/action`, single Firebase sign-in parameters and its account continuation before navigation,
   then verify the final URL remains on that preview origin. Never retain or print authentication
   links, inbox addresses, screenshots, traces or video.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.

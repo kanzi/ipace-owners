@@ -113,6 +113,12 @@ variable "allowed_origins" {
   default     = ""
 }
 
+variable "member_feature_access" {
+  description = "Owners stories access: public (anonymous viewing), all (signed-in members), off, or comma-separated Firebase roles. Authoring always requires sign-in."
+  type        = map(string)
+  default     = {}
+}
+
 variable "site_url" {
   description = "Canonical URL for this environment, used as the Firebase email-link continue URL."
   type        = string

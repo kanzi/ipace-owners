@@ -1,0 +1,21 @@
+---
+layout: base.njk
+title: Member experiences
+description: "Share your I-PACE experience with the group."
+noindex: true
+memberNavigation: true
+memberBreadcrumb: Experiences
+memberStories: true
+date: Last Modified
+---
+
+{% from "partials/auth-login-gate.njk" import authLoginGate %}
+
+<div class="page-header page-header--compact"><div class="container"><h1 class="page-header__title">Member experiences</h1></div></div>
+<div class="section"><div class="container container--narrow"><div data-auth-container>
+  {{ authLoginGate("stories-magic-email", "Members only", "Sign in to write and manage your story.") }}
+  <div class="auth-content" data-auth-content hidden>
+    <div data-member-feature="owners-stories" hidden><div data-member-stories><p>Loading your records…</p></div></div>
+    <div class="callout callout--info" data-member-feature-denied="owners-stories" hidden><div class="callout__content"><p class="callout__title">Member experiences are not available yet</p><p>We are testing this feature with a small group before making it generally available.</p><p><a href="/member/account/">Return to My Data</a></p></div></div>
+  </div>
+</div></div></div>

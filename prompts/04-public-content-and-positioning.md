@@ -173,6 +173,65 @@ proposed survey wording in `docs/next-steps-survey-draft.md`. In staging only, t
 survey is seeded into the existing authenticated member-survey flow for real test
 responses from 9 October to 9 November 2026. Do not describe it as live in production.
 
+Publish `/updates/member-progress-november-2026/` dated 27 November 2026 as a concise public
+member update. It must explain that the most strongly supported direction in the later “what
+next” survey was preparation for a possible legal route, while distinguishing that preference
+from authority to represent members, start proceedings or incur costs. Do not invent or publish
+vote totals until the live aggregate is deliberately released. Link the published aggregate
+results separately. State: “We are coordinating legal
+preparation in the UK, with local leads joining as other regions come on line.” Attribute the
+H572 timing reports to members, say JLR has not published scope, timing or remedy, and do not
+present reports about H571 sensitivity as fleet evidence. Describe diagnosis and additional
+testing as potentially running from hundreds towards the low thousands before a replacement is
+agreed, without claiming a fixed price. If LG Energy Solution’s Re.Pulse announcement is mentioned,
+do not suggest an unconfirmed connection to H572 or I-PACE. Explain that member stories are in final testing, require separate publication permission,
+and that secure document imports are next. Thank Ole in Norway (Northern Europe) and Kevin in
+France (Southern Europe), acknowledging Kevin's longstanding I-PACE Forums presence. Use the
+accessible hero `/images/member-progress-motorway-v7.png`: a right-hand-drive motorway view of a
+convoy and signs for Europe and beyond, Press and socials, and Legal and class action prep.. The matching
+prepared, verified-member email `member-progress-november-2026` uses
+the same hero, links the update and October results, and offers My Data, feature-test interest,
+vehicle registration and service/fault or Executive Office experience actions,
+and must remain source controlled.
+
+Keep I-PACE together on one line in rendered copy, including mixed case and plurals.
+Use 78ch for shared prose and 70ch for page introductions. Keep article padding outside
+the reading width and retain mobile gutters. Let update headlines use the full header width and balance lines on smaller screens.
+
+Preserve the 23 December 2026 Christmas open letter to JLR at
+`/updates/xmas-wishes-an-open-letter-to-jlr/` as public Markdown using the update layout.
+Distinguish the worldwide interim H570 count from UK reporting on the permanent
+limit. Explain why early buyers consider the different treatment of 2019–2021
+and 2022-onwards models unfair. Preserve the replacement-pack exclusions.
+Keep the Christmas wish, the return journey example and five questions on
+unaffected replacement packs and JLR's work with LGES, alternative remedies (including Volvo, Mercedes-Benz, Porsche, Audi's LGES module monitoring and targeted replacements, the earlier UK H484 pack-replacement/buyback offer and the US MY2019 buyback), H576 data, diagnostic fees, and repair costs separately, with Audi's out-of-warranty reimbursement plan and Ford Kuga's issue-specific one-time warranty extension as comparators. Distinguish suppliers (Ford's related filing names Samsung SDI); do not infer identical defects. Quote the LGES March 2026 offering circular in paraphrase: KRW 78.7bn payment in Dec 2025 connected with Jaguar recall and KRW 103.6bn provision Nov 2024, remaining cost-allocation discussions ongoing as of circular. Distinguish payment from provision and don't assume the payee, use or subsequent settlement. Note Hyundai and GM cost-sharing precedents from the circular and LGES's September 2026 group-wide warranty provisions without implying a dedicated I-PACE fund. Link JLR's own and Britcar's indicative retail parts prices, clearly distinguishing these from actual procurement or recall costs, stock and fitted prices. Link the H484 chronology about LGES's 2024 full-pack request for the specific early-cell cohort and ask JLR how funding is allocated. Use “over 3,300 members” in the summary and opening. Attribute member numbers to group membership, not individual endorsement. Attribute fees to member reports and avoid claiming a newer part number establishes cell origin or fitment. Link the interview, recall filing and parts listing. Ask about compatibility and telematics scope without assuming either. Explain H572's reduced display maximum and high-mileage taper as described in the US filing. Ask about fair alternatives, including buyback or compensation, without asserting legal equivalence across markets. Highlight the reported Stuttgart EQA first-instance judgments 53 O 3/26 and 53 O 27/26, with AutoNext and the buyers' lawyers as sources; do not assert finality or applicability to individual I-PACE cases. Explain the broad parallel between EU Directive 2019/771 Articles 13–14 and UK CRA sections 23–24, distinguishing claims against sellers from recalls. After the sign-off, list dated recent international press coverage and related AutoNext and EV Compared comparisons with article links and link the press archive and December journey calculator update. Use the Christmas journey hero showing a right-hand-drive car travelling on the
+left, a female driver and a South Asian passenger holding gifts. Preserve the low-power
+warning, 28 mph, 42 miles of range and 43 miles to Mum. Identify the dashboard as an
+illustration. Keep this page separate from email campaigns.
+
+Write `src/updates/member-progress-december-2026.md` in Markdown with the shared update layout.
+Preserve the `#how-to-help` target for email links. Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
+`member-progress-december-2026` Mass Mailing for the full eligible audience, respecting opt-outs.
+List the December update first after the blank option in the admin Prepared campaign selector.
+Check desktop and mobile selection and preview with the same template ID and no send. Replace the sandboxed preview frame for each new preview so switching campaigns cannot leave it blank.
+Reuse November’s motorway hero and link the article from the email. Acknowledge the reply backlog,
+the time needed for personal replies and the group’s use of AI. Link the UK recall and describe
+JLR’s H572 position for affected MY19–21 cars, distinguishing the effective 90% limit
+from individual 72% fault reports. Ask about later models, full battery swaps and out-of-warranty costs. Cover UK
+articles of association and separate authority, regional teams and story review. Link public Owners’ stories and invite all signed-in members to submit with separate publication permission. Link both pieces to the Companies House record for I-PACE Owners Advocacy Group Limited
+(17637439), incorporated on 15 December 2026. Explain the guarantee structure in the article.
+Describe “Will H572 affect me?” as an alpha for approved early adopters, with estimates still under test.
+Keep the privacy message independent of the alpha implementation. We do not want to
+know where members travel or when. Ask them to keep GPS data and journey files private.
+Sharing is voluntary and the privacy details remain open. Avoid promising a final data
+schema or describing the prototype’s storage choices as policy. Invite readers to review
+and improve the code via the public GitHub repository in the article.
+Explain that H570 or H571 does not incur a second reduction. Avoid implying general availability.
+Link the dated public figures (2,857 joins, 1,412 contributors, 1,438 cars, 1,126 MY19–21)
+and distinguish the goals of 7,000 members and 5,000 cars from InsideEVs’ mid-2024 sales count of 66,750.
+Both pieces ask owners to check country, legal name and volunteering in My Data, register
+each car with optional VIN and share the Join link.
+
 Update article heroes use a shallow 16:7 editorial crop on larger screens so long headlines do
 not push the article text too far down the page. Restore a 16:9 crop on small screens where the
 narrower card needs enough image height to remain legible. Use `object-fit: cover` for both.
@@ -263,27 +322,31 @@ Create or maintain:
 
 ## Launch Homepage Detail
 
+Both homepage heroes use `/images/christmas-journey-2026.jpg` and link to
+`/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
+Keep the homepage short. Present H572 as the latest in a series including H441, H484, H570
+and H571 addressing lithium-ion thermal runaway. Link to `#battery-recalls` in the Christmas
+letter introduction before the five unchanged questions. Keep linked article headings clear
+of the sticky header at mobile and desktop widths. There explain JLR’s “thermal overload”,
+link each campaign to public records and distinguish H468 busbar arcing and H508 reused cover
+fixings. Mention H441v7 and H484v8 without equating revisions with failed repairs.
+TOPIx H420v2 covers targeted pack replacement, H441v7 monitoring software, H459v5 and
+H471v3 incomplete H441 repairs, H484v8 a higher-risk subset of packs, and H570v2
+identifies H570 (before MY21) and H571 (MY21) as interim measures ahead of permanent H572.
+Open the letter’s chronology with a link to the December 2019 H264 range update, covering
+lower discharge limits, regenerative braking and thermal management. Keep it separate from
+the safety recalls and draw no causal connection to them.
+Exclude H280 (charging improvements), H295 (loss of charging), H448 and
+H525 (coolant heater) from this sequence. Preserve existing member tags. Page 6 of JLR’s
+November 2026 US filing dates LGES production changes to October 2020. Ask when LGES first
+alerted Jaguar without assuming that was the notification date.
+
 The default homepage should be a concise, mobile-first recruitment landing page that:
 
 - Presents one organised owner voice and one primary Join call to action.
-- Use the launch headline direction "I-PACE owners working together for fair outcomes" rather
-  than duplicating separate scene-setting sections.
-- For launch, the public ask is registration only. Ask owners for name, email, contact consent,
-  and the non-legal-claim acknowledgement. Do not ask for vehicle details in launch mode, and
-  do not imply that structured evidence collection is already the current public task.
-- Include concise launch-visible "Why now?" context naming traction battery faults, recall or
-  customer notice work, warranty uncertainty, and inconsistent support. Keep this high-level;
-  do not restore recall-code/statistics-heavy content to launch mode.
-- The launch "Why now?" section should use the same structured visual design language as the
-  full homepage's issue list: responsive columns, `why-item` rows, and a clear callout. Its
-  copy remains launch-specific and registration-only.
-- Offers JLR a direct route to understand owner preferences and shape a broadly acceptable offer.
-- Prefers a constructive agreement before Jaguar's next vehicle launch without inventing a date.
-- Explains neutrally that data-protection restrictions prevent JLR sharing customer identities,
-  so an independent consent-based group is needed to bring owners together.
-- Clarifies that this is an advocacy group pursuing an outcome, not another discussion forum.
-- States that the group is not an open comment board and is not intended to fragment into
-  individual settlement demands.
+- Use the same `heroHeadline` from homepage front matter in both modes. Lead with the group’s view that losing 10% of range forever is unfair. Define H572 as a battery safety recall for affected 2019–2021 I-PACEs, explain that a 90% charge cap means 10% less range than an unrestricted full charge under the same driving conditions. Link the Christmas open letter in the hero and ask for open answers to five simple questions. In the closing launch invitation, explain how the independent international group of more than 3,000 owners collects evidence of faults, repair delays and warranty disputes. Keep the Join action prominent. Place the linked November 2026 US filing, exact replacement pack exclusion and question about equivalent treatment beside the request for replacement batteries.
+- Use the shared H572 partial with a responsive four-item grid, a used-car buyer callout and source links. Keep the questions about restoring capacity and supporting owners distinct from JLR’s statements.
+- Keep the advocacy group’s focus on constructive engagement, fair outcomes and warranty support.
 - Explains that this is a UK-led initiative; overseas owners can register interest, but any
   market-specific representation or future legal route must be scoped separately.
 - Keeps credible escalation available without confrontational language.
@@ -300,11 +363,11 @@ The default homepage should be a concise, mobile-first recruitment landing page 
 
 The retained full-mode homepage should include:
 
-- Headline around owners working together for fair outcomes.
+- Shared H572 headline and buyer guidance above the other owner concerns.
 - Context for traction battery faults, recall work, degradation, warranty uncertainty, and
   cars moving beyond the 8-year battery warranty.
 - Feature cards for Collective Voice, Constructive Approach, and Evidence Based.
-- A "Why now?" section mentioning traction battery faults, H441/H448/H570/H571/H572 campaign
+- A "Why now?" section mentioning traction battery faults, battery safety campaign
   and recall concerns, HV battery work and module replacements, battery State of Health concerns, vehicles
   approaching or beyond the 8-year / 100,000-mile battery warranty, and inconsistent owner
   experiences around support, loan cars, parts delays, and goodwill payments.
@@ -428,7 +491,8 @@ offer a downloadable sample Excel workbook generated with fictional data only.
 - Include simple social share links for common channels such as X, Facebook, LinkedIn, and
   WhatsApp. Use accessible link text, open external share targets safely with
   `rel="noopener noreferrer"`, and keep the UI restrained.
-- Link the shared footer to `https://github.com/dgem/ipace-owners` using the familiar
+- Link public updates and the shared footer to `https://github.com/kanzi/ipace-owners`.
+  In the footer, use the familiar
   monochrome GitHub mark with visible `GitHub` link text. Render the inline SVG with
   `currentColor`, hide it from assistive technology as decorative, and open the repository
   safely in a new tab.
@@ -446,3 +510,11 @@ Promote the group’s public Instagram profile, `https://www.instagram.com/ipace
 For the October 2026 Executive Office evidence, explain that the reports are early and self-selected, and that there is no evidence yet that individual Executive Office contact changes outcomes. Recognise members may reasonably regard repeated case-by-case review as delay or divide-and-conquer unless it produces fair, timely and lasting outcomes. Invite members to record dates, responses and outcomes in private vehicle history through the member dashboard so the group can test this claim.
 
 The 2 October JLR response update must direct members who contact the Executive Office to add a private service-history entry through the member dashboard. Ask for the date sent, acknowledgement or reply timing, offer, whether it resolved the concern, and any diagnosis or repair costs. Explain that this is how the group tests whether individual review delivers fair, timely and lasting outcomes.
+
+## In the press
+
+Link In the press alongside Stories in navigation and the footer. Use the story card grid with publication, date, byline, headline, plain text summary, a mention label and a direct link to the source. Offer All, Mentions our group and Related reporting filters plus search. Generic mentions of owners do not count as naming the group.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.

@@ -3,6 +3,7 @@ package ipace
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"cloud.google.com/go/firestore"
@@ -17,14 +18,25 @@ func UpdateMemberPreferences(w http.ResponseWriter, r *http.Request) {
 	}
 	user, _ := requireUser(r.Context(), r)
 	var req preferenceRequest
-	if err := decodeJSON(r, &req); err != nil || req.Contact == nil || req.AnonymisedAnalysis == nil {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Both preferences are required"})
+	if err := decodeJSON(r, &req); err != nil || req.Country == nil || req.Contact == nil || req.AnonymisedAnalysis == nil || !validMemberCountry(*req.Country) {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Country and both preferences are required"})
 		return
 	}
 	db, err := firestoreClient(r.Context())
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not update preferences"})
 		return
+	}
+	displayName := ""
+	if req.DisplayName != nil {
+		legalName := ""
+		if profileDoc, profileErr := db.Collection("memberProfiles").Doc(user.UID).Get(r.Context()); profileErr == nil {
+			var profile memberContactProfile
+			if profileDoc.DataTo(&profile) == nil {
+				legalName = profile.Name
+			}
+		}
+		displayName = memberDisplayName(*req.DisplayName, legalName)
 	}
 	iter := db.Collection("joinSubmissions").Where("userEmailHash", "==", emailFingerprint(user.Email)).Documents(r.Context())
 	batch := db.Batch()
@@ -38,11 +50,28 @@ func UpdateMemberPreferences(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not update preferences"})
 			return
 		}
-		batch.Update(doc.Ref, []firestore.Update{
+		updates := []firestore.Update{
+			{Path: "contact.country", Value: cleanEnum(*req.Country, countryValues)},
 			{Path: "consents.contact", Value: *req.Contact},
 			{Path: "consents.anonymisedAnalysis", Value: *req.AnonymisedAnalysis},
 			{Path: "updatedAt", Value: time.Now().UTC()},
-		})
+		}
+		if req.DisplayName != nil {
+			updates = append(updates, firestore.Update{Path: "membership.displayName", Value: displayName})
+		}
+		if req.WillingToHelp != nil {
+			updates = append(updates, firestore.Update{Path: "membership.willingToHelp", Value: *req.WillingToHelp})
+		}
+		if req.Expertise != nil {
+			updates = append(updates, firestore.Update{Path: "membership.expertise", Value: cleanString(*req.Expertise, 500)})
+		}
+		if req.PressStory != nil {
+			updates = append(updates, firestore.Update{Path: "membership.pressStory", Value: *req.PressStory})
+		}
+		if req.BetaTester != nil {
+			updates = append(updates, firestore.Update{Path: "membership.betaTester", Value: *req.BetaTester})
+		}
+		batch.Update(doc.Ref, updates)
 		count++
 	}
 	consentRef := db.Collection(communicationsConsentCollection).Doc(emailFingerprint(user.Email))
@@ -55,6 +84,17 @@ func UpdateMemberPreferences(w http.ResponseWriter, r *http.Request) {
 		regenerateMemberAndPublicSnapshots(r, user.UID, user.Email)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func memberDisplayName(saved, legalName string) string {
+	if value := cleanString(saved, 80); value != "" {
+		return value
+	}
+	parts := strings.Fields(cleanString(legalName, 160))
+	if len(parts) == 0 {
+		return ""
+	}
+	return cleanString(parts[0], 80)
 }
 
 func DeleteVehicle(w http.ResponseWriter, r *http.Request) {

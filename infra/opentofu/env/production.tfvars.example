@@ -7,6 +7,10 @@ campaign_media_work_retention_days = 30
 # Add an OAuth token version to the GCP Secret Manager secret `instagram-access-token`
 # before enabling. Keep the token itself out of tfvars and OpenTofu state.
 instagram_publishing_enabled = false
+
+member_feature_access = {
+  owners-stories = "public"
+}
 # instagram_user_id          = "17841400000000000"
 # instagram_graph_api_version = "vNN.0"
 
@@ -25,7 +29,7 @@ firebase_project_display_name = "I-PACE Owners"
 # gcp_folder_id     = "replace-with-folder-id"
 # billing_account   = "000000-000000-000000"
 
-github_owner = "dgem"
+github_owner = "kanzi"
 github_repo  = "ipace-owners"
 
 # dan@kanzi.co.uk is always included by the shared module and resolved to this

@@ -42,10 +42,8 @@ async function fetchText(path) {
 
 function excerpt(value) {
   return value
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
     .trim()
     .slice(0, 500);
 }
@@ -82,6 +80,13 @@ async function main() {
 
   const vehicle = await fetchText('/member/submit-vehicle-data/');
   assertIncludes(vehicle, 'data-magic-link-form', 'vehicle page');
+
+  const publicStories = await fetchText('/member-stories/');
+  assertIncludes(publicStories, 'data-public-stories', 'member experiences page');
+
+  const storyPath = '/member-stories/smoke-story-slug-Av9rBPh9/';
+  const storyPage = await fetchText(storyPath);
+  assertIncludes(storyPage, 'data-public-stories', `published story route ${storyPath}`);
 
   const identityJs = await fetchText('/assets/js/identity.js');
   assertIncludes(identityJs, '/api/send-magic-link', 'identity.js');

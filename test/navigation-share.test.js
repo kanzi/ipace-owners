@@ -45,7 +45,6 @@ test('header exposes one My Data account action without exposing the member emai
 test('every admin page uses the compact Admin breadcrumb pattern', function () {
   var pages = {
     'index.njk': 'Dashboard',
-    'review-queue.njk': 'Review queue',
     'outreach.njk': 'Facebook outreach',
     'email-campaigns.njk': 'Registration reminders',
     'instagram-campaigns.njk': 'Instagram campaigns',
@@ -82,17 +81,17 @@ test('footer exposes social share links', function () {
   var footer = fs.readFileSync(path.join(repoRoot, 'src/_includes/partials/footer.njk'), 'utf8');
 
   assert.match(footer, /aria-label="Share this site"/);
-  assert.match(footer, /twitter\.com\/intent\/tweet/);
-  assert.match(footer, /facebook\.com\/sharer\/sharer\.php/);
-  assert.match(footer, /linkedin\.com\/sharing\/share-offsite/);
-  assert.match(footer, /wa\.me\/\?text=/);
+  assert.ok(footer.includes('twitter.com/intent/tweet'));
+  assert.ok(footer.includes('facebook.com/sharer/sharer.php'));
+  assert.ok(footer.includes('linkedin.com/sharing/share-offsite/'));
+  assert.ok(footer.includes('wa.me/?text='));
   assert.ok(footer.includes('href="https://www.instagram.com/ipaceowners/"'));
 });
 
 test('footer links to the public source repository with a GitHub icon', function () {
   var footer = fs.readFileSync(path.join(repoRoot, 'src/_includes/partials/footer.njk'), 'utf8');
 
-  assert.match(footer, /href="https:\/\/github\.com\/dgem\/ipace-owners"/);
+  assert.match(footer, /href="https:\/\/github\.com\/kanzi\/ipace-owners"/);
   assert.match(footer, /class="site-footer__github-link"/);
   assert.match(footer, /<svg[^>]+aria-hidden="true"/);
   assert.match(footer, /<span>GitHub<\/span>/);

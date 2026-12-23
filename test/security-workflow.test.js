@@ -15,54 +15,74 @@ test('security workflow runs SAST and dependency vulnerability checks', function
   var workflow = read('.github/workflows/security.yml');
 
   assert.match(workflow, /cron: "23 5 \* \* 1"/);
-  assert.match(workflow, /actions\/dependency-review-action@v5/);
+  assert.match(workflow, /actions\/dependency-review-action@[a-f0-9]{40} # v5\.[0-9]+\.[0-9]+/);
   assert.match(workflow, /fail-on-severity: moderate/);
   assert.match(workflow, /run: make audit-node/);
   assert.match(workflow, /run: make audit-go/);
   assert.match(workflow, /language: actions[\s\S]*language: javascript-typescript[\s\S]*language: go/);
-  assert.match(workflow, /github\/codeql-action\/init@v4/);
+  assert.match(workflow, /github\/codeql-action\/init@[a-f0-9]{40} # v4/);
   assert.match(workflow, /queries: security-extended/);
 });
 
 test('Makefile exposes reproducible Node and Go vulnerability audits', function () {
   var makefile = read('Makefile');
+  var goVersion = read('functions/firebase-go/go.mod').match(/^go ([0-9.]+)$/m);
 
-  assert.match(makefile, /GOVULNCHECK_VERSION \?= v1\.6\.0/);
-  assert.match(makefile, /GOAUDIT_TOOLCHAIN \?= go1\.26\.9/);
+  assert.match(makefile, /GOVULNCHECK_VERSION \?= v1\.11\.0/);
+  assert.ok(goVersion);
+  assert.ok(makefile.includes('GOAUDIT_TOOLCHAIN ?= go' + goVersion[1]));
   assert.match(makefile, /audit: audit-node audit-go/);
   assert.match(makefile, /node scripts\/audit-node\.mjs/);
   assert.match(makefile, /GOTOOLCHAIN=\$\(GOAUDIT_TOOLCHAIN\) go run/);
   assert.match(makefile, /govulncheck@\$\(GOVULNCHECK_VERSION\)/);
 });
 
-test('preview deployment runs a blocking passive OWASP ZAP scan', function () {
-  var workflow = read('.github/workflows/gcp-firebase-staging.yml');
-  var smokeIndex = workflow.indexOf('name: Smoke test preview');
-  var zapIndex = workflow.indexOf('name: OWASP ZAP baseline scan');
+test('content security policy permits only local browser media previews via blob URLs', function () {
+  var firebase = JSON.parse(read('firebase.json'));
+  var globalHeaders = firebase.hosting.headers.find(function (entry) { return entry.source === '**'; }).headers;
+  var policy = globalHeaders.find(function (header) { return header.key === 'Content-Security-Policy'; }).value;
 
-  assert.ok(smokeIndex >= 0 && zapIndex > smokeIndex);
-  assert.match(workflow, /zaproxy\/action-baseline@v0\.15\.0/);
-  assert.match(workflow, /docker_name: ghcr\.io\/zaproxy\/zaproxy:2\.17\.0/);
+  assert.match(policy, /img-src 'self' blob: data: https:/);
+  assert.match(policy, /media-src 'self' blob: https:/);
+  assert.doesNotMatch(policy, /default-src[^;]*blob:/);
+});
+
+test('preview deployment runs a blocking passive OWASP ZAP scan in parallel with live authentication', function () {
+  var workflow = read('.github/workflows/gcp-firebase-staging.yml');
+
+  assert.match(workflow, /zap-preview:\n {4}needs: deploy-preview\n {4}if: needs\.deploy-preview\.result == 'success'/);
+  assert.match(workflow, /zap-preview:[\s\S]*actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7/);
+  assert.match(workflow, /playwright-member-auth:\n {4}needs: deploy-preview\n {4}if: needs\.deploy-preview\.result == 'success'/);
+  assert.match(workflow, /zaproxy\/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0\.15\.0/);
+  assert.match(workflow, /docker_name: ghcr\.io\/zaproxy\/zaproxy:2\.17\.1/);
   assert.match(workflow, /rules_file_name: \.zap\/rules\.tsv/);
   assert.match(workflow, /fail_action: true/);
   assert.match(workflow, /allow_issue_writing: false/);
 
   var rules = read('.zap/rules.tsv');
-  assert.match(rules, /^10015\tIGNORE\t/m);
+  assert.match(rules, /^10015\tIGNORE\tHosting cache rules are defined in firebase\.json/m);
+  assert.match(rules, /^10109\tIGNORE\tThe site uses JavaScript progressively/m);
   assert.match(rules, /^90004\tIGNORE\t/m);
 });
 
 test('external pull requests validate without receiving staging deployment permissions', function () {
   var workflow = read('.github/workflows/gcp-firebase-staging.yml');
-  var validateIndex = workflow.indexOf('  validate:');
+  var validateIndex = workflow.indexOf('  validate-source:');
+  var visualIndex = workflow.indexOf('  visual-check:');
   var deployIndex = workflow.indexOf('  deploy-preview:');
 
-  assert.ok(validateIndex >= 0 && deployIndex > validateIndex);
+  assert.ok(validateIndex >= 0 && visualIndex > validateIndex && deployIndex > visualIndex);
   assert.match(workflow, /permissions:\n[ ]{2}contents: read\n\njobs:/);
-  assert.match(workflow, /deploy-preview:\n[ ]{4}needs: validate\n[ ]{4}if: github\.event\.pull_request\.head\.repo\.full_name == github\.repository && github\.event\.pull_request\.user\.login == github\.repository_owner/);
+  const trusted = 'github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 630761';
+  assert.ok(workflow.includes('  deploy-preview:\n    needs: [validate-source, visual-check]\n    if: ' + trusted + '\n'));
+  assert.ok(workflow.includes("  cleanup-merged-preview:\n    if: github.event.action == 'closed' && github.event.pull_request.merged == true && " + trusted + '\n'));
+  for (const environment of ['staging', 'production']) {
+    assert.match(read('infra/opentofu/env/' + environment + '.tfvars.example'), /^github_owner\s*= "kanzi"$/m);
+  }
   assert.match(workflow, /deploy-preview:[\s\S]*concurrency:\n[ ]{6}group: firebase-staging-deploy/);
   assert.match(workflow, /deploy-preview:[\s\S]*permissions:\n[ ]{6}contents: read\n[ ]{6}id-token: write\n[ ]{6}pull-requests: write/);
-  assert.match(workflow, /validate:[\s\S]*name: Build site without deployment credentials\n[ ]{8}run: make build/);
+  assert.match(workflow, /validate-source:[\s\S]*name: Build site without deployment credentials\n[ ]{8}run: make build/);
+  assert.match(workflow, /visual-check:[\s\S]*name: Check rendered desktop and mobile states\n[ ]{8}run: make test-visual/);
 });
 
 test('OpenTofu setup uses an immutable action revision', function () {

@@ -2,6 +2,15 @@ require("nunjucks");
 const dateFilter = require('nunjucks-date-filter');
 
 module.exports = function (eleventyConfig) {
+  eleventyConfig.setServerOptions({
+    middleware: [require('./scripts/member-story-dev-middleware.js')],
+  });
+
+  const keepModelTogether = require('./scripts/keep-model-together.js');
+  eleventyConfig.addTransform('model-name', function (html) {
+    return this.page.outputPath?.endsWith('.html') ? keepModelTogether(html) : html;
+  });
+
   // Passthrough copies
   eleventyConfig.addPassthroughCopy("src/assets");
   eleventyConfig.addPassthroughCopy({ "node_modules/pptxgenjs/dist/pptxgen.bundle.js": "assets/js/vendor/pptxgen.bundle.js" });

@@ -60,12 +60,31 @@ func TestAuthTraceCodeAcceptsOnlyOpaqueSupportCodes(t *testing.T) {
 	}
 }
 
+func TestRequestCorrelationIDPrefersCloudTraceWithoutReturningTraceOptions(t *testing.T) {
+	request := httptest.NewRequest(http.MethodPost, "/api/member/story-upload", nil)
+	request.Header.Set("X-Cloud-Trace-Context", "ABCDEF0123456789ABCDEF0123456789/7;o=1")
+	request.Header.Set("X-Ipace-Auth-Trace", "IP-ABCD-2345")
+	if got := requestCorrelationID(request); got != "abcdef0123456789abcdef0123456789" {
+		t.Fatalf("requestCorrelationID() = %q", got)
+	}
+	request.Header.Set("X-Cloud-Trace-Context", "invalid")
+	if got := requestCorrelationID(request); got != "IP-ABCD-2345" {
+		t.Fatalf("requestCorrelationID() fallback = %q", got)
+	}
+}
+
 func TestAuthorizationRouteRetainsFunctionRoot(t *testing.T) {
 	if got := authorizationRoute("/"); got != "/" {
 		t.Fatalf("root authorization route = %q, want /", got)
 	}
 	if got := authorizationRoute("/api/member-data/"); got != "/api/member-data" {
 		t.Fatalf("authorization route = %q", got)
+	}
+}
+
+func TestSanitizeLogLinePreventsForgedLogEntries(t *testing.T) {
+	if got := sanitizeLogLine("event\r\nforged"); got != "event\\r\\nforged" {
+		t.Fatalf("sanitizeLogLine() = %q", got)
 	}
 }
 
@@ -502,6 +521,9 @@ func TestJoinRecordFromRequestCapturesOptionalAggregateConsent(t *testing.T) {
 	if record.Contact.Email != "driver@example.com" {
 		t.Fatalf("email = %q", record.Contact.Email)
 	}
+	if record.Contact.Country != "GB" {
+		t.Fatalf("country = %q", record.Contact.Country)
+	}
 	if record.Consents.Contact != true {
 		t.Fatalf("contact consent = %v", record.Consents.Contact)
 	}
@@ -551,14 +573,14 @@ func TestResendMagicLinkPayloadUsesTextMastheadHeroAndReplyTo(t *testing.T) {
 		"https://ipace-owners.org/member/account/",
 	)
 
-	if payload["from"] != "I-PACE Owners <members@ipace-owners.org>" {
-		t.Fatalf("from = %v", payload["from"])
+	if payload.From != "I-PACE Owners <members@ipace-owners.org>" {
+		t.Fatalf("from = %v", payload.From)
 	}
-	if payload["reply_to"] != "contact@ipace-owners.org" {
-		t.Fatalf("reply_to = %v", payload["reply_to"])
+	if payload.ReplyTo != "contact@ipace-owners.org" {
+		t.Fatalf("reply_to = %v", payload.ReplyTo)
 	}
-	htmlBody, ok := payload["html"].(string)
-	if !ok {
+	htmlBody := payload.Html
+	if htmlBody == "" {
 		t.Fatal("html payload missing")
 	}
 	if !strings.Contains(htmlBody, "https://ipace-owners.org/images/ipace-hero.png") {
@@ -570,8 +592,8 @@ func TestResendMagicLinkPayloadUsesTextMastheadHeroAndReplyTo(t *testing.T) {
 	if !strings.Contains(htmlBody, "Sign in securely") {
 		t.Fatalf("html does not include CTA")
 	}
-	textBody, ok := payload["text"].(string)
-	if !ok {
+	textBody := payload.Text
+	if textBody == "" {
 		t.Fatal("text payload missing")
 	}
 	if !strings.Contains(textBody, "https://ipace-owners.org/__/auth/action") {

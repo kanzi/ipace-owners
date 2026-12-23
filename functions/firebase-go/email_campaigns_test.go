@@ -197,18 +197,46 @@ func TestWhatNextEmailIncludesApprovedHeroAndSurvey(t *testing.T) {
 	}
 }
 
+func TestMemberProgressEmailIncludesApprovedHeroAndUpdate(t *testing.T) {
+	template, err := embeddedCampaignTemplate(memberProgressNovemberTemplateID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if template.Audience != "verified-members" || template.HeroImage != "/images/member-progress-motorway-v7.png" || strings.TrimSpace(template.HeroImageAlt) == "" {
+		t.Fatalf("member-progress campaign must include its verified audience and email-safe hero: %#v", template)
+	}
+	for _, expected := range []string{"/updates/member-progress-november-2026/", "/updates/october-2026-member-priorities/", "legal preparation", "Member stories", "/member/dashboard/", "/member/account/", "Executive Office"} {
+		if !strings.Contains(template.Markdown, expected) {
+			t.Fatalf("member-progress campaign is missing %q", expected)
+		}
+	}
+	html := marketingMessageHTML(template.Markdown, memberProgressNovemberTemplateID, "https://ipace-owners.org/api/email-unsubscribe?campaign=preview&token=preview-token")
+	if !strings.Contains(html, "https://ipace-owners.org/images/member-progress-motorway-v7.png") || !strings.Contains(html, template.HeroImageAlt) {
+		t.Fatal("member-progress email preview did not embed the approved hero")
+	}
+}
+
 // Opt-in local fixture for browser visual QA; it uses no member data and never sends mail.
 func TestRenderOctoberResponseEmailFixture(t *testing.T) {
-	target := os.Getenv("OCTOBER_RESPONSE_EMAIL_PREVIEW")
+	renderCampaignFixture(t, "OCTOBER_RESPONSE_EMAIL_PREVIEW", jlrResponseOctoberTemplateID)
+}
+
+func TestRenderDecemberProgressEmailFixture(t *testing.T) {
+	renderCampaignFixture(t, "DECEMBER_PROGRESS_EMAIL_PREVIEW", memberProgressDecemberTemplateID)
+}
+
+func renderCampaignFixture(t *testing.T, env, id string) {
+	t.Helper()
+	target := os.Getenv(env)
 	if target == "" {
-		t.Skip("set OCTOBER_RESPONSE_EMAIL_PREVIEW for local visual QA")
+		t.Skipf("set %s for local visual QA", env)
 	}
-	template, err := embeddedCampaignTemplate(jlrResponseOctoberTemplateID)
+	template, err := embeddedCampaignTemplate(id)
 	if err != nil {
 		t.Fatal(err)
 	}
 	markdown := renderMarketingMessageMarkdown(template.Markdown, campaignRecipient{Name: "Alex Owner", Email: "alex@example.com"})
-	html := marketingMessageHTML(markdown, jlrResponseOctoberTemplateID, "https://ipace-owners.org/api/email-unsubscribe?campaign=preview&token=preview-token")
+	html := marketingMessageHTML(markdown, id, "https://ipace-owners.org/api/email-unsubscribe?campaign=preview&token=preview-token")
 	if err := os.WriteFile(target, []byte(html), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -264,6 +292,7 @@ func TestAllCampaignsUseMarkdownSources(t *testing.T) {
 		"post-meeting-next-steps":                postMeetingNextStepsTemplateID,
 		"jlr-response-october-2026":              jlrResponseOctoberTemplateID,
 		"what-next-october-2026":                 whatNextOctoberTemplateID,
+		"member-progress-november-2026":          memberProgressNovemberTemplateID,
 		"survey-september-2026":                  "survey-september-2026",
 		"survey-closing-reminder-september-2026": "survey-closing-reminder-september-2026",
 	} {

@@ -258,6 +258,27 @@
       '</div>';
   }
 
+  var memberCountries = [
+    ['GB', 'United Kingdom'], ['IE', 'Ireland'], ['DE', 'Germany'], ['FR', 'France'],
+    ['NL', 'Netherlands'], ['NO', 'Norway'], ['SE', 'Sweden'], ['DK', 'Denmark'],
+    ['AT', 'Austria'], ['CH', 'Switzerland'], ['BE', 'Belgium'], ['ES', 'Spain'],
+    ['IT', 'Italy'], ['GR', 'Greece'], ['PT', 'Portugal'], ['US', 'United States'],
+    ['CA', 'Canada'], ['AU', 'Australia'], ['NZ', 'New Zealand'], ['other', 'Other']
+  ];
+
+  function memberCountryName(code) {
+    for (var index = 0; index < memberCountries.length; index += 1) {
+      if (memberCountries[index][0] === code) return memberCountries[index][1];
+    }
+    return code || 'Not set';
+  }
+
+  function memberCountryOptions(selectedCountry) {
+    return '<option value="">Select a country</option>' + memberCountries.map(function (country) {
+      return '<option value="' + escapeHtml(country[0]) + '"' + (country[0] === selectedCountry ? ' selected' : '') + '>' + escapeHtml(country[1]) + '</option>';
+    }).join('');
+  }
+
   function populatePreferences(container, records) {
     var preferencesEl = container.querySelector('[data-preferences-container]');
     if (!preferencesEl) return;
@@ -274,6 +295,8 @@
     var skills = membership.skills || [];
 
     var html = '<dl class="preference-list">';
+    html += '<div class="preference-list__row"><dt>Country / region</dt><dd data-member-country>' + escapeHtml(memberCountryName((rec.contact || {}).country)) + '</dd></div>';
+    html += '<div class="preference-list__row"><dt>Display name</dt><dd data-member-display-name>' + escapeHtml(membership.displayName || window.ipaceMemberDefaultDisplayName || 'Not set') + '</dd></div>';
     html += preferenceRow('Group contact', consents.contact, 'Enabled', 'Not enabled');
     html += preferenceRow('Anonymised aggregate analysis', consents.anonymisedAnalysis, 'Allowed', 'Not allowed');
     html += preferenceRow('Participation acknowledgement', consents.notLegalClaim, 'Confirmed', 'Not recorded');
@@ -283,12 +306,18 @@
     if (skills.length > 0) {
       html += '<div class="preference-list__row"><dt>Volunteering interests</dt><dd>' + skills.map(escapeHtml).join(', ') + '</dd></div>';
     }
+    html += preferenceRow('Willing to help', membership.willingToHelp, 'Yes', 'Not currently');
+    html += preferenceRow('Press story available', membership.pressStory, 'Yes, subject to discussion', 'Not currently');
+    html += preferenceRow('Feature testing', membership.betaTester, 'Early-access tester', 'Not enrolled');
+    if (membership.expertise) {
+      html += '<div class="preference-list__row"><dt>Expertise</dt><dd>' + escapeHtml(membership.expertise) + '</dd></div>';
+    }
     if (rec.createdAt) {
       html += '<div class="preference-list__row"><dt>Recorded</dt><dd>' + escapeHtml(formatDate(rec.createdAt)) + '</dd></div>';
     }
     html += '</dl>';
     html += '<div class="cluster" style="margin-top:var(--space-4)"><button class="btn btn--secondary btn--sm" type="button" data-toggle-preferences>Edit preferences</button></div>';
-    html += '<form class="member-form-panel" data-preferences-form hidden><fieldset><legend>Update preferences</legend><label class="check-label"><input name="contact" type="checkbox"' + (consents.contact ? ' checked' : '') + '> Receive group contact</label><label class="check-label"><input name="anonymisedAnalysis" type="checkbox"' + (consents.anonymisedAnalysis ? ' checked' : '') + '> Allow my anonymised vehicle and evidence data in aggregate statistics</label></fieldset><div class="cluster"><button class="btn btn--primary btn--sm" type="submit">Save changes</button><button class="btn btn--secondary btn--sm" type="button" data-close-preferences>Cancel</button></div><p class="form-hint" data-form-status role="status" aria-live="polite"></p></form>';
+    html += '<form class="member-form-panel" data-preferences-form hidden><fieldset><legend>Update preferences</legend><label for="member-country">Country / region <span aria-hidden="true">*</span></label><select id="member-country" name="country" required autocomplete="country">' + memberCountryOptions((rec.contact || {}).country) + '</select><label for="member-display-name">Display name</label><input id="member-display-name" name="displayName" type="text" maxlength="80" value="' + escapeHtml(membership.displayName || window.ipaceMemberDefaultDisplayName || '') + '" placeholder="For example: Alex"><p class="form-hint">Shown with member experiences. It does not need to be unique. If left blank, we use the first name from your saved legal name.</p><label class="check-label"><input name="contact" type="checkbox"' + (consents.contact ? ' checked' : '') + '> Receive group contact</label><label class="check-label"><input name="anonymisedAnalysis" type="checkbox"' + (consents.anonymisedAnalysis ? ' checked' : '') + '> Allow my anonymised vehicle and evidence data in aggregate statistics</label><label class="check-label"><input name="willingToHelp" type="checkbox"' + (membership.willingToHelp ? ' checked' : '') + '> I would like to help the group</label><label class="check-label"><input name="pressStory" type="checkbox"' + (membership.pressStory ? ' checked' : '') + '> I have a story I would be happy to discuss with the press</label><label class="check-label"><input name="betaTester" type="checkbox"' + (membership.betaTester ? ' checked' : '') + '> I want to try new member features before wider release</label><p class="form-hint">We may invite you to test a feature, but this does not guarantee early access.</p><label for="member-expertise">Relevant expertise or experience</label><textarea id="member-expertise" name="expertise" maxlength="500" rows="3" placeholder="For example: solicitor, EV mechanic, battery engineer, journalist, or community organiser">' + escapeHtml(membership.expertise || '') + '</textarea><p class="form-hint">This records interest only. We would discuss your story with you before sharing anything.</p></fieldset><div class="cluster"><button class="btn btn--primary btn--sm" type="submit">Save changes</button><button class="btn btn--secondary btn--sm" type="button" data-close-preferences>Cancel</button></div><p class="form-hint" data-form-status role="status" aria-live="polite"></p></form>';
     preferencesEl.innerHTML = html;
    }
 
@@ -523,6 +552,47 @@
     tableEl.innerHTML = html;
    }
 
+  function normalisedSearchText(value) {
+    return String(value == null ? '' : value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  function populateMemberSearch(container, data, query) {
+    var resultsEl = container.querySelector('[data-member-search-results]');
+    if (!resultsEl) return;
+    var needle = normalisedSearchText(query);
+    if (!needle) { resultsEl.hidden = true; resultsEl.innerHTML = ''; return; }
+    var joins = data.joinRecords || [];
+    var vehicles = data.vehicleRecords || [];
+    var byMember = {};
+    vehicles.forEach(function (record) {
+      var key = record.identityUserId || record.userEmailHash || '';
+      if (!byMember[key]) byMember[key] = [];
+      byMember[key].push(record.vehicle || {});
+    });
+    var matches = joins.filter(function (record) {
+      var contact = record.contact || {};
+      var membership = record.membership || {};
+      var key = record.identityUserId || record.userEmailHash || '';
+      var vehicleText = (byMember[key] || []).map(function (vehicle) { return [vehicle.registration, vehicle.modelYear, vehicle.country].join(' '); }).join(' ');
+      var text = [contact.name, contact.email, contact.country, membership.relationship, (membership.skills || []).join(' '), membership.willingToHelp ? 'willing to help' : '', membership.pressStory ? 'press story' : '', membership.expertise, vehicleText].join(' ');
+      return normalisedSearchText(text).indexOf(needle) !== -1;
+    });
+    resultsEl.hidden = false;
+    if (!matches.length) { resultsEl.innerHTML = '<p class="form-hint">No matching member records.</p>'; return; }
+    var html = '<div class="table-wrapper"><table class="data-table"><thead><tr><th>Name</th><th>Email</th><th>Vehicles</th><th>Help / expertise</th></tr></thead><tbody>';
+    matches.forEach(function (record) {
+      var contact = record.contact || {};
+      var membership = record.membership || {};
+      var key = record.identityUserId || record.userEmailHash || '';
+      var regs = (byMember[key] || []).map(function (vehicle) { return vehicle.registration || vehicle.modelYear || ''; }).filter(Boolean).join(', ');
+      var help = membership.willingToHelp ? 'Willing to help' : '—';
+      if (membership.pressStory) help += ' · Press story';
+      if (membership.expertise) help += membership.willingToHelp ? ' · ' + membership.expertise : membership.expertise;
+      html += '<tr><td>' + escapeHtml(contact.name || '—') + '</td><td>' + escapeHtml(contact.email || '—') + '</td><td>' + escapeHtml(regs || '—') + '</td><td>' + escapeHtml(help) + '</td></tr>';
+    });
+    resultsEl.innerHTML = html + '</tbody></table></div>';
+  }
+
   function adminDataRequest(forceRefresh) {
     return getIdentityToken(forceRefresh).then(function (token) {
       if (!token) return { noToken: true };
@@ -557,6 +627,11 @@
     var vehicleTableContainer = container.querySelector('[data-vehicle-table-container]');
     if (vehicleTableContainer && data.vehicleRecords) populateAdminVehicleTable(vehicleTableContainer, data.vehicleRecords);
     container.dataset.adminData = JSON.stringify(data);
+    var search = container.querySelector('[data-member-search]');
+    if (search) {
+      search.addEventListener('input', function () { populateMemberSearch(container, data, search.value); });
+      populateMemberSearch(container, data, search.value);
+    }
     document.dispatchEvent(new CustomEvent('admin:data', { detail: { container: container, data: data } }));
   }
 
@@ -721,7 +796,7 @@
       var preferenceForm = preferences.closest('[data-preferences-container]').querySelector('[data-preferences-form]');
       if (preferenceForm) {
         preferenceForm.hidden = false;
-        preferenceForm.elements.contact.focus();
+        preferenceForm.elements.displayName.focus();
       }
     } else if (closePreferences) {
       closePreferences.closest('[data-preferences-form]').hidden = true;
@@ -737,8 +812,14 @@
     var url = form.matches('[data-preferences-form]') ? '/api/update-member-preferences' : form.matches('[data-vehicle-edit-form]') ? '/api/submit-vehicle-basics' : form.dataset.deleteUrl;
     var payload = {};
     if (form.matches('[data-preferences-form]')) {
+      payload.country = form.elements.country.value;
       payload.contact = form.elements.contact.checked;
       payload.anonymisedAnalysis = form.elements.anonymisedAnalysis.checked;
+      payload.displayName = form.elements.displayName.value;
+      payload.willingToHelp = form.elements.willingToHelp.checked;
+      payload.expertise = form.elements.expertise.value;
+      payload.pressStory = form.elements.pressStory.checked;
+      payload.betaTester = form.elements.betaTester.checked;
     } else {
       new FormData(form).forEach(function (value, key) { payload[key] = value; });
     }
@@ -754,6 +835,16 @@
     }).catch(function (error) {
       if (status) status.textContent = error.message || 'Could not save your changes.';
     }).finally(function () { button.disabled = false; });
+  });
+
+  document.addEventListener('member:profile', function (event) {
+    window.ipaceMemberDefaultDisplayName = event.detail && event.detail.defaultDisplayName || '';
+    document.querySelectorAll('[data-preferences-form] [name="displayName"]').forEach(function (input) {
+      if (!input.value) input.value = window.ipaceMemberDefaultDisplayName;
+    });
+    document.querySelectorAll('[data-member-display-name]').forEach(function (value) {
+      if (value.textContent === 'Not set' && window.ipaceMemberDefaultDisplayName) value.textContent = window.ipaceMemberDefaultDisplayName;
+    });
   });
 
   function initWhenIdentityReady() { initSoon(); }

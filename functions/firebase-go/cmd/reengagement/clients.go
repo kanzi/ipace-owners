@@ -14,7 +14,7 @@ import (
 
 	"cloud.google.com/go/firestore"
 	"firebase.google.com/go/v4/auth"
-	"github.com/resend/resend-go/v3"
+	"github.com/resend/resend-go/v4"
 	"google.golang.org/api/iterator"
 )
 

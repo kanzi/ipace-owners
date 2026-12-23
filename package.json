@@ -4,7 +4,7 @@
   "description": "I-PACE Owners' Advocacy Group website",
   "private": true,
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=26 <27"
   },
   "scripts": {
     "dev": "eleventy --serve",
@@ -14,45 +14,50 @@
     "lint:css": "stylelint \"src/**/*.css\"",
     "lint:markdown": "markdownlint-cli2",
     "lint:data": "prettier --check \"**/*.{json,yaml,yml}\" \"!node_modules/**\" \"!_site/**\" \"!docs/no-git/**\" \"!firebase-preview.json\"",
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
+    "test:e2e:stories": "playwright test --config=playwright.story.config.ts",
     "test:visual": "node scripts/visual-check.mjs",
     "test:e2e:responsive": "playwright test --project=responsive-chromium --project=responsive-firefox --project=responsive-webkit --project=responsive-mobile-chrome --project=responsive-mobile-safari",
     "test:e2e:auth": "playwright test --project=member-magic-link",
+    "test:e2e:member-story": "playwright test --project=member-magic-link --grep \"can upload and save a private story draft\"",
     "smoke:deployment": "node scripts/smoke-test-deployment.mjs"
   },
   "dependencies": {
-    "@11ty/eleventy": "^3.0.0",
+    "@11ty/eleventy": "^3.1.8",
+    "htmlparser2": "7.2.0",
     "jszip": "3.10.2",
     "pptxgenjs": "4.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.64.0",
-    "@types/node": "^26.6.5",
-    "eslint": "^10.11.0",
-    "fast-xml-parser": "^5.11.2",
-    "firebase-tools": "^15.32.1",
-    "globals": "^17.13.0",
-    "markdownlint-cli2": "^0.23.3",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "fast-xml-parser": "^5.12.1",
+    "firebase-tools": "^16.0.1",
+    "globals": "^17.15.0",
+    "markdownlint-cli2": "^0.24.2",
     "nunjucks-date-filter": "^0.1.1",
-    "playwright-core": "^1.63.0",
-    "prettier": "^3.9.9",
-    "stylelint": "^17.16.0",
-    "stylelint-config-recommended": "^18.0.0"
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3",
+    "stylelint": "^18.2.0",
+    "stylelint-config-recommended": "^19.1.0"
   },
   "overrides": {
-    "@hono/node-server": "2.0.11",
-    "@opentelemetry/core": "2.10.0",
-    "brace-expansion": "5.0.12",
-    "gaxios": "7.3.0",
-    "image-size": "2.0.4",
-    "markdownlint-cli2": {
-      "js-yaml": "5.4.2",
-      "smol-toml": "1.8.0"
+    "archiver-utils": {
+      "glob": "14.0.9"
     },
-    "basic-ftp": "6.2.1",
-    "@11ty/eleventy": {
-      "markdown-it": "14.3.1"
+    "exegesis": {
+      "glob": "14.0.9"
+    },
+    "htmlparser2@7.2.0": {
+      "domutils": "4.1.0"
+    },
+    "micromark-extension-math": {
+      "katex": "0.19.1"
+    },
+    "pptxgenjs": {
+      "image-size": "2.4.0"
     }
   }
 }

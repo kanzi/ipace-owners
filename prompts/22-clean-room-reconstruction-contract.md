@@ -1,5 +1,8 @@
 # Clean-room Reconstruction Contract
 
+Declare `github.com/kanzi/ipace-owners/functions/firebase-go` in `functions/firebase-go/go.mod`.
+Use its `internal/authlink` package for both sign-in email and re-engagement links.
+
 Preserve Hosting redirects `/auth/action` and `/auth/action/` → `/__/auth/action` (302,
 same origin, query preserved) and no-store/no-referrer/noindex headers for `/auth/**`.
 Brand application-generated Resend sign-in and registration-reminder links through the shared
@@ -206,15 +209,22 @@ Recreate an Eleventy 3 project with the directory structure in `AGENTS.md`, a si
 stylesheet, deferred vanilla-JavaScript IIFEs, Go Functions, Firebase Hosting configuration,
 OpenTofu infrastructure, GitHub Actions, tests, scripts, prompts, and public assets.
 
+Use the Eleventy HTML transform in `scripts/keep-model-together.js` for model names.
+Preserve attributes, scripts, metadata, code and form values.
+
 The generated public route surface must include:
 
 - `/`, `/about/`, `/faq/`, `/join/`, `/contact/`, `/privacy/`, `/terms/`,
   `/methodology/`, `/evidence-dashboard/`, and `/updates/`;
 - dated or named update pages generated from `src/updates/`; every new update includes a relevant, accessible hero image and alt text so it reads as a considered editorial page rather than an unadorned notice;
-- `/member/dashboard/`, `/member/account/`, `/member/submit-vehicle-data/`,
+- `/member/dashboard/`, `/member/account/`, `/member/submit-vehicle-data/`, `/member/stories/`,
   `/member/surveys/`, `/member/survey-response/`, and `/member/survey-results/`;
-- `/admin/`, `/admin/review-queue/`, `/admin/outreach/`, `/admin/email-campaigns/`, and
+- `/member-stories/`, `/admin/`, `/admin/members/`, `/admin/member-stories/`, `/admin/outreach/`, `/admin/email-campaigns/`, and
   `/admin/instagram-campaigns/`, `/admin/marketing-messages/`, `/admin/surveys/`, `/admin/survey-preview/`, `/admin/survey-results/`, and `/admin/survey-insights/`;
+- Firebase Hosting rewrites `/member-stories/<slug>/` directly to
+  `/member-stories/index.html`; Eleventy’s dev server uses matching middleware, and deployment
+  smoke tests verify a representative story URL. Label the public navigation and catalogue
+  “Owners’ stories”; keep the signed-in submission workspace labelled “Member experiences”; use a shared public story renderer for unsaved member and admin previews, with playable media placed inline rather than duplicated in a gallery. Keep only unplaced attachments in a collapsed disclosure;
 - permanent redirects from `/account/**` and `/submit-vehicle-data/**` to their member
   equivalents;
 - a generated 404 page, clean URLs, trailing slashes, and a final Hosting fallback to
@@ -258,8 +268,12 @@ readable summaries. Their Edit and Delete actions open one full-width, well-spac
 the vehicle list rather than inserting a form into a narrow vehicle-card column. Deletion requires
 the typed confirmation documented in the API contract.
 
-`/admin/` is the claim-gated landing dashboard. It links to every implemented admin tool and
-describes planned areas without linking to unimplemented routes.
+`/admin/` is the claim-gated, tools-first landing dashboard. It links to every implemented admin
+tool, including Member administration and Statistics. Member administration supports independent
+interest and country filters (including unset), pagination, and explicit feature-preview approval
+and revocation. Campaign, growth, vehicle and service metrics are
+shown at the separate claim-gated `/admin/stats/` workspace rather than below the tool tiles; no
+stale planned-work section appears on the dashboard.
 
 ## API contract inventory
 
@@ -273,11 +287,11 @@ change rather than assuming it exists.
 |---|---|---|
 | `POST /api/send-magic-link` | Public | JSON `email`, optional `name`; send only for a matching Join submission or existing Firebase Auth account and return enumeration-resistant `{ "ok": true }` for syntactically valid requests. |
 | `POST /api/auth-diagnostics` | Public, same-origin | JSON `traceCode`, bounded `stage`, and bounded `outcome`; accept only a valid opaque support code and never accept email, Firebase tokens, URLs, exception text, or free-form client diagnostics. |
-| `POST /api/submit-join` | Optional Firebase token | `name`, `email`, `country`, `relationship`, `skills[]`, `consent-contact`, `consent-not-legal`, `consent-data`, and `bot-field`; save the Join record and initiate guest activation. |
+| `POST /api/submit-join` | Optional Firebase token | `name`, `email`, required allowlisted `country`, `relationship`, `skills[]`, `consent-contact`, `consent-not-legal`, `consent-data`, and `bot-field`; save the Join record and initiate guest activation. |
 | `POST /api/submit-vehicle-basics` | Member | Optional `id` for an owned edit; otherwise `vin`, `registration`, `country`, `modelYear`, `mileage`, `ownedSince`, `firstReg`, plus optional initial `soh`, `sohDate`, `sohMileage`, `sohSource`. |
 | `POST /api/submit-soh` | Member/vehicle owner | Optional `id` for an owned edit plus `vehicleId`, `soh`, `sohDate`, `sohMileage`, `sohSource`; maintain the vehicle compatibility value. |
 | `POST /api/upsert-service-event` | Member/vehicle and record owner | `id`, `vehicleId`, `eventType`, `occurredAt`, `mileage`, `title`, `description`, `status`, `campaigns[]`, `serviceProviderId`, `serviceProviderName`, `serviceProviderPostcode`, `serviceProviderAuthorised`, `finalFixAt`, `courtesyVehicleOffered`, `courtesyVehicleProvided`, `partsDelay`, `goodwillPayment`, `milesDrivenWhilstFaulty`, `warrantyCover`, `disputeStatus`, `executiveOfficeAcknowledgedAt`, `executiveOfficeRepliedAt`, `executiveOfficeOutcome`, `executiveOfficeSatisfied`. Derive `daysToFinalFix` server-side. For Executive Office contacts, supplied acknowledgement/reply dates must be valid, non-future, and on or after `occurredAt`. |
-| `POST /api/update-member-preferences` | Member | Required booleans `contact`, `anonymisedAnalysis`; apply to every Join record sharing the authenticated email hash. |
+| `POST /api/update-member-preferences` | Member | Required allowlisted `country` and booleans `contact`, `anonymisedAnalysis`; optional non-unique `displayName`, `willingToHelp`, `pressStory`, `betaTester`, and bounded `expertise`; `betaTester` records interest in early feature testing only and does not itself grant access. Default a blank display name to the first part of the saved legal name and apply the country and preference update to every Join record sharing the authenticated email hash. |
 | `GET/POST /api/member-profile` | Member | One contact profile per Firebase UID; freeform international address, optional phone, and a versioned representation choice available only for a complete UK address. Append choice changes to a PII-free `representationChoices` subcollection. |
 | `GET /api/member-address-lookup` | Member | Optional address or postcode search and resolution through a server-side Ideal Postcodes key, with manual entry fallback. |
 | `POST /api/admin/member-verification` | Admin | Set an admin-only identity-verification decision, separate from member consent. |
@@ -289,13 +303,25 @@ The shared country allowlist and every corresponding selector include Greece as 
 vehicle creation and vehicle editing. Keep United Kingdom as the default.
 
 | `GET /api/member-data` | Member | Return only that UID's private member snapshot. |
-| `GET /api/member-export?format=csv\|xlsx` | Member | Return a private no-store ZIP of four CSV datasets or a formatted five-sheet Excel workbook built from only that UID's snapshot; omit internal IDs/hashes and neutralise spreadsheet formulas. |
+| `GET /api/member-export?format=csv\|xlsx` | Member | Return a private no-store ZIP of five CSV datasets or a formatted six-sheet Excel workbook built from only that UID's account records and member experiences; omit internal IDs/hashes, private editorial data and storage object names, and neutralise spreadsheet formulas. |
+| `GET /api/member/features` | Member, or anonymous when public | Return booleans after applying `public`, `all`, `off`, admin, or named Firebase-role access rules. The same decision must protect the feature's member APIs, which always require authentication. |
+| `POST /api/admin/feature-testers` | Admin claim | Grant or revoke only the `member-experiences-preview` role, preserving all other Firebase custom claims; resolve an existing Firebase account by email when the Join record has no UID. The member refreshes their token before the change takes effect. |
+| `GET/POST /api/member/notifications` | Member | Return versioned notification IDs dismissed by that UID or store one validated dismissal. Survey IDs are survey-specific so new surveys remain visible. |
+| `GET/POST/DELETE /api/member/stories` | Member | Return story eligibility and owned evidence records, save drafts, and submit a consented story linked only to the member's vehicle records. |
+| `DELETE /api/member/stories` | Member/owner | Require `id` and `confirmation: "DELETE"`; hide the soft-deleted story from member lists, exports and public output. Admins can filter deleted stories but cannot publish or edit them. |
+| `POST /api/member/story-upload` and `/api/member/story-upload-complete` | Member | Reserve bounded private media, issue a short-lived upload URL, then verify and promote the object. |
+| `POST /api/member/story-withdraw` | Member | Remove website and third-party permissions immediately and hold the story for withdrawal review. |
+| `GET/POST /api/admin/stories` | Admin claim | Review, edit, manually analyse, approve and publish stories with versioned permissions and revisions; filter deleted experiences and soft-delete individual stories after typed confirmation. |
+| `GET /api/admin/members` | Admin claim | Search by name, email, registration, expertise, preferences and story activity. |
+| `GET /api/stories` | Allowed `owners-stories` role | Enforce the owners-stories rule before returning published story fields, evidence summaries and expiring signed media URLs; public permits anonymous viewing, and responses use private no-store. |
+| `POST /api/story-event` | Public | Record consent-gated pseudonymous view, engagement, CTA and share-link click events for a published story, including a validated platform identifier. |
 | `GET /api/admin/authorize` | Admin claim | Verify access to an admin page and return only `{ "authorized": true }` with `Cache-Control: private, no-store`; never use the review-data route as a generic gate. |
 | `GET /api/admin-data` | Admin claim | Return Join and vehicle review records. |
 | `GET /api/admin/stats` | Admin claim | Return the consent-filtered homepage counters alongside private all-record member, vehicle, SoH, and service-event statistics with `Cache-Control: private, no-store`; canonical emails are deduplicated at the first Join before the daily Join trend and country rows are calculated. Derive country from the Join, one unambiguous vehicle country, or a strict UK registration, otherwise use `Unknown` (including conflicting vehicle countries). Magic-link-verified accounts have a separate daily line chart, and no per-vehicle evidence is returned. |
+| `GET /api/public-survey-results?id=survey_what_next_october_2026` | Public | Return only the closed, explicitly published October next-steps survey's aggregate option, selection and preferred-choice counts. Never return identities, free text, response timestamps or arbitrary survey IDs. |
 | `POST /api/admin/reengagement-preview` | Admin claim | Return aggregate counts for consented Join submitters who have not registered. |
 | `POST /api/admin/reengagement-send` | Admin claim | Require the campaign ID, exact eligible count and typed confirmation; recheck registrations and send the next batch of at most ten. |
-| `POST /api/admin/marketing-message-templates` | Admin claim | Load source-controlled marketing-message templates for the September survey invitation and nonrespondent reminders, JLR meeting update, member referral and group growth, filling aggregate evidence values server-side. |
+| `POST /api/admin/marketing-message-templates` | Admin claim | Load source-controlled marketing-message templates for the September survey invitation and nonrespondent reminders, JLR meeting update, November and December 2026 member-progress updates, member referral and group growth, filling aggregate evidence values server-side. |
 | `POST /api/admin/marketing-message-preview` | Admin claim | Validate prepared or custom Markdown, recalculate the canonical member audience from verified historic Firebase Auth accounts and modern Join registrations, excluding explicit withdrawals, and render a sandboxable preview with no provider side effect. |
 | `POST /api/admin/marketing-message-send` | Admin claim | Recheck that member audience and exact `SEND <count>` confirmation, then reserve each recipient before sending the next batch of at most 100 individual emails. Each continuation considers every currently eligible member, while the recipient ledger skips anyone already recorded for the same campaign. The ledger treats `attempting` and failed deliveries as non-retryable until manual reconciliation, preventing timeout/502 duplicates. Aggregate counters from a pre-ledger sender are diagnostic only and cannot stop a continuation because they identify no recipient. Prepared templates are identified by stable source content rather than changing rendered aggregate values, and all matching legacy ledgers are unioned before sending. Each email has an opaque, recipient-specific unsubscribe link. |
 | `POST /api/admin/marketing-message-deliveries` | Admin claim | Return the masked, recipient-deduplicated union of matching legacy and current delivery ledgers for a marketing message, including attempted, sent and failed states. |
@@ -368,7 +394,7 @@ after an admin claim check, with no-store responses.
 
 Use these exact collection names: `joinSubmissions`, `members`, `memberProfiles`, `memberVerification`, `vehicles`,
 `batteryReadings`, `serviceEvents`, `memberSnapshots`, `emailCampaigns`, `campaignMetadata`,
-`instagramCampaigns`, and `instagramGenerationJobs`. The email collection stores
+`instagramCampaigns`, `instagramGenerationJobs`, `memberStories`, `memberNotificationDismissals`, and `storyImpactEvents`. The notification collection stores one parent per UID and validated versioned IDs in its `items` subcollection; it contains no message copy or response data. The email collection stores
 campaign delivery subdocuments keyed by a non-reversible email fingerprint, with no recipient
 address returned to the browser. Delivery documents may store a Resend provider ID, normalised
 delivery status and provider update time; ignore provider recipient fields. `campaignMetadata`
@@ -391,7 +417,7 @@ keys where applicable, and `{ status, verificationLevel }` review metadata. Pres
 `createdAt` on edits.
 
 - Join records contain `identityUserId`, `userEmailHash`, contact `{ name, email, country }`,
-  membership `{ relationship, skills[] }`, and consents `{ contact, notLegalClaim,
+  membership `{ relationship, skills[], displayName, willingToHelp, expertise, pressStory, betaTester }`, and consents `{ contact, notLegalClaim,
   anonymisedAnalysis }`.
 - Vehicle records contain `identityUserId`, `userEmailHash`, vehicle `{ vinHash, vinLast6,
   registration, country, modelYear, mileage, ownedSince, firstRegistrationDate }`, battery
@@ -431,6 +457,13 @@ rate-limited before the paid provider is called.
 The optional `SEED_NEXT_STEPS_SURVEY` flag creates the October survey automatically on the first
 authenticated survey access. `NEXT_STEPS_SURVEY_STATUS` is `published` in staging and `draft` in
 production, preserving an explicit production publication decision.
+`MEMBER_FEATURE_ACCESS` is a JSON object with a single `owners-stories` entry controlling
+both the member editor and story viewing. Both environments use `public`. Only sign private
+`member-stories/<storyId>/<mediaId>` objects in the catalogue. Do not expose account IDs or
+filenames in URLs or captions. `all` permits signed-in members; `public`
+permits anonymous story viewing as well. Authoring and uploads always require a verified member.
+Restricted anonymous and unapproved users see the normal not-found page; Firebase Hosting's
+static shell returns HTTP 200. Signed URLs are bearer links valid for one hour.
 Optional Instagram publishing additionally uses secret `INSTAGRAM_ACCESS_TOKEN` and non-secret
 `INSTAGRAM_USER_ID`, `INSTAGRAM_GRAPH_API_VERSION`, and `INSTAGRAM_MEDIA_BASE_URL`. Absence or
 invalidity must disable publishing while leaving local preview available.
@@ -454,6 +487,12 @@ campaign-media bucket, expire only objects under `work/`, and retain/version app
 UK-resident. Google runtime identity replaces API keys. Generation and Instagram publishing remain
 separate confirmed actions. Provider failures must be recorded and shown to administrators through
 safe classifications rather than arbitrary raw provider messages.
+Member-story media uses required non-secret `MEMBER_STORY_MEDIA_BUCKET`, separate from the
+campaign-media bucket. Its dedicated private bucket is versioned, prevents public access, limits
+CORS to configured site origins, and allows the runtime service account to sign expiring upload and
+read URLs through IAM without storing a private key. Never fall back to the campaign bucket when
+the story bucket is missing; fail deployment validation and return the existing storage-not-configured
+response instead.
 
 Never commit real values. Provide `.tfvars.example` files for staging and production and
 derive non-secret GitHub environment variables from OpenTofu outputs. Production uses
@@ -500,7 +539,7 @@ forms explicitly use POST even when JavaScript intercepts them.
   with an owner Join CTA and prefill the same text in platform composers where supported;
   LinkedIn and Instagram retain the visible copy because their web share flows cannot reliably
   prefill it.
-- Route all Resend sends and sent-email feedback pagination through the official Go SDK,
+- Route all Resend sends and sent-email feedback pagination through the official Resend Go SDK v4,
   retaining application-owned idempotency keys, the Firestore recipient ledger, and existing
   bounded batch sizes. The SDK is not the retry or deduplication authority: uncertain provider
   outcomes remain protected by the ledger.
@@ -533,6 +572,7 @@ the repository or an artifact archive:
 - `public/favicon.png`;
 - `public/images/ipace-hero.png`;
 - `public/images/jlr-client-care-september-hero.png`;
+- `public/images/christmas-journey-2026.jpg`;
 - `public/images/september-survey-2026-hero.jpg`;
 - `public/images/jlr-next-steps-2026-hero.jpg` and
   `public/images/jlr-next-steps-2026-email.jpg`;
@@ -558,7 +598,7 @@ committed the approved export as `public/ipace-owners-instagram-launch-reel.mp4`
 
 Preserve `public/downloads/sample-ipace-owner-data.xlsx` as the public, fictional
 demonstration of the member Excel export. Produce it with the production workbook builder,
-include no real member data, retain all five export sheets and native charts, and keep it
+include no real member data, retain all six export sheets and native charts, and keep it
 linked from both the member account and its launch Updates post.
 
 The live privacy notice is not a placeholder. Keep it aligned with collected data, purposes
@@ -580,7 +620,7 @@ responsive gold racing-wreath presentation shared by the launch-page owners, reg
 SoH-readings, and service/fault-record counters. Keep the three evidence counters within the
 hero as a transparent subsection over the same graduated background rather than introducing
 a separate solid-colour band. Place them directly beneath the hero image, retaining that
-image-column composition on desktop so the following `Why now?` section is not needlessly
+image-column composition on desktop so the following H572 section is not needlessly
 pushed below the fold. Keep all three on one row at mobile and desktop widths and make them
 clearly smaller than the headline Owners joined wreath. Show authenticated members a
 restrained, evidence-led CTA from those counters to the member vehicle-data workspace, using
@@ -601,14 +641,16 @@ and frozen headers. See prompt 17 for the audit mitigation.
 ## Dependency, infrastructure, and CI contract
 
 - Use the current production-supported versions mandated by `AGENTS.md`, then generate and
-  commit npm, Go, and OpenTofu lock/checksum files. Exact historical dependency bytes are not
+  commit npm, Go, and OpenTofu lock/checksum files. The December 2026 baseline uses
+  Node 26 LTS, Firebase CLI 16, matched Firebase app/auth compat 13.5.1, Go 1.27.5
+  (`go127`), OpenTofu 1.13 and both Google providers at 8.12.0. Exact historical dependency bytes are not
   part of a clean-room rebuild unless archived lockfiles are supplied. Preserve narrow,
   pinned npm transitive-security overrides while current direct tools still require affected
   ranges; verify them with a zero-result npm audit and the affected CLI/build paths, then
   remove them once upstream dependency ranges include the patched releases.
-- Recreate staging and production workflows, read-only PR validation, repository-owner plus
-  same-repository preview deployment gating, approval for all external contributors,
-  job-scoped permissions, immutable third-party Action pins, Workload Identity Federation,
+- Recreate staging and production workflows, read-only PR validation, trusted author (`dgem`, GitHub user ID `630761`) plus
+  same-repository preview deployment gating for `kanzi/ipace-owners`, approval for all external contributors,
+  job-scoped permissions, immutable Action pins including GitHub-maintained actions, Workload Identity Federation,
   serialized staging and production deployment, runtime-authorized public snapshot
   regeneration verified by smoke testing, branch-run cancellation, direct smoke testing,
   weekly Dependabot coverage, CodeQL `security-extended`, dependency review, a Node audit
@@ -670,6 +712,7 @@ navigation, responsive behaviour, gating, or major page composition requires the
 Use layered verification rather than claiming that an in-place test proves a clean-room
 rebuild:
 
+- Include visual checks in `make test`; `make test-visual` builds and serves the site automatically when no `VISUAL_BASE_URL` is supplied.
 - Run `test/reconstruction-contract.test.js` in every `make test`. It checks that the
   maintained prompt range, required source routes, Hosting redirects/fallback, API router,
   implemented Firestore collections, runtime configuration names, and preservation-critical
@@ -697,3 +740,52 @@ public repository.
 
 A prompt-only rebuild without those backups creates a new empty deployment. It is a product
 reconstruction, not production disaster recovery.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+Link In the press alongside Stories in navigation and the footer. Use the story card grid with publication, date, byline, headline, plain text summary, a mention label and a direct link to the source. Offer All, Mentions our group and Related reporting filters plus search. Generic mentions of owners do not count as naming the group.
+
+Use SHA-256 of the normalised HTTPS URL without fragments or tracking parameters as the document ID. Merge ten embedded references with Firestore overrides, including withdrawals. Use transactional revision checks (new 0, seed 1) to reject duplicates and stale edits. Save private contact, status, outcome notes, revision and published flag alongside the public article fields. Require publication, headline, date, summary and named or related classification before publication.
+
+Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+## Christmas open letter
+
+Reconstruct the Markdown update at `/updates/xmas-wishes-an-open-letter-to-jlr/` using the shared update layout. Preserve the seasonal headline and five evidence-backed questions in prompt 04, including the specifically disclosed Jaguar recall funding, illustrative parts-only retail pricing and the scope of LGES's H484 request, separate diagnostic and repair costs with comparison to Audi's reimbursement and Ford's issue-specific warranty extension, attribute the Stuttgart EQA judgments to published reports and distinguish the EU and UK consumer-law routes from manufacturer recalls, and place dated independent press and comparative recall article links after the group sign-off. Keep the existing Christmas image and AI illustration disclosure. No email or production publication is implied by editing the draft.
+
+## H572 homepage
+
+Both homepage heroes use `/images/christmas-journey-2026.jpg` and link to
+`/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
+Keep the homepage short. Present H572 as the latest in a series including H441, H484, H570
+and H571 addressing lithium-ion thermal runaway. Link to `#battery-recalls` in the Christmas
+letter introduction before the five unchanged questions. Keep linked article headings clear
+of the sticky header at mobile and desktop widths. There explain JLR’s “thermal overload”,
+link each campaign to public records and distinguish H468 busbar arcing and H508 reused cover
+fixings. Mention H441v7 and H484v8 without equating revisions with failed repairs.
+TOPIx H420v2 covers targeted pack replacement, H441v7 monitoring software, H459v5 and
+H471v3 incomplete H441 repairs, H484v8 a higher-risk subset of packs, and H570v2
+identifies H570 (before MY21) and H571 (MY21) as interim measures ahead of permanent H572.
+Open the letter’s chronology with a link to the December 2019 H264 range update, covering
+lower discharge limits, regenerative braking and thermal management. Keep it separate from
+the safety recalls and draw no causal connection to them.
+Exclude H280 (charging improvements), H295 (loss of charging), H448 and
+H525 (coolant heater) from this sequence. Preserve existing member tags. Page 6 of JLR’s
+November 2026 US filing dates LGES production changes to October 2020. Ask when LGES first
+alerted Jaguar without assuming that was the notification date.
+
+Both modes include `src/_includes/partials/h572.njk`. Explain how the permanent 90% limit for affected MY19–21 cars appears as 100% in the car and InControl, with a gradual reduction towards 80% between roughly 150,000 and 300,000 miles. Distinguish MY22 onward and JLR’s cell changes. Give used buyers VIN, service history and outstanding recall checks. Link the JLR US filing, UK reporting, the December update and /in-the-press/. Avoid speculating about JLR’s intent or future recalls.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.

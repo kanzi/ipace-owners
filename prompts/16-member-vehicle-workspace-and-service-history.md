@@ -189,8 +189,13 @@ On both member landing pages—`/member/dashboard/` and `/member/account/` (the 
 signed-in `My Data` header action)—place a prominent, plain-language callout before the main
 workspace: when one survey is open, make its title the callout heading so the question itself is
 the call to action; when several are open, use the direct prompt “Tell us what you want the group
-to do next”. Provide a primary `Take the survey` action plus a `Past surveys` action only when
-closed surveys exist. When exactly one survey is open, the primary action must link directly to
+to do next”. Keep these notices compact: use one horizontal row for message and actions when desktop
+space permits, reduce their spacing on mobile, and do not repeat survey titles as a bulleted list beneath
+the callout heading. Provide a primary `Take the survey` action plus a `Past surveys` action only when
+closed surveys exist. On the account page, place the survey and member-experience notices side by
+side in two equal columns at desktop widths and stack them on smaller screens. Keep the pill-style
+links in account actions and notices consistently teal; reserve the outlined treatment for controls
+such as sign-out or dismissal rather than destination links. When exactly one survey is open, the primary action must link directly to
 its response page; with more than one, it may lead to the survey directory to avoid arbitrarily
 selecting one. When none is open but a published survey is scheduled, show its title, say that it
 opens soon and link to the survey directory. Refresh this summary after
@@ -300,3 +305,5 @@ exports, formula safety and frontend recovery. Add desktop/mobile visual checkpo
 The private vehicle timeline includes an `executive-office-contact` record type. Its event date is the date the member contacted JLR's Executive Office; it can also store acknowledgement and reply dates, the member's account of the outcome (up to 2,000 characters), and whether they are happy, partly happy, unhappy, or still awaiting an outcome. Show those fields only for this record type, validate that supplied dates are valid, not future dates, and no earlier than the contact date, and include them in the member's own CSV/XLSX export. This creates structured, member-controlled evidence of whether individual handling resolved matters.
 
 Service-history records include an optional JLR Client Care case reference whenever JLR assigns one. Validate the currently issued 10-digit `800` prefix format while keeping the field optional. Keep it with every service, fault, repair, recall and Executive Office entry so member history can be cross-referenced to JLR case records; include it in member and admin exports.
+
+- On the member account page, make the no-open-surveys notice dismissible with its own stable notification ID; keep open and upcoming survey notices separately keyed so new surveys can appear. Label the experiences callout “Share your experience”.

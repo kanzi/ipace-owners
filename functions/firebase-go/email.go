@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"firebase.google.com/go/v4/auth"
-	"github.com/dgem/ipace-owners/functions/firebase-go/internal/authlink"
-	"github.com/resend/resend-go/v3"
+	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/authlink"
+	"github.com/resend/resend-go/v4"
 )
 
 var (
@@ -52,37 +52,20 @@ func sendResendMagicLinkEmailRequest(ctx context.Context, email string, actionLi
 		return fmt.Errorf("RESEND_API_KEY is not configured")
 	}
 	payload := resendMagicLinkPayload(email, actionLink, continueURL)
-	_, err := newResendEmailClient(apiKey).Emails.SendWithContext(ctx, resendRequestFromPayload(payload))
+	_, err := newResendEmailClient(apiKey).Emails.SendWithContext(ctx, payload)
 	return err
 }
 
-func resendRequestFromPayload(payload map[string]any) *resend.SendEmailRequest {
-	request := &resend.SendEmailRequest{
-		From: payload["from"].(string), To: payload["to"].([]string), Subject: payload["subject"].(string),
-		Html: payload["html"].(string), Text: payload["text"].(string),
-		Tags: []resend.Tag{{Name: "category", Value: payload["tags"].([]map[string]string)[0]["value"]}},
+func resendMagicLinkPayload(email, actionLink, continueURL string) *resend.SendEmailRequest {
+	return &resend.SendEmailRequest{
+		From:    strings.TrimSpace(os.Getenv("RESEND_FROM")),
+		To:      []string{email},
+		ReplyTo: strings.TrimSpace(os.Getenv("RESEND_REPLY_TO")),
+		Subject: "Your secure sign-in link for I-PACE Owners",
+		Html:    magicLinkEmailHTML(actionLink, emailAssetBaseURL(continueURL)),
+		Text:    magicLinkEmailText(actionLink),
+		Tags:    []resend.Tag{{Name: "category", Value: "magic-link"}},
 	}
-	if replyTo, ok := payload["reply_to"].(string); ok {
-		request.ReplyTo = replyTo
-	}
-	return request
-}
-
-func resendMagicLinkPayload(email string, actionLink string, continueURL string) map[string]any {
-	payload := map[string]any{
-		"from":    strings.TrimSpace(os.Getenv("RESEND_FROM")),
-		"to":      []string{email},
-		"subject": "Your secure sign-in link for I-PACE Owners",
-		"html":    magicLinkEmailHTML(actionLink, emailAssetBaseURL(continueURL)),
-		"text":    magicLinkEmailText(actionLink),
-		"tags": []map[string]string{
-			{"name": "category", "value": "magic-link"},
-		},
-	}
-	if replyTo := strings.TrimSpace(os.Getenv("RESEND_REPLY_TO")); replyTo != "" {
-		payload["reply_to"] = replyTo
-	}
-	return payload
 }
 
 func emailAssetBaseURL(continueURL string) string {

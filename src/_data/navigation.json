@@ -10,10 +10,21 @@
     { "label": "Methodology", "url": "/methodology/", "launchVisible": false },
     { "label": "FAQ", "url": "/faq/" },
     { "label": "Updates", "url": "/updates/" },
+    {
+      "label": "Owners’ stories",
+      "url": "/member-stories/",
+      "feature": "owners-stories"
+    },
+    { "label": "In the press", "url": "/in-the-press/" },
     { "label": "Join", "url": "/join/", "highlight": true }
   ],
   "member": [
     { "label": "My Data", "url": "/member/account/" },
-    { "label": "Add Vehicle", "url": "/member/submit-vehicle-data/" }
+    { "label": "Add Vehicle", "url": "/member/submit-vehicle-data/" },
+    {
+      "label": "Member experiences",
+      "url": "/member/stories/",
+      "feature": "owners-stories"
+    }
   ]
 }

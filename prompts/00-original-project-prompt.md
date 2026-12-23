@@ -3,16 +3,15 @@
 This file stores the initial prompt used with GitHub Copilot during the repository creation
 phase. It is preserved as historical source material.
 
-The maintained, split prompt set lives in `01-` through `20-` in this directory. Prefer those
-files for future rebuilds and feature work; the Netlify-era body below remains unchanged as
-historical source material.
+Use the [maintained prompts](01-prompt-set-overview.md) for rebuilds and feature work.
+The repository URL in the original prompt has been updated following the transfer to Kanzi.
 
 ---
 
 ## Initial Copilot prompt
 
 ```text
-Create an initial MVP pull request for the repository `github.com/dgem/ipace-owners`.
+Create an initial MVP pull request for the repository `https://github.com/kanzi/ipace-owners`.
 
 Project: I-PACE Owners' Advocacy Group website.
 

@@ -35,7 +35,10 @@ assert.equal(siteReady, true, `site did not become ready at ${baseURL}`);
 const browser = await chromium.launch({ executablePath, headless: true });
 const expectedAdminDestinations = [
   '/admin/',
-  '/admin/review-queue/',
+  '/admin/members/',
+  '/admin/stats/',
+  '/admin/member-stories/',
+  '/admin/press/',
   '/admin/outreach/',
   '/admin/email-campaigns/',
   '/admin/marketing-messages/',
@@ -74,6 +77,17 @@ async function revealAdminState(page) {
       element.hidden = true;
     });
   });
+}
+
+async function mockMemberPresentation(page) {
+  await page.route('**/api/member/features', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ features: { 'owners-stories': true } })
+  }));
+  await page.route('**/api/member/notifications', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: route.request().method() === 'GET' ? JSON.stringify({ dismissed: [] }) : JSON.stringify({ dismissed: 'ok' })
+  }));
 }
 
 async function assertAdminBreadcrumb(page, currentLabel) {
@@ -390,18 +404,188 @@ async function checkAdminDashboard() {
   });
   await revealAdminState(page);
   await assertAdminBreadcrumb(page, 'Dashboard');
-  await page.locator('[data-campaign-summary-refresh]').click();
-  await page.locator('.campaign-summary-card').first().waitFor({ state: 'visible' });
-  assert.equal(await page.locator('.campaign-summary-card').count(), 3);
-  assert.equal(await page.locator('.admin-dashboard-grid .card').count(), 6);
-  assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), 6);
-  assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), 6);
+  assert.equal(await page.locator('.admin-dashboard-grid .card').count(), 9);
+  assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), 9);
+  assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), 9);
   assert.deepEqual(await page.locator('.admin-dashboard-grid .btn').allTextContents(), [
-    'Review Queue', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
+    'Manage members', 'View statistics', 'Review experiences', 'Manage coverage', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
   ]);
   assert.deepEqual(await page.locator('.admin-dashboard-grid a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), expectedAdminDestinations.slice(1));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, 'admin-dashboard-desktop.png'), fullPage: true });
+  await page.goto(baseURL + '/admin/stats/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => { window.firebase = { auth: () => ({ currentUser: { getIdToken: async () => 'visual-admin-token' } }) }; });
+  await revealAdminState(page);
+  await page.locator('[data-campaign-summary-refresh]').click();
+  await page.locator('.campaign-summary-card').first().waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.campaign-summary-card').count(), 3);
+  await page.screenshot({ path: path.join(outputDir, 'admin-statistics-desktop.png'), fullPage: true });
+  await page.close();
+}
+
+async function checkMemberStories(viewport, screenshotName) {
+  const page = await browser.newPage({ viewport });
+  await mockMemberPresentation(page);
+  await page.route('**/api/member/stories', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({
+    eligible: true,
+    displayName: 'Alex',
+    limits: { images: 5, videos: 2, totalBytes: 262144000 },
+    vehicles: [{ id: 'vehicle-1', vehicle: { registration: 'AB12 CDE', modelYear: '2020' } }, { id: 'vehicle-2', vehicle: { registration: 'XY34 ZZZ', modelYear: '2022' } }],
+    serviceEvents: [{ id: 'event-1', vehicleId: 'vehicle-1', occurredAt: '2026-05-04', eventType: 'executive-office-contact', title: 'Executive Office escalation' }],
+    sohReadings: [{ id: 'soh-1', vehicleId: 'vehicle-1', battery: { measuredAt: '2026-04-10', stateOfHealth: 78 } }],
+    stories: [
+      { id: 'story-1', title: 'Three modules and still waiting', bodyMarkdown: 'My I-PACE needed three battery modules replaced. One replacement later failed again and I am still waiting for a lasting resolution.', displayName: 'Alex Owner', status: 'needs-member-clarification', memberMessage: 'Please add the date of the replacement-module failure.', consent: { website: true, thirdParty: true, copyright: true, truthful: true }, evidence: { vehicleId: 'vehicle-1', serviceEventIds: ['event-1'], sohReadingIds: ['soh-1'] }, media: [{ id: 'photo-1', name: 'battery-warning.png', contentType: 'image/png', status: 'ready', url: '/images/racing-laurel-email.png' }] },
+      { id: 'story-2', slug: 'published-experience', title: 'A published experience', bodyMarkdown: 'Published story.', displayName: 'Alex', status: 'published', publishedAt: '2026-10-28T12:00:00Z', consent: {}, evidence: {}, media: [] }
+    ]
+  }) }));
+  await page.goto(baseURL + '/member/stories/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    window.ipaceGetIdentityToken = async () => 'visual-member-token';
+    document.querySelectorAll('[data-auth-content]').forEach((element) => { element.hidden = false; });
+    document.querySelectorAll('[data-auth-pending], [data-auth-login-gate], .cookie-notice').forEach((element) => { element.hidden = true; });
+    document.dispatchEvent(new CustomEvent('identity:login'));
+  });
+  await page.locator('[data-new-story]').waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    document.querySelectorAll('[data-auth-content]').forEach((element) => { element.hidden = false; });
+    document.querySelectorAll('[data-auth-pending], [data-auth-login-gate], .cookie-notice').forEach((element) => { element.hidden = true; });
+  });
+  await page.getByRole('button', { name: 'Write a new experience' }).waitFor({ state: 'visible' });
+  assert.equal(await page.getByText('Published 28/10/2026').count(), 1);
+  assert.equal(await page.getByRole('link', { name: 'View published experience' }).getAttribute('href'), '/member-stories/published-experience/');
+  await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-list.png')), fullPage: true });
+  await page.getByRole('button', { name: 'Write a new experience' }).click();
+  await page.locator('[data-story-form]').waitFor({ state: 'visible' });
+  await page.locator('[name="vehicleId"]').selectOption('vehicle-1', { force: true });
+  await page.locator('#story-media').setInputFiles([
+    { name: 'owner-photo.png', mimeType: 'image/png', buffer: fs.readFileSync('public/images/racing-laurel-email.png') },
+    { name: 'owner-video.mp4', mimeType: 'video/mp4', buffer: fs.readFileSync('tests/fixtures/story-test.mp4') }
+  ]);
+  await page.locator('[data-story-media-previews] img').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('[data-story-media-previews] img').evaluate((image) => image.src.startsWith('blob:') && image.naturalWidth > 1), true);
+  assert.equal(await page.locator('[name="title"]').count(), 0);
+  assert.equal(await page.locator('[data-story-editor]').count(), 1);
+  assert.equal(await page.getByRole('link', { name: 'My Data' }).count() > 0, true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  await page.locator('[data-story-editor]').fill('A story about my I-PACE.');
+  await page.getByRole('button', { name: 'Insert video' }).click();
+  await page.getByRole('button', { name: 'Preview story' }).click();
+  await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-preview.png')), fullPage: true });
+  await page.getByRole('button', { name: 'Close preview' }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Back to experiences' }).click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const insertImage = page.getByRole('button', { name: 'Insert image' });
+  await insertImage.waitFor({ state: 'visible' });
+  await insertImage.click();
+  assert.equal(await page.locator('[data-story-editor] img[data-story-media-id="photo-1"]').count(), 1);
+  await page.close();
+}
+
+async function checkAdminMemberStories(viewport, screenshotName) {
+  const page = await browser.newPage({ viewport });
+  await page.route('**/api/admin/stories**', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({
+    promptVersion: 'member-story-editor-v1', impact: { 'story-1': { readers: 42, views: 57, engaged: 31, ctas: 9, shares: 6, registrations: 3, sharePlatforms: { facebook: 3, instagram: 2, copy: 1 } } }, stories: [{
+      id: 'story-1', title: 'Three modules and still waiting', bodyMarkdown: 'My I-PACE needed three battery modules replaced. One replacement later failed again.', displayName: 'Alex Owner', contactName: 'Alex Owner', contactEmail: 'alex@example.com', status: 'submitted',
+      consent: { website: true, thirdParty: true, copyright: true, truthful: true }, evidence: { vehicleLabel: 'AB12 CDE', serviceEventCount: 3, sohReadingCount: 2 }, media: [{ id: 'photo-1', name: 'battery-module.jpg', contentType: 'image/jpeg', url: '/images/jlr-response-october-2026-hero.jpg' }], memberMessage: 'Please clarify the date of the repeat failure.',
+      analysis: { promptVersion: 'member-story-editor-v1', sentiment: 'frustrated', keywords: ['battery modules', 'repeat failure'], grammar: ['No corrections suggested.'], structure: ['Clarify the dates if known.'], claims: ['Three modules were replaced.'], privacyFlags: [] }
+    }], page: 1, pageSize: 20, total: 1, hasNext: false, hasPrevious: false
+  }) }));
+  await page.goto(baseURL + '/admin/member-stories/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    window.ipaceGetIdentityToken = async () => 'visual-admin-token';
+    document.dispatchEvent(new CustomEvent('identity:login'));
+  });
+  await revealAdminState(page);
+  await page.locator('[data-open="story-1"]').first().waitFor({ state: 'visible' });
+  await page.locator('[data-select="story-1"]').check();
+  assert.equal(await page.getByRole('button', { name: 'Approve selected' }).isEnabled(), true);
+  await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-list.png')), fullPage: true });
+  await page.getByRole('button', { name: 'Delete selected' }).click();
+  await page.locator('[data-confirm-bulk-delete]').waitFor({ state: 'visible' });
+  await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-bulk-delete.png')), fullPage: true });
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.locator('[data-open="story-1"]').first().click();
+  await page.getByRole('button', { name: 'Run AI analysis' }).waitFor({ state: 'visible' });
+  await page.getByLabel('Markdown reference for battery-module.jpg').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('[data-story-list-view]').isHidden(), true);
+  assert.equal(await page.getByText('Share clicks by platform: copy: 1, facebook: 3, instagram: 2').count(), 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  await page.getByRole('button', { name: 'Preview story' }).click();
+  await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-preview.png')), fullPage: true });
+  await page.getByRole('button', { name: 'Close preview' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.locator('[data-confirm-delete]').waitFor({ state: 'visible' });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-delete.png')), fullPage: true });
+  await page.close();
+}
+
+async function checkAdminMemberSearch(viewport, screenshotName) {
+  const page = await browser.newPage({ viewport });
+  await page.route('**/api/admin/members?*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ total: 1, hasMore: false, results: [{
+    name: 'Alex Owner', email: 'alex@example.com', country: 'GB', registrations: ['AB12 CDE'], expertise: 'Solicitor with consumer law experience', willingToHelp: true, pressStory: true, betaTester: true, previewApproved: false, storyCount: 1
+  }] }) }));
+  await page.route('**/api/admin/feature-testers', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ message: 'Approved' }) }));
+  await page.goto(baseURL + '/admin/members/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-admin-token'; });
+  await revealAdminState(page);
+  await page.locator('#admin-member-query').fill('Alex');
+  await page.locator('#admin-member-preference').selectOption('tester');
+  await page.locator('#admin-member-country').selectOption('unset');
+  await page.getByRole('button', { name: 'Find members' }).click();
+  await page.locator('[data-results] .card').waitFor({ state: 'visible' });
+  assert.equal(await page.getByRole('heading', { name: 'Alex Owner' }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Approve feature preview' }).isVisible(), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  await page.close();
+}
+
+async function checkPublicStoryCards(viewport, screenshotName) {
+  const page = await browser.newPage({ viewport });
+  await page.route('**/api/member/features', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: { 'owners-stories': true } }) }));
+  const stories = [
+    { id: 'story-one', title: 'A long wait for repairs', displayName: 'An owner', bodyMarkdown: '## What happened\n\n![Video](story-media:clip)\n\nMy I-PACE spent months waiting for a battery repair. **The uncertainty affected our family.**\n\nMore detail follows in the full story.', media: [], evidence: {} },
+    { id: 'story-two', title: 'Finding a way forward', displayName: 'Another owner', bodyMarkdown: 'We want clear communication and a lasting solution for every owner.', media: [], evidence: {} }
+  ];
+  await page.route('**/api/stories', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ stories }) }));
+  const anonymousStories = page.waitForRequest('**/api/stories');
+  await page.goto(baseURL + '/member-stories/', { waitUntil: 'networkidle' });
+  assert.equal((await anonymousStories).headers().authorization, undefined);
+  const mobile = viewport.width < 768;
+  if (mobile) await page.locator('#mobile-menu-toggle').click();
+  const menu = page.locator(mobile ? '#mobile-nav' : '.site-nav');
+  await expect(menu.getByRole('link', { name: 'Owners’ stories' })).toBeVisible();
+  if (mobile) await page.locator('#mobile-menu-toggle').click();
+  await page.locator('.story-grid .card').first().waitFor({ state: 'visible' });
+  await page.evaluate(() => document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; }));
+  assert.equal(await page.locator('.story-grid .card').first().innerText().then(text => text.includes('story-media:')), false);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  await page.close();
+}
+
+async function checkPublicMemberStory(viewport, screenshotName) {
+  const page = await browser.newPage({ viewport });
+  await page.route('**/api/member/features', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: { 'owners-stories': true } }) }));
+  await page.route('**/api/stories', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ stories: [{ id: 'story-1', slug: 'three-modules-story-1', title: 'Three modules and still waiting', displayName: 'Alex Owner', bodyMarkdown: '## What happened\n\nMy I-PACE needed **three battery modules** replaced. One replacement later failed again.\n\n## The impact\n\nI want a fair, timely and lasting solution.', evidence: { vehicleLabel: 'I-PACE', modelYear: '2020', serviceEventCount: 3, sohReadingCount: 2 }, media: [] }] }) }));
+  const storyPath = baseURL.startsWith('http://127.0.0.1') || baseURL.startsWith('http://localhost')
+    ? '/member-stories/?site-mode=full&story=three-modules-story-1'
+    : '/member-stories/three-modules-story-1/?site-mode=full';
+  await page.goto(baseURL + storyPath, { waitUntil: 'networkidle' });
+  await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-member-token'; document.dispatchEvent(new CustomEvent('identity:login')); });
+  await page.locator('.member-story').waitFor({ state: 'visible' });
+  await page.evaluate(() => document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; }));
+  await page.getByRole('button', { name: 'Share this story' }).click();
+  await page.locator('[data-story-share-options]').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('[data-story-share-options]').getByRole('link', { name: 'Facebook' }).getAttribute('href').then((href) => href.startsWith('https://www.facebook.com/sharer/')), true);
+  await page.getByRole('button', { name: 'Copy for Instagram' }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Copy for TikTok' }).waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
   await page.close();
 }
 
@@ -413,7 +597,7 @@ async function checkServiceExport(viewport, suffix) {
     await new Promise((resolve) => { completeExport = resolve; });
     await route.fulfill({ contentType: 'text/csv', body: 'event_type,title\nrepair,Battery repair\n' });
   });
-  await page.goto(baseURL + '/admin/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/admin/stats/', { waitUntil: 'networkidle' });
   await revealAdminState(page);
   await page.evaluate(() => {
     window.ipaceGetIdentityToken = async () => 'visual-admin-token';
@@ -534,8 +718,25 @@ async function checkMemberExport(viewport, screenshotName) {
   await page.close();
 }
 
+async function checkJoinCountry(viewport, mode, screenshotName) {
+  const page = await browser.newPage({ viewport });
+  const query = mode === 'full' ? '?site-mode=full' : '';
+  await page.goto(baseURL + '/join/' + query, { waitUntil: 'networkidle' });
+  const form = page.locator(mode === 'full' ? 'form[name="join"]' : 'form[name="join-launch"]');
+  await form.waitFor({ state: 'visible' });
+  const country = form.locator('[name="country"]');
+  assert.equal(await country.isVisible(), true, 'country should be visible in both Join variants');
+  assert.equal(await country.getAttribute('required'), '');
+  assert.equal(await country.inputValue(), '', 'members should actively choose their country');
+  assert.equal(await country.locator('option[value="GR"]').textContent(), 'Greece');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  await page.close();
+}
+
 async function checkMemberAccountManagement(viewport, screenshotName) {
   const page = await browser.newPage({ viewport });
+  await mockMemberPresentation(page);
   // The account script waits for Firebase's settled identity state before asking
   // the protected endpoint for member data. Supply that state here so this test
   // exercises the authenticated account, rather than the intentionally shown
@@ -572,17 +773,57 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
       batteryReadings: []
     }) });
   });
+  await page.route('**/api/member/surveys', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ surveys: [] }) }));
   await page.route('**/api/member-profile', async (route) => {
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({
       profile: { name: 'Alex Example', country: 'United Kingdom', represent: false },
+      defaultDisplayName: 'Alex',
       representationWording: "I authorise the I-PACE Owners' Advocacy Group to represent my interests in preparatory legal engagement with JLR. This does not authorise issuing proceedings or accepting costs on my behalf."
     }) });
   });
   await page.goto(baseURL + '/member/account/', { waitUntil: 'networkidle' });
   await page.locator('[data-vehicle-list] .account-vehicle-card').waitFor({ state: 'visible' });
+  const emptyNotice = page.locator('[data-member-survey-summary]');
+  await emptyNotice.evaluate((element) => {
+    element.dataset.memberNotification = '';
+    element.dataset.notificationId = 'survey:none:v1';
+    element.innerHTML = '<div class="survey-dashboard-callout__content"><div class="survey-dashboard-callout__message"><h2 class="survey-dashboard-callout__title">Member surveys</h2><p>There are no open surveys right now.</p></div></div>';
+    window.ipaceRefreshMemberNotifications();
+  });
+  await emptyNotice.getByText('There are no open surveys right now.').waitFor({ state: 'visible' });
+  assert.equal(await emptyNotice.getByRole('button', { name: 'Dismiss this notice' }).count(), 1);
+  await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-no-surveys.png')), fullPage: true });
+  await page.locator('[data-member-survey-summary]').evaluate((element) => {
+    element.hidden = false;
+    element.innerHTML = '<div class="survey-dashboard-callout__content"><p class="dashboard-panel__eyebrow">Your voice matters</p><div class="survey-dashboard-callout__message"><h2 class="survey-dashboard-callout__title">What do you think the group should do next?</h2><p>There is an open member survey waiting for you.</p></div></div><div class="survey-dashboard-callout__actions"><a class="btn btn--primary btn--sm" href="/member/survey-response/?id=survey_what_next_october_2026">Take the survey</a><a class="btn btn--primary btn--sm" href="/member/surveys/?filter=closed">Past surveys</a></div><button class="member-notification__dismiss" type="button" aria-label="Dismiss this notice">Dismiss</button>';
+  });
+  const surveyCallout = page.locator('[data-member-survey-summary]');
+  await surveyCallout.getByRole('link', { name: 'Take the survey' }).waitFor({ state: 'visible' });
+  assert.equal(await surveyCallout.locator('ul').count(), 0, 'survey callout must not repeat its title as a bullet');
+  assert.equal(await surveyCallout.getByRole('link', { name: 'Past surveys' }).count(), 1);
+  await expect(page.locator('.member-experience-callout').getByRole('link', { name: 'Share your experience' })).toHaveCount(1);
+  assert.equal(await page.locator('.member-experience-callout').getByRole('button', { name: 'Dismiss this notice' }).count(), 1);
+  const noticeLayout = await page.locator('.member-account-notices').evaluate((element) => ({
+    firstTop: element.children[0].getBoundingClientRect().top,
+    secondTop: element.children[1].getBoundingClientRect().top,
+    columns: getComputedStyle(element).gridTemplateColumns
+  }));
+  if (viewport.width >= 1025) {
+    assert.equal(noticeLayout.firstTop, noticeLayout.secondTop, 'account notices should share one desktop row');
+    assert.equal(noticeLayout.columns.split(' ').length, 2, 'account notices should use two desktop columns');
+    for (const notice of await page.locator('.member-account-notices .survey-dashboard-callout').all()) {
+      const regions = await notice.locator(':scope > .survey-dashboard-callout__content, :scope > .survey-dashboard-callout__actions').evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect()).map((rect) => ({ top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left })));
+      assert.ok(regions.length < 2 || regions[0].bottom <= regions[1].top, 'notice content and actions must not overlap');
+    }
+  } else {
+    assert.notEqual(noticeLayout.firstTop, noticeLayout.secondTop, 'account notices should stack on small screens');
+  }
   assert.equal(await page.locator('[data-preferences-form]').isHidden(), true, 'preferences should be an explicit action');
   await page.getByRole('button', { name: 'Edit preferences' }).click();
   assert.equal(await page.locator('[data-preferences-form]').isVisible(), true);
+  assert.equal(await page.locator('[data-preferences-form] [name="displayName"]').inputValue(), 'Alex');
+  await page.locator('[data-preferences-form]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-preferences.png')), fullPage: true });
   await page.getByRole('button', { name: 'Cancel' }).first().click();
   await page.getByRole('button', { name: 'Edit vehicle' }).click();
   const editor = page.locator('[data-vehicle-edit-panel]');
@@ -596,8 +837,10 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
 
 async function checkServiceRecordForm(viewport, screenshotName) {
   const page = await browser.newPage({ viewport });
+  await mockMemberPresentation(page);
   await page.goto(baseURL + '/member/dashboard/', { waitUntil: 'networkidle' });
   await page.evaluate(() => {
+    window.ipaceGetIdentityToken = async () => 'visual-member-token';
     document.querySelectorAll('[data-auth-content]').forEach((element) => { element.hidden = false; });
     document.querySelectorAll('[data-auth-pending], [data-auth-login-gate]').forEach((element) => { element.hidden = true; });
     document.querySelectorAll('[data-requires-auth]').forEach((element) => { element.style.display = ''; });
@@ -621,7 +864,9 @@ async function checkServiceRecordForm(viewport, screenshotName) {
     }));
   });
   await page.waitForFunction(() => document.querySelector('[data-vehicle-workspace]').dataset.serviceProvidersReady === 'true');
+  assert.equal(await page.locator('.member-experience-callout').getByRole('link', { name: 'Share your experience' }).count(), 1);
   const history = page.getByRole('region', { name: 'Vehicle history' });
+  assert.equal(await history.getByRole('link', { name: 'Share your experience' }).count(), 1);
   await history.getByRole('button', { name: 'Add record' }).click();
   const recordType = page.getByLabel('Record type');
   await recordType.selectOption('service', { force: true });
@@ -662,6 +907,15 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
     document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; });
   });
   assert.equal(await page.getByRole('heading', { level: 1, name: heading }).isVisible(), true);
+  if (url.endsWith('#battery-recalls')) {
+    const headingBounds = await page.locator('#battery-recalls').boundingBox();
+    const header = await page.locator('.site-header').boundingBox();
+    assert.ok(headingBounds.y >= header.y + header.height && headingBounds.y + headingBounds.height <= viewport.height,
+      'The linked recall heading should be visible below the sticky header');
+    await page.screenshot({ path: path.join(outputDir, screenshotName) });
+    await page.close();
+    return;
+  }
   if (url === '/updates/') {
     const reminderLink = page.locator('.dashboard-panel__title a[href="/updates/survey-final-straight/"]');
     assert.equal(await reminderLink.isVisible(), true);
@@ -805,8 +1059,17 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
   await page.close();
 }
 
+let decemberEmailHTML;
+
 async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false) {
   const page = await browser.newPage({ viewport });
+  const december = {
+    id: 'member-progress-december-2026',
+    name: 'December 2026 — five months on',
+    description: 'Update all consented members on H572, legal preparations and how to help.',
+    subject: 'H572 and the journeys we used to make on one charge',
+    markdown: fs.readFileSync('functions/firebase-go/email-templates/member-progress-december-2026.md', 'utf8').split('\n---\n')[1].trim()
+  };
   const response = {
     id: 'jlr-response-october-2026',
     name: 'JLR response — 2 October 2026',
@@ -823,7 +1086,7 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
   };
   await page.route('**/api/admin/marketing-message-templates', (route) => route.fulfill({
     contentType: 'application/json',
-    body: JSON.stringify({ templates: [response, survey] })
+    body: JSON.stringify({ templates: [december, response, survey] })
   }));
   await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
     contentType: 'application/json',
@@ -878,6 +1141,32 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
     await page.locator('[data-marketing-message-template]').selectOption('');
     assert.equal(await page.locator('[data-marketing-message-markdown]').evaluate((field) => field.readOnly), false);
     assert.equal(await page.locator('[data-marketing-message-send]').isVisible(), false);
+  }
+  if (!reminder) {
+    let sends = 0;
+    await page.route('https://ipace-owners.org/images/member-progress-motorway-v7.png', route => route.fulfill({ path: 'public/images/member-progress-motorway-v7.png' }));
+    await page.route('**/api/admin/marketing-message-send', (route) => { sends += 1; return route.abort(); });
+    await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
+      json: {
+        eligible: 412, subject: december.subject, confirmation: 'SEND 412',
+        html: decemberEmailHTML,
+        text: december.markdown,
+        notice: 'Only members who opted in to group communications are included.'
+      }
+    }));
+    await page.locator('[data-marketing-message-template]').selectOption(december.id);
+    await expect(page.locator('[data-marketing-message-subject]')).toHaveValue(december.subject);
+    await expect(page.locator('[data-marketing-message-markdown]')).toHaveValue(december.markdown);
+    await expect(page.locator('[data-marketing-message-send]')).toBeHidden();
+    const previewRequest = page.waitForRequest('**/api/admin/marketing-message-preview');
+    await page.getByRole('button', { name: 'Preview consented audience' }).click();
+    assert.equal((await previewRequest).postDataJSON().templateId, december.id);
+    await expect(page.frameLocator('[data-marketing-message-html]').getByText('Read the five-month update')).toBeVisible();
+    await expect(page.locator('[data-marketing-message-audience]')).toContainText('412 registered members');
+    await expect(page.locator('[data-marketing-message-confirm-hint]')).toContainText('SEND 412');
+    assert.equal(sends, 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await page.screenshot({ path: path.join(outputDir, screenshotName.replace('marketing-messages', 'december-update')), fullPage: true });
   }
   await page.close();
 }
@@ -993,12 +1282,12 @@ async function checkPostMeetingNextSteps() {
   }
 }
 
-async function checkOctoberResponseEmail() {
-  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'october-response-email-'));
+async function checkCampaignEmail(testName, envKey, imageName, imageWidth, prefix) {
+  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), prefix + '-'));
   const fixturePath = path.join(fixtureDir, 'email.html');
   try {
-    execFileSync('go', ['test', '-count=1', '-run', '^TestRenderOctoberResponseEmailFixture$', '.'], {
-      cwd: 'functions/firebase-go', env: { ...process.env, OCTOBER_RESPONSE_EMAIL_PREVIEW: fixturePath }
+    execFileSync('go', ['test', '-count=1', '-run', '^' + testName + '$', '.'], {
+      cwd: 'functions/firebase-go', env: { ...process.env, [envKey]: fixturePath }
     });
     const html = fs.readFileSync(fixturePath, 'utf8');
     for (const width of [800, 390]) {
@@ -1007,13 +1296,18 @@ async function checkOctoberResponseEmail() {
         path: path.join('public/images', path.basename(new URL(route.request().url()).pathname))
       }));
       await page.setContent(html, { waitUntil: 'networkidle' });
-      const hero = page.locator('img[src*="jlr-response-october-2026-email.jpg"]');
+      const hero = page.locator(`img[src*="${imageName}"]`);
       assert.equal(await hero.count(), 1);
-      assert.equal(await hero.evaluate((img) => img.naturalWidth), 1120);
+      assert.equal(await hero.evaluate((img) => img.naturalWidth), imageWidth);
+      if (prefix === 'december-progress-email') {
+        await expect(page.getByText('Read the five-month update')).toBeVisible();
+        await expect(page.locator('a[href*="email-unsubscribe"]')).toBeVisible();
+      }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-      await page.screenshot({ path: path.join(outputDir, `jlr-response-email-${width}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(outputDir, `${prefix}-${width}.png`), fullPage: true });
       await page.close();
     }
+    return html;
   } finally {
     fs.rmSync(fixtureDir, { recursive: true, force: true });
   }
@@ -1193,14 +1487,132 @@ async function checkSurveyInsights(viewport, suffix) {
   await page.close();
 }
 
+async function checkPress(viewport) {
+  const page = await browser.newPage({viewport});
+  const records = JSON.parse(fs.readFileSync('functions/firebase-go/press-seed.json', 'utf8')).map(r => ({ ...r, revision: 1 }));
+  const articles = records.filter(r => r.published)
+    .sort((a,b) => b.date.localeCompare(a.date) || a.publication.localeCompare(b.publication))
+    .map(({url,publication,title,date,author,summary,mention}) => ({url,publication,title,date,author,summary,mention}));
+  await page.route('**/api/press', route => route.fulfill({json:{articles}}));
+  await page.route('**/api/member/features', route => route.fulfill({json:{features:{'owners-stories':true}}}));
+  await page.goto(baseURL + '/in-the-press/', {waitUntil:'networkidle'});
+  const notice = page.locator('[data-cookie-notice]');
+  await expect(notice).toBeVisible();
+  const copy = await notice.locator('.cookie-notice__content').boundingBox();
+  const actions = await notice.locator('.cookie-notice__actions').boundingBox();
+  assert(copy.y + copy.height <= actions.y, 'Cookie explanation must sit above the controls');
+  assert(await notice.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await notice.screenshot({path: path.join(outputDir, 'cookie-notice-' + viewport.width + '.png')});
+  await notice.locator('[data-cookie-decline]').click();
+  await expect(notice).toBeHidden();
+  await expect(page.locator('.press-card')).toHaveCount(7);
+  await expect(page.locator('.press-card .press-meta strong')).toHaveText([
+    'Yahoo Autos · The Telegraph', 'EV Powered', 'The Fast Charge',
+    'EVXL', 'Motoring Chronicle', 'MotorQuant', 'kfz-betrieb'
+  ]);
+  await page.screenshot({path:path.join(outputDir, 'press-public-' + viewport.width + '.png'),fullPage:true});
+  await page.locator('[data-filter="named"]').click();
+  await expect(page.locator('.press-card')).toHaveCount(3);
+  await page.locator('[data-search]').fill('Matt Allan');
+  await expect(page.locator('.press-card')).toHaveCount(1);
+  await expect(page.locator('.press-card')).not.toContainText('Not contacted');
+  // A mention two days earlier must stay behind more recent related coverage.
+  articles.push({...articles[0], date:'2026-03-28', publication:'Older mention'});
+  await page.reload({waitUntil:'networkidle'});
+  await expect(page.locator('.press-card .press-meta strong').last()).toHaveText('Older mention');
+  let saved;
+  await page.route('**/api/admin/press', async route => {
+    const req = route.request();
+    assert.equal(req.headers().authorization, 'Bearer press-token');
+    if (req.method() === 'GET') return route.fulfill({json:{records}});
+    const payload = req.postDataJSON();
+    if (payload.action === 'analyse') {
+      assert.equal(payload.record.notes, undefined);
+      return route.fulfill({json:{title:'Drivers discuss range',publication:'Example News',summary:'Drivers discuss the charging limit.',author:'Example Author',mention:'named',date:'2026-12-19',contact:'https://example.org/contact',evidence:'I-PACE Owners Advocacy Group'}});
+    }
+    assert.equal(payload.extract, undefined);
+    saved = payload.record;
+    return route.fulfill({json:{...saved, revision:saved.revision+1}});
+  });
+  await page.goto(baseURL + '/admin/press/', {waitUntil:'networkidle'});
+  await revealAdminState(page);
+  await page.evaluate(() => {
+    window.ipaceGetIdentityToken = async () => 'press-token';
+    document.dispatchEvent(new CustomEvent('admin:data'));
+  });
+  await expect(page.locator('.press-row')).toHaveCount(10);
+  await page.screenshot({path:path.join(outputDir, 'press-admin-' + viewport.width + '.png'),fullPage:true});
+  await page.locator('[data-filter="draft"]').click();
+  await expect(page.locator('.press-row')).toHaveCount(3);
+  await page.locator('[data-add]').click();
+  const field = key => page.locator('[data-field="' + key + '"]');
+  await field('url').fill('https://example.org/article');
+  await field('notes').fill('Follow up with the news desk.');
+  await page.locator('[data-analyse]').click();
+  await expect(field('title')).toHaveValue('Drivers discuss range');
+  await expect(field('url')).toHaveJSProperty('readOnly',true);
+  await field('status').selectOption('Contacted');
+  await page.screenshot({path:path.join(outputDir, 'press-editor-' + viewport.width + '.png'),fullPage:true});
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.locator('[data-publish]').click();
+  await expect(page.locator('[data-count]')).toContainText('Published.');
+  assert.equal(saved.status,'Contacted');
+  assert.equal(saved.notes,'Follow up with the news desk.');
+  await page.locator('.press-row button').first().click();
+  await expect(field('url')).toHaveJSProperty('readOnly',true);
+  page.once('dialog', d => d.accept());
+  await page.locator('[data-private]').click();
+  await expect(page.locator('[data-count]')).toContainText('Draft saved.');
+  assert.equal(saved.published,false);
+  await page.close();
+}
+
 try {
+  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'press') {
+    await checkPress({width:1440,height:1000});
+    await checkPress({width:390,height:844});
+  }
+  if (process.env.VISUAL_FOCUS === 'press') {
+    console.log('Press checks passed');
+  } else if (process.env.VISUAL_FOCUS === 'member-progress') {
+    await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
+    await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
+    console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
+  } else if (process.env.VISUAL_FOCUS === 'homepage') {
+    for (const width of [390, 1440]) {
+      await checkPublicContentPage('/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls',
+        'All I want for Christmas is the car I paid for',
+        {width, height:width === 390 ? 844 : 1000}, 'christmas-recalls-' + width + '.png');
+      for (const mode of ['launch','full']) {
+        await checkPublicContentPage('/?site-mode=' + mode, /10%.*range.*fair/i,
+          {width, height:width === 390 ? 844 : 1000}, 'home-' + mode + '-' + width + '.png');
+      }
+    }
+  } else if (process.env.VISUAL_FOCUS === 'member-experiences') {
+    await checkJoinCountry({ width: 1440, height: 1000 }, 'launch', 'join-country-launch-desktop.png');
+    await checkJoinCountry({ width: 390, height: 844 }, 'launch', 'join-country-launch-mobile.png');
+    await checkJoinCountry({ width: 1440, height: 1000 }, 'full', 'join-country-full-desktop.png');
+    await checkJoinCountry({ width: 390, height: 844 }, 'full', 'join-country-full-mobile.png');
+    await checkPublicStoryCards({ width: 1440, height: 1000 }, 'public-story-cards-desktop.png');
+    await checkPublicStoryCards({ width: 390, height: 844 }, 'public-story-cards-mobile.png');
+    await checkAdminMemberStories({ width: 1440, height: 1000 }, 'admin-member-stories-desktop.png');
+    await checkAdminMemberStories({ width: 390, height: 844 }, 'admin-member-stories-mobile.png');
+    await checkMemberStories({ width: 1440, height: 1000 }, 'member-stories-desktop.png');
+    await checkMemberStories({ width: 402, height: 874 }, 'member-stories-mobile.png');
+    await checkMemberAccountManagement({ width: 402, height: 874 }, 'member-account-experience-callout-mobile.png');
+    await checkServiceRecordForm({ width: 402, height: 874 }, 'member-vehicle-experience-actions-mobile.png');
+    console.log(`Focused member-experience visual checks passed; screenshots written to ${outputDir}`);
+  } else {
   await checkSurveyInsights({ width: 1440, height: 1000 }, 'desktop');
   await checkSurveyInsights({ width: 390, height: 844 }, 'mobile');
   await checkSurveyReminder();
   await checkPostMeetingNextSteps();
-  await checkOctoberResponseEmail();
+  await checkCampaignEmail('TestRenderOctoberResponseEmailFixture', 'OCTOBER_RESPONSE_EMAIL_PREVIEW', 'jlr-response-october-2026-email.jpg', 1120, 'jlr-response-email');
+  decemberEmailHTML = await checkCampaignEmail('TestRenderDecemberProgressEmailFixture', 'DECEMBER_PROGRESS_EMAIL_PREVIEW', 'member-progress-motorway-v7.png', 1738, 'december-progress-email');
   await checkPublicContentPage('/updates/', 'Updates', { width: 1440, height: 1000 }, 'updates-list-desktop.png');
   await checkPublicContentPage('/updates/', 'Updates', { width: 390, height: 844 }, 'updates-list-mobile.png');
+  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
+  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 390, height: 844 }, 'member-progress-update-mobile.png');
   await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 1440, height: 1000 }, 'survey-results-update-desktop.png');
   await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 390, height: 844 }, 'survey-results-update-mobile.png');
   await checkPublicContentPage('/updates/after-our-first-jlr-meeting/', 'Our first meeting with JLR: substance must follow', { width: 1440, height: 1000 }, 'post-jlr-meeting-update-desktop.png');
@@ -1214,6 +1626,16 @@ try {
   await checkDesktopAdminHeader();
   await checkMobileAdminDrawer();
   await checkAdminDashboard();
+  await checkMemberStories({ width: 1440, height: 1000 }, 'member-stories-desktop.png');
+  await checkMemberStories({ width: 402, height: 874 }, 'member-stories-mobile.png');
+  await checkAdminMemberStories({ width: 1440, height: 1000 }, 'admin-member-stories-desktop.png');
+  await checkAdminMemberStories({ width: 390, height: 844 }, 'admin-member-stories-mobile.png');
+  await checkAdminMemberSearch({ width: 1440, height: 1000 }, 'admin-members-desktop.png');
+  await checkAdminMemberSearch({ width: 390, height: 844 }, 'admin-members-mobile.png');
+  await checkPublicStoryCards({ width: 1440, height: 1000 }, 'public-story-cards-desktop.png');
+  await checkPublicStoryCards({ width: 390, height: 844 }, 'public-story-cards-mobile.png');
+  await checkPublicMemberStory({ width: 1440, height: 1000 }, 'public-member-story-desktop.png');
+  await checkPublicMemberStory({ width: 390, height: 844 }, 'public-member-story-mobile.png');
   await checkServiceExport({ width: 1440, height: 1000 }, 'desktop');
   await checkServiceExport({ width: 390, height: 844 }, 'mobile');
   await checkCampaignControls({ width: 1440, height: 1100 }, 'admin-email-campaigns-desktop.png');
@@ -1248,6 +1670,7 @@ try {
   await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 1440, height: 1000 }, 'evidence-dashboard-desktop.png');
   await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 390, height: 844 }, 'evidence-dashboard-mobile.png');
   console.log(`Visual checks passed; screenshots written to ${outputDir}`);
+  }
 } finally {
   await browser.close();
 }
