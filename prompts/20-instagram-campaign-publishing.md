@@ -199,13 +199,13 @@ Use runtime identity rather than an API key. Persist and return only safe, actio
 failure classifications plus provider code/status for administrator diagnosis. Completing
 generation must not invoke publishing.
 
+## Support
+
+Show the shared Report a bug error panel on failed Instagram requests. Include the trace ID without attaching the creative prompt. See `22-support-and-tracing.md`.
+
 ## Verification
 
 Add Go tests for admin authorization, strict request decoding, media-path allowlisting,
 caption limits, review confirmation, exact publish confirmation, configuration failure and
 provider failure. Add browser contract tests for token use, preview invalidation and disabled
 publish controls. Run `make test` and `make build`.
-
-## Support
-
-Show the shared Report a bug error panel on failed Instagram requests. Include the trace ID without attaching the creative prompt. See `22-support-and-tracing.md`.

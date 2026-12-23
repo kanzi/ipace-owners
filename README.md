@@ -1102,6 +1102,23 @@ repository, then run the full acceptance checklist and record every manual inter
 
 ---
 
+## Support and trace correlation
+
+Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` open a short
+bug report without sign-in. POST `/api/support` accepts create, read and reply with a browser
+generated 256-bit key. Save the private `/support/` fragment link to follow replies. Only the
+key digest is stored. Anyone holding the link can participate. There is no email delivery.
+At `/admin/support/` the server verifies an admin claim on POST `/api/admin/support` for list,
+reply, close and reopen. Keep Firestore `supportTickets` (area, traceId, authTrace, status,
+version, updated, messages) private and include them in restricted recovery backups.
+`supportLimits` holds transient minute counters. Never publish these collections in snapshots.
+
+Provision telemetry.googleapis.com and cloudtrace.googleapis.com plus roles/telemetry.tracesWriter and roles/serviceusage.serviceUsageConsumer
+on the runtime account before rollout. The Go Api uses OTLP, W3C context with Cloud Run fallback,
+X-Trace-Id, structured error logs and traceId on JSON errors. Keep secrets out of spans.
+To verify, run `make dev` and `VISUAL_FOCUS=support make test-visual`, then check an authorised
+staging failure in Cloud Logging using its reference. Sampling can omit spans.
+
 ## Contributing
 
 This site is maintained by volunteers. If you have skills in web development, data, legal,
@@ -1198,20 +1215,3 @@ In All coverage, group matching reports from newest to oldest. Each group includ
 Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
 
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
-
-## Support and trace correlation
-
-Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` open a short
-bug report without sign-in. POST `/api/support` accepts create, read and reply with a browser
-generated 256-bit key. Save the private `/support/` fragment link to follow replies. Only the
-key digest is stored. Anyone holding the link can participate. There is no email delivery.
-At `/admin/support/` the server verifies an admin claim on POST `/api/admin/support` for list,
-reply, close and reopen. Keep Firestore `supportTickets` (area, traceId, authTrace, status,
-version, updated, messages) private and include them in restricted recovery backups.
-`supportLimits` holds transient minute counters. Never publish these collections in snapshots.
-
-Provision telemetry.googleapis.com and cloudtrace.googleapis.com plus roles/telemetry.tracesWriter and roles/serviceusage.serviceUsageConsumer
-on the runtime account before rollout. The Go Api uses OTLP, W3C context with Cloud Run fallback,
-X-Trace-Id, structured error logs and traceId on JSON errors. Keep secrets out of spans.
-To verify, run `make dev` and `VISUAL_FOCUS=support make test-visual`, then check an authorised
-staging failure in Cloud Logging using its reference. Sampling can omit spans.

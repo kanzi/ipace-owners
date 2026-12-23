@@ -144,3 +144,8 @@ func traceFirestore(ctx context.Context, method string, in, out any, cc *grpc.Cl
 	}
 	return err
 }
+
+// Trace the send operation regardless of which provider transport is used.
+func startResendSpan(ctx context.Context) (context.Context, trace.Span) {
+	return apiTracing().Tracer("ipace").Start(ctx, "Resend", trace.WithSpanKind(trace.SpanKindClient))
+}

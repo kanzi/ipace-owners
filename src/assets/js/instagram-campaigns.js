@@ -157,7 +157,8 @@
       try {
         renderHistory(await request(root.getAttribute('data-history-endpoint'), {}));
       } catch (error) {
-        window.ipaceErrorPanel(historyStatus, error.message, error.traceId);
+        historyStatus.textContent = error.message;
+        if (error.traceId) window.ipaceErrorPanel(historyStatus, error.message, error.traceId);
       }
       historyRefresh.disabled = false;
     }

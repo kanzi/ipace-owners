@@ -671,7 +671,13 @@ func campaignLinkDomain() string {
 
 func sendCampaignEmail(ctx context.Context, person campaignRecipient, link string, memberCount, eligibleCount int, id string) (string, error) {
 	subject, htmlBody, text := campaignEmailBodies(person, link, memberCount, eligibleCount)
-	return sendCampaignPayload(ctx, person.Email, subject, htmlBody, text, "join-reengagement", id)
+	return tracedCampaignPayload(ctx, person.Email, subject, htmlBody, text, "join-reengagement", id)
+}
+
+func tracedCampaignPayload(ctx context.Context, email, subject, htmlBody, text, category, id string) (string, error) {
+	ctx, span := startResendSpan(ctx)
+	defer span.End()
+	return sendCampaignPayload(ctx, email, subject, htmlBody, text, category, id)
 }
 
 func sendCampaignPayload(ctx context.Context, email, subject, htmlBody, text, category, id string) (string, error) {
@@ -687,7 +693,7 @@ func sendCampaignPayload(ctx context.Context, email, subject, htmlBody, text, ca
 	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(os.Getenv("RESEND_API_KEY")))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", id+"/"+campaignEmailFingerprint(email))
-	res, err := tracedRequest(http.DefaultClient, req, "Resend")
+	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return "", err
 	}
@@ -813,7 +819,7 @@ func makeMemberReferralEmailPreview(memberCount int) campaignEmailPreview {
 
 func sendMemberReferralEmail(ctx context.Context, person campaignRecipient, memberCount int, id string) (string, error) {
 	subject, htmlBody, text, _ := memberReferralEmailBodies(person, memberCount)
-	return sendCampaignPayload(ctx, person.Email, subject, htmlBody, text, "member-referral", id)
+	return tracedCampaignPayload(ctx, person.Email, subject, htmlBody, text, "member-referral", id)
 }
 
 func allMembersDriveEmailBodies(person campaignRecipient, memberCount int) (string, string, string, []campaignShareLink) {
@@ -852,5 +858,5 @@ func makeAllMembersDriveEmailPreview(memberCount int) campaignEmailPreview {
 
 func sendAllMembersDriveEmail(ctx context.Context, person campaignRecipient, memberCount int, id string) (string, error) {
 	subject, htmlBody, text, _ := allMembersDriveEmailBodies(person, memberCount)
-	return sendCampaignPayload(ctx, person.Email, subject, htmlBody, text, "all-members-drive", id)
+	return tracedCampaignPayload(ctx, person.Email, subject, htmlBody, text, "all-members-drive", id)
 }
