@@ -12,9 +12,10 @@ constitute legal advice.
 
 ## Nature of the group
 
-The I-PACE Owners' Advocacy Group is an **informal owners' advocacy initiative**. It is not
-currently incorporated as a company, charity, or formal legal entity. It does not have formal
-legal representation unless and until that changes and members are informed.
+Our UK company, [I-PACE Owners Advocacy Group Limited](https://find-and-update.company-information.service.gov.uk/company/17637439)
+(company number 17637439), is a private company limited by guarantee with no share capital.
+We operate on a not-for-profit basis. Joining the group does not authorise us to represent you,
+start proceedings or incur costs on your behalf. We would need your separate agreement.
 
 ## No legal advice
 

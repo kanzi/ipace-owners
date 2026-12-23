@@ -755,6 +755,13 @@ In All coverage, group matching reports from newest to oldest. Each group includ
 
 Reconstruct the Markdown update at `/updates/xmas-wishes-an-open-letter-to-jlr/` using the shared update layout. Preserve the seasonal headline and five evidence-backed questions in prompt 04, including the specifically disclosed Jaguar recall funding, illustrative parts-only retail pricing and the scope of LGES's H484 request, separate diagnostic and repair costs with comparison to Audi's reimbursement and Ford's issue-specific warranty extension, attribute the Stuttgart EQA judgments to published reports and distinguish the EU and UK consumer-law routes from manufacturer recalls, and place dated independent press and comparative recall article links after the group sign-off. Keep the existing Christmas image and AI illustration disclosure. No email or production publication is implied by editing the draft.
 
+## UK company
+
+On About Us and the Participation Statement link to the Companies House entry for I-PACE
+Owners Advocacy Group Limited (17637439), incorporated on 15 December 2026 as a private
+company limited by guarantee without share capital. State that the group operates on a
+not-for-profit basis. Keep the FAQ and privacy notice consistent with incorporation.
+
 ## H572 homepage
 
 Both homepage heroes use `/images/christmas-journey-2026.jpg` and link to
