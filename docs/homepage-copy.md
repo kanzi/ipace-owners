@@ -10,11 +10,15 @@ posts, announcements, briefings and other communications. Keep substantive edits
 
 ## Current launch copy
 
-### I-PACE owners working together for fair outcomes
+### Losing 10% of your range forever isn’t fair.
 
-We are an independent group of Jaguar I-PACE owners who want to engage constructively with JLR.
+H441, H484, H570, H571 and now H572 all address the same risk. Cells in the I-PACE’s
+lithium-ion battery can overheat uncontrollably. This process, known as thermal runaway, can cause a fire.
 
-Register and help shape a fair and consistent resolution for us all.
+H572 makes the 90% charge limit permanent for affected 2019–2021 I-PACEs. That means 10% less range under the same driving conditions.
+
+We have five simple questions for Jaguar Land Rover, and we’d like open answers.
+[Read our Christmas open letter to JLR](https://ipace-owners.org/updates/xmas-wishes-an-open-letter-to-jlr/).
 
 **[Join the Group](https://ipace-owners.org/join/)**
 
@@ -29,7 +33,7 @@ Free to join. It takes less than a minute.
 Many owners face the same set of problems. For now, the task is simple: register enough owners
 to show JLR there is an organised UK group ready to engage.
 
-- **H441 / H448 / H570 / H571 / H572 campaigns** — owner experiences around notification,
+- **Battery safety recalls** — owner experiences around notification,
   booking times and outcomes vary during the ongoing UK and international recall campaigns.
 - **Traction battery faults** — spontaneous power loss and capacity limiting, traction faults,
   warning lights, and loss of vehicle performance affecting a large number of owners.
@@ -89,7 +93,7 @@ important.
 
 - **Traction battery faults** — spontaneous power loss, warning lights, and loss of vehicle
   performance affecting a significant number of owners.
-- **H441 / H448 / H570 / H571 / H572 campaigns** — ongoing DVSA and international recall
+- **Battery safety recalls** — ongoing DVSA and international recall
   campaigns with varying owner experiences around notification, booking times and outcomes.
 - **HV battery work and module replacements** — some owners receive new modules or a full
   battery; others receive software updates only. Outcomes are inconsistent.
@@ -127,7 +131,7 @@ to avoid through a constructive resolution.
 - **[Current owners joined]** owners joined since 17 July 2026.
 - **[Current owners contributing data]** owners have contributed vehicle data.
 - **[Current cars registered]** cars registered.
-- Campaigns tracked: H441 / H448 / H570 / H571 / H572.
+- H572 permanent charge limit following interim limits under H570 and H571.
 - Battery warranty period: 8 years / 100,000 miles.
 - Cost to join: free.
 

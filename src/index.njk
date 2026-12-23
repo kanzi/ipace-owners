@@ -2,17 +2,22 @@
 layout: base.njk
 title: Home
 heroHeadline: "Losing 10% of your range forever isn’t fair."
-description: "Jaguar’s H572 recall permanently limits charging on affected I-PACEs. Join owners pressing for full range, fair repairs and support beyond the warranty."
+description: "From H441 to H572, I-PACE owners face a battery fire risk and lost range. Read our Christmas open letter asking Jaguar Land Rover five questions."
 date: Last Modified
 ---
 
 {% from "partials/racing-wreath.njk" import racingWreath %}
 
+{% set christmasHero %}
+  <img src="/images/christmas-journey-2026.jpg" width="1774" height="887"
+    alt="A family drives through snow with Christmas presents. The I-PACE shows 42 miles of range and 43 miles to Mum’s.">
+{% endset %}
+
 {% set h572Introduction %}
   <div class="h572-intro">
-    <p class="hero__subtitle">Jaguar’s H572 battery safety recall permanently limits charging to 90% on affected 2019–2021 I-PACEs. That means 10% less range under the same driving conditions.</p>
-    <p class="hero__subtitle">If you used to get home with 10% to spare, you now have to stop and charge or risk being stranded.</p>
-    <p class="hero__subtitle">We’re an independent international group of more than 3,000 I-PACE owners. We collect evidence of battery faults, repair delays and warranty disputes to press Jaguar Land Rover (JLR) for fair repairs and long-term support.</p>
+    <p class="hero__subtitle">H441, H484, H570, H571 and now H572 all address the same risk. Cells in the I-PACE’s lithium-ion battery can overheat uncontrollably. This process, known as thermal runaway, can cause a fire.</p>
+    <p class="hero__subtitle">H572 makes the 90% charge limit permanent for affected 2019–2021 I-PACEs. That means 10% less range under the same driving conditions.</p>
+    <p class="hero__subtitle">We have five simple questions for Jaguar Land Rover, and we’d like open answers. <a href="/updates/xmas-wishes-an-open-letter-to-jlr/">Read our Christmas open letter to JLR</a>.</p>
   </div>
 {% endset %}
 
@@ -34,9 +39,7 @@ date: Last Modified
         </div>
 
         <div class="hero__media">
-          <img src="/images/ipace-hero.png"
-            alt="A dark electric SUV on a quiet road, representing Jaguar I-PACE owners working together" width="1738"
-            height="905">
+          {{ christmasHero | safe }}
 
           <div class="launch-hero__evidence" aria-labelledby="launch-evidence-title" data-requires-auth style="display:none">
             <h2 id="launch-evidence-title">Our shared evidence is growing</h2>
@@ -60,7 +63,7 @@ date: Last Modified
   <section class="section launch-final-cta">
     <div class="container container--narrow text-center">
       <h2>Add your voice</h2>
-      <p>Join our independent group of I-PACE owners pressing JLR for a fair deal.</p>
+      <p>Join our independent international group of more than 3,000 I-PACE owners. We collect evidence of battery faults, repair delays and warranty disputes to press JLR for a fair deal.</p>
       <p>We have legal counsel within the group to help test the process and options.
         Joining does not enrol you in legal action. You decide whether to take part in any future claim.</p>
       <div class="launch-final-cta__actions">
@@ -91,9 +94,7 @@ date: Last Modified
         </div>
 
         <div class="hero__media">
-          <img src="/images/ipace-hero.png"
-            alt="A dark electric SUV on a quiet road, representing the Jaguar I-PACE owners' group" width="1738"
-            height="905">
+          {{ christmasHero | safe }}
         </div>
       </div>
     </div>
@@ -124,9 +125,8 @@ date: Last Modified
           <div class="why-item">
             <div class="why-item__dot" aria-hidden="true"></div>
             <div>
-              <strong>H441 / H448 / H570 / H571 / H572 campaigns</strong> — ongoing DVSA
-              and international recall campaigns with varying owner
-              experiences around notification, booking times and outcomes.
+              <strong>Battery safety recalls</strong> — owners report different experiences with
+              notifications, booking times and repairs.
             </div>
           </div>
 
@@ -282,9 +282,9 @@ date: Last Modified
           <span class="stat-card__note">Live aggregate</span>
         </div>
         <div class="stat-card">
-          <span class="stat-card__value">H441<span class="visually-hidden">, H448, H570, H571, H572</span></span>
-          <span class="stat-card__label">Campaigns tracked</span>
-          <span class="stat-card__note">H441 / H448 / H570 / H571 / H572</span>
+          <span class="stat-card__value">H572</span>
+          <span class="stat-card__label">Permanent charge limit</span>
+          <span class="stat-card__note">Interim limits under H570 and H571</span>
         </div>
         <div class="stat-card">
           <span class="stat-card__value">8yr</span>

@@ -322,10 +322,21 @@ Create or maintain:
 
 ## Launch Homepage Detail
 
+Both homepage heroes use `/images/christmas-journey-2026.jpg` and link to
+`/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
+Explain the shared lithium-ion battery thermal runaway risk (JLR’s “thermal overload”).
+TOPIx H420v2 covers targeted pack replacement, H441v7 monitoring software, H459v5 and
+H471v3 incomplete H441 repairs, H484v8 a higher-risk subset of packs, and H570v2
+identifies H570 (before MY21) and H571 (MY21) as interim measures ahead of permanent H572.
+Exclude H264 (range), H280 (charging improvements), H295 (loss of charging), H448 and
+H525 (coolant heater) from this sequence. Preserve existing member tags. Page 6 of JLR’s
+November 2026 US filing dates LGES production changes to October 2020. Ask when LGES first
+alerted Jaguar without assuming that was the notification date.
+
 The default homepage should be a concise, mobile-first recruitment landing page that:
 
 - Presents one organised owner voice and one primary Join call to action.
-- Use the same `heroHeadline` from homepage front matter in both modes. Lead with the group’s view that losing 10% of range forever is unfair. Define H572 as a battery safety recall for affected 2019–2021 I-PACEs, explain that a 90% charge cap means 10% less range than an unrestricted full charge under the same driving conditions and use one short sentence about a return trip that used to leave 10% to spare and now leaves no reserve. State the choice directly, stop and charge or risk being stranded. Explain how the independent international group of more than 3,000 owners brings evidence of faults, repair delays and warranty disputes to Jaguar Land Rover. Keep the Join action prominent. Place the linked November 2026 US filing, exact replacement pack exclusion and question about equivalent treatment beside the request for replacement batteries.
+- Use the same `heroHeadline` from homepage front matter in both modes. Lead with the group’s view that losing 10% of range forever is unfair. Define H572 as a battery safety recall for affected 2019–2021 I-PACEs, explain that a 90% charge cap means 10% less range than an unrestricted full charge under the same driving conditions. Link the Christmas open letter in the hero and ask for open answers to five simple questions. In the closing launch invitation, explain how the independent international group of more than 3,000 owners collects evidence of faults, repair delays and warranty disputes. Keep the Join action prominent. Place the linked November 2026 US filing, exact replacement pack exclusion and question about equivalent treatment beside the request for replacement batteries.
 - Use the shared H572 partial with a responsive four-item grid, a used-car buyer callout and source links. Keep the questions about restoring capacity and supporting owners distinct from JLR’s statements.
 - Keep the advocacy group’s focus on constructive engagement, fair outcomes and warranty support.
 - Explains that this is a UK-led initiative; overseas owners can register interest, but any
@@ -348,7 +359,7 @@ The retained full-mode homepage should include:
 - Context for traction battery faults, recall work, degradation, warranty uncertainty, and
   cars moving beyond the 8-year battery warranty.
 - Feature cards for Collective Voice, Constructive Approach, and Evidence Based.
-- A "Why now?" section mentioning traction battery faults, H441/H448/H570/H571/H572 campaign
+- A "Why now?" section mentioning traction battery faults, battery safety campaign
   and recall concerns, HV battery work and module replacements, battery State of Health concerns, vehicles
   approaching or beyond the 8-year / 100,000-mile battery warranty, and inconsistent owner
   experiences around support, loan cars, parts delays, and goodwill payments.
