@@ -12,7 +12,7 @@ heroImageAlt: "Illustration of a woman driving a right-hand-drive I-PACE on a sn
 
 Dear Jaguar Land Rover,
 
-**All I want for Christmas is the car I paid for.**
+**All I want for Xmas is the car I paid for.**
 
 There are now 3,360 of us in the I-PACE Owners’ Advocacy Group. We launched on 17 July 2026. On [24 September](/updates/after-our-first-jlr-meeting/), our founding member met Andrew Woolliscroft, your UK Director of Client Care, and Nicola Savery from your legal team. We explained what was going wrong for owners and what we hoped you’d do about it.
 
