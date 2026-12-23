@@ -32,7 +32,15 @@ date: Last Modified
         <div>
           <p class="dashboard-panel__eyebrow">Step 1 · Generate</p>
           <h3>Create a Reel with Veo 3.1</h3>
-          <p>Describe the action and sound for a 15-second Reel, including the first eight seconds and the final seven. We send the same prompt to Veo for both stages. The video is vertical (9:16) and can include adults.</p>
+          <p>Describe the action and sound for a vertical (9:16) video. Your scene can include adults.</p>
+        </div>
+        <div class="form-group stack stack--sm">
+          <label for="veo-duration">Reel length</label>
+          <select id="veo-duration" data-veo-duration aria-describedby="veo-duration-hint">
+            <option value="8" selected>8 seconds · Single clip</option>
+            <option value="15">15 seconds · Extended clip</option>
+          </select>
+          <p class="form-hint" id="veo-duration-hint">The 8-second clip uses one billable generation. Choosing 15 seconds adds a second billable request for a 7-second continuation using the same prompt.</p>
         </div>
         <div class="form-group stack stack--sm">
           <label for="veo-master-prompt">Video and sound prompt</label>
@@ -50,6 +58,7 @@ date: Last Modified
         <div data-veo-result hidden>
           <p><strong>Generation job:</strong> <span data-veo-job-id></span></p>
           <video data-veo-video hidden controls playsinline preload="metadata"></video>
+          <a data-veo-download download="ipace-reel.mp4" hidden>Download the MP4 for editing</a>
         </div>
       </form>
 

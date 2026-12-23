@@ -184,7 +184,7 @@ header.
 | `POST /api/member/survey-response` | `SubmitSurveyResponse` | Member | Validate and save one replaceable response while live, atomically updating the count-only aggregate. Audit creation, amendment and safe rejection reason only, never response content. |
 | `POST /api/admin/instagram-publish` | `AdminInstagramPublish` | Admin | Revalidate the exact draft and confirmation, process the Reel through Meta, and publish it immediately. |
 | `POST /api/admin/instagram-generate` | `AdminInstagramGenerate` | Admin | Idempotently start the explicitly confirmed, billable eight-second Veo generation operation. |
-| `POST /api/admin/instagram-generation-status` | `AdminInstagramGenerationStatus` | Admin | Poll and advance the job into the seven-second continuation, promote the 15-second master, and issue a short-lived review path. |
+| `POST /api/admin/instagram-generation-status` | `AdminInstagramGenerationStatus` | Admin | Poll the job, extend only on request, promote the 8- or 15-second master, and issue a short-lived review path. |
 | `GET/HEAD /api/instagram-media/**` | `InstagramGeneratedMedia` | Expiring bearer path | Range-stream a private completed master after constant-time token and expiry validation. |
 | `GET /api/public-stats` | `PublicStats` | No | Return the generated anonymised aggregate snapshot. |
 | `GET /api/survey-participation` | `SurveyParticipation` | No | Return only the fixed published September survey response total; cache for 60 seconds, never expose answers or identities. |
@@ -250,12 +250,13 @@ sheet and chart format without exposing member data.
   `sourceCampaignId`. Reserve before contacting Meta; a published retry returns the existing
   media ID. Cache supported provider insights without making history depend on their availability.
 - The Instagram video prompt starts blank. Optional vehicle and UK road details are editable
-  in the same field. Both Veo stages receive the same trimmed text, no hidden creative directions
+  in the same field. All requested Veo stages receive the same trimmed text, no hidden creative directions
   or negative prompt, and `personGeneration: allow_adult`. Keep review campaign-specific.
 - Store Veo generation state in `instagramGenerationJobs`, keyed by a hash of the browser request
-  ID. Keep generation and publication ledgers separate. A job progresses from initial generation
-  through a transactionally claimed seven-second Veo video extension to a private versioned
-  master. Concurrent status polls must not duplicate either billable provider operation, and
+  ID. Keep generation and publication ledgers separate. Persist and return `durationSeconds`.
+  Default new jobs to 8 and promote directly. Only 15 (including legacy jobs without that
+  field) uses a transactionally claimed seven-second extension. Reject other values and
+  duration changes on replay. Concurrent status polls must not duplicate either billable provider operation, and
   generation never publishes as a side effect.
 - Regenerate private member snapshots after vehicle, SoH, or service-event writes. Regenerate
   public aggregate snapshots after Join, vehicle, SoH, and service-event writes, using only

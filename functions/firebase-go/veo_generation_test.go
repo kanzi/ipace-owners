@@ -104,7 +104,7 @@ func TestInstagramGenerateRequiresExplicitBillableConfirmation(t *testing.T) {
 	})
 	veoAuthorize = func(context.Context, *http.Request) error { return nil }
 	called := false
-	veoReserveJob = func(context.Context, string, string, veoConfig) (veoGenerationJob, bool, error) {
+	veoReserveJob = func(context.Context, string, string, int, veoConfig) (veoGenerationJob, bool, error) {
 		called = true
 		return veoGenerationJob{}, false, nil
 	}
@@ -124,7 +124,11 @@ func TestInstagramGenerateStartsOneIdempotentVertexOperation(t *testing.T) {
 	})
 	veoAuthorize = func(context.Context, *http.Request) error { return nil }
 	job := veoGenerationJob{ID: "veo-aaaaaaaaaaaaaaaaaaaaaaaa", Prompt: "car", Status: "starting", Phase: "initial", ModelID: config.ModelID, Location: config.Location}
-	veoReserveJob = func(context.Context, string, string, veoConfig) (veoGenerationJob, bool, error) {
+	veoReserveJob = func(_ context.Context, _, _ string, duration int, _ veoConfig) (veoGenerationJob, bool, error) {
+		if duration != 8 {
+			t.Fatalf("default duration = %d", duration)
+		}
+		job.DurationSeconds = duration
 		return job, true, nil
 	}
 	starts := 0
@@ -138,6 +142,59 @@ func TestInstagramGenerateStartsOneIdempotentVertexOperation(t *testing.T) {
 	AdminInstagramGenerate(res, req)
 	if res.Code != http.StatusAccepted || starts != 1 || !strings.Contains(res.Body.String(), `"status":"processing"`) {
 		t.Fatalf("status=%d starts=%d body=%s", res.Code, starts, res.Body.String())
+	}
+}
+
+func TestVeoRejectsUnsupportedDurationBeforeReservation(t *testing.T) {
+	setVeoTestConfig(t)
+	originalAuth, originalReserve := veoAuthorize, veoReserveJob
+	t.Cleanup(func() { veoAuthorize, veoReserveJob = originalAuth, originalReserve })
+	veoAuthorize = func(context.Context, *http.Request) error { return nil }
+	veoReserveJob = func(context.Context, string, string, int, veoConfig) (veoGenerationJob, bool, error) {
+		t.Fatal("invalid duration reserved a billable job")
+		return veoGenerationJob{}, false, nil
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/instagram-generate", strings.NewReader(`{"requestId":"1234567890abcdef","durationSeconds":12,"prompt":"car","confirmation":"GENERATE VIDEO"}`))
+	res := httptest.NewRecorder()
+	AdminInstagramGenerate(res, req)
+	if res.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d", res.Code)
+	}
+}
+
+func TestVeoEightSecondsPromotesInitialClipDirectly(t *testing.T) {
+	config := setVeoTestConfig(t)
+	fetch, claim, promote, update, issue := veoFetchOperation, veoClaimExtension, veoPromoteMaster, veoUpdateJob, veoIssueDelivery
+	t.Cleanup(func() {
+		veoFetchOperation, veoClaimExtension, veoPromoteMaster, veoUpdateJob, veoIssueDelivery = fetch, claim, promote, update, issue
+	})
+	job := veoGenerationJob{ID: "veo-aaaaaaaaaaaaaaaaaaaaaaaa", DurationSeconds: 8, Status: "processing", Phase: "initial", OperationName: "initial"}
+	uri := "gs://" + config.Bucket + "/work/" + job.ID + "/initial/sample_0.mp4"
+	veoFetchOperation = func(context.Context, veoConfig, string) (veoOperation, error) {
+		var op veoOperation
+		err := json.Unmarshal([]byte(`{"done":true,"response":{"videos":[{"gcsUri":"`+uri+`"}]}}`), &op)
+		return op, err
+	}
+	veoClaimExtension = func(context.Context, veoGenerationJob, string) (veoGenerationJob, bool, error) {
+		t.Fatal("eight-second job requested extension")
+		return veoGenerationJob{}, false, nil
+	}
+	veoPromoteMaster = func(_ context.Context, _ veoConfig, id, source string) (string, error) {
+		if id != job.ID || source != uri {
+			t.Fatal("unexpected source", id, source)
+		}
+		return "masters/test.mp4", nil
+	}
+	var saved veoGenerationJob
+	veoUpdateJob = func(_ context.Context, j veoGenerationJob) error { saved = j; return nil }
+	veoIssueDelivery = func(context.Context, veoGenerationJob) (string, error) { return "/test.mp4", nil }
+	result, err := progressVeoGeneration(context.Background(), job)
+	if err != nil || saved.Status != "completed" || saved.MasterObject != "masters/test.mp4" || saved.OperationName != "" {
+		t.Fatalf("saved=%#v err=%v", saved, err)
+	}
+	response, err := veoResponse(context.Background(), result)
+	if err != nil || response.DurationSeconds != 8 || response.MediaPath != "/test.mp4" || !strings.Contains(response.Message, "8-second") {
+		t.Fatalf("response=%#v err=%v", response, err)
 	}
 }
 
@@ -169,7 +226,7 @@ func TestProgressVeoGenerationStartsSevenSecondExtension(t *testing.T) {
 		return "extension-operation", nil
 	}
 	veoUpdateJob = func(context.Context, veoGenerationJob) error { return nil }
-	job := veoGenerationJob{ID: "veo-aaaaaaaaaaaaaaaaaaaaaaaa", Prompt: "master", Status: "processing", Phase: "initial", OperationName: "initial-operation", ModelID: config.ModelID}
+	job := veoGenerationJob{DurationSeconds: 15, ID: "veo-aaaaaaaaaaaaaaaaaaaaaaaa", Prompt: "master", Status: "processing", Phase: "initial", OperationName: "initial-operation", ModelID: config.ModelID}
 	progressed, err := progressVeoGeneration(context.Background(), job)
 	if err != nil {
 		t.Fatal(err)
