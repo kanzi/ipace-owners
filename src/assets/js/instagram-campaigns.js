@@ -55,6 +55,12 @@
     var historyRefresh = root.querySelector('[data-instagram-history-refresh]');
     var newButton = root.querySelector('[data-instagram-new]');
     var workspaceTitle = root.querySelector('[data-instagram-workspace-title]');
+    var saveButtons = root.querySelectorAll('[data-instagram-save]');
+    var saveMessages = root.querySelectorAll('[data-instagram-save-status]');
+    var renew = root.querySelector('[data-instagram-renew]');
+    var busy = false;
+    var generating = false;
+    var historySequence = 0;
     var current = null;
     var savedCampaignID = '';
     var sourceCampaignID = '';
@@ -67,12 +73,41 @@
         campaignId: savedCampaignID,
         sourceCampaignId: sourceCampaignID,
         name: name.value,
+        prompt: generatePrompt.value,
+        modelId: model.value,
+        durationSeconds: Number(duration.value),
         mediaPath: mediaPath.value,
         caption: caption.value,
         mediaReviewed: mediaReviewed.checked
       };
     }
+    function savedMessage(message) {
+      saveMessages.forEach(function (item) { item.textContent = message; });
+    }
+
+    function privateJob() {
+      var match = mediaPath.value.match(/^\/api\/instagram-media\/(veo-[a-f0-9]{24})\//);
+      return match && match[1];
+    }
+
+    function setBusy(value) {
+      busy = value;
+      model.disabled = duration.disabled = busy || generating;
+      previewButton.disabled = value || duration.disabled;
+      [name, caption, mediaPath, mediaReviewed, generatePrompt, generateConfirm].forEach(function (field) { field.disabled = value; });
+      generateForm.querySelectorAll('[data-veo-context]').forEach(function (button) { button.disabled = value; });
+
+      generateButton.disabled = value || duration.disabled;
+      renew.disabled = value || generating;
+      newButton.disabled = value || duration.disabled;
+      saveButtons.forEach(function (button) { button.disabled = value || duration.disabled; });
+      historyList.querySelectorAll('button').forEach(function (button) { button.disabled = value || duration.disabled; });
+    }
+
     function invalidate() {
+      savedMessage('');
+      renew.hidden = !privateJob();
+      previewVideo.pause();
       current = null;
       preview.hidden = true;
       confirm.value = '';
@@ -83,7 +118,7 @@
     function updateCount() { count.textContent = caption.value.length; }
     caption.addEventListener('input', function () { updateCount(); invalidate(); });
     name.addEventListener('input', invalidate);
-    mediaPath.addEventListener('input', invalidate);
+    mediaPath.addEventListener('input', function () { mediaReviewed.checked = false; invalidate(); });
     mediaReviewed.addEventListener('change', invalidate);
     updateCount();
 
@@ -100,12 +135,34 @@
       return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
     }
 
+    function resetGeneration(campaign) {
+      generatePrompt.value = campaign.prompt || '';
+      model.value = campaign.modelId || model.options[0].value;
+      duration.value = String(campaign.durationSeconds || 8);
+      generateConfirm.value = '';
+      generateVideo.pause();
+      generateVideo.removeAttribute('src');
+      generateVideo.load();
+      generateResult.hidden = true;
+      generateStatus.textContent = 'No generation job is running.';
+      if (privateJob()) {
+        generateResult.hidden = false;
+        generateJobID.textContent = privateJob();
+        generateVideo.src = mediaPath.value;
+        generateVideo.hidden = false;
+        download.href = mediaPath.value;
+        download.hidden = false;
+        generateStatus.textContent = 'If the link has expired, renew it in Step 2.';
+      }
+    }
+
     function openCampaign(campaign, clone) {
       savedCampaignID = clone ? '' : campaign.campaignId;
       sourceCampaignID = clone ? campaign.campaignId : (campaign.sourceCampaignId || '');
       name.value = clone ? campaign.name + ' repost' : campaign.name;
       mediaPath.value = campaign.mediaPath;
       caption.value = campaign.caption;
+      resetGeneration(campaign);
       mediaReviewed.checked = false;
       workspaceTitle.textContent = clone ? 'Edit and repost “' + campaign.name + '”' : 'Edit “' + campaign.name + '”';
       updateCount();
@@ -116,7 +173,9 @@
 
     function renderHistory(history) {
       historyList.replaceChildren();
-      var campaigns = history.campaigns || [];
+      var campaigns = (history.campaigns || []).slice().sort(function (a, b) {
+        return Number(b.status === 'draft') - Number(a.status === 'draft');
+      });
       if (!campaigns.length) {
         var empty = document.createElement('p');
         empty.textContent = 'No Instagram campaigns have been saved yet.';
@@ -141,6 +200,7 @@
         }
         var action = document.createElement('button');
         action.type = 'button';
+        action.disabled = busy || duration.disabled;
         action.className = 'btn btn--secondary';
         action.textContent = campaign.status === 'draft' ? 'Edit draft' : 'Edit and repost';
         action.addEventListener('click', function () { openCampaign(campaign, campaign.status !== 'draft'); });
@@ -151,11 +211,15 @@
     }
 
     async function loadHistory() {
+      var sequence = ++historySequence;
       historyRefresh.disabled = true;
       historyStatus.textContent = 'Loading Instagram campaign history…';
       try {
-        renderHistory(await request(root.getAttribute('data-history-endpoint'), {}));
+        var history = await request(root.getAttribute('data-history-endpoint'), {});
+        if (sequence !== historySequence) return;
+        renderHistory(history);
       } catch (error) {
+        if (sequence !== historySequence) return;
         historyStatus.textContent = error.message;
       }
       historyRefresh.disabled = false;
@@ -167,6 +231,9 @@
       current = null;
       name.value = '';
       mediaPath.value = defaultMediaPath;
+      caption.value = '';
+      resetGeneration({});
+      updateCount();
       mediaReviewed.checked = false;
       workspaceTitle.textContent = 'Create an Instagram campaign';
       invalidate();
@@ -176,6 +243,46 @@
 
     historyRefresh.addEventListener('click', loadHistory);
     newButton.addEventListener('click', createNew);
+
+    saveButtons.forEach(function (button) {
+      button.addEventListener('click', async function () {
+        if (busy || duration.disabled) return;
+        invalidate();
+        setBusy(true);
+        mediaReviewed.checked = false;
+        generateConfirm.value = '';
+        var input = draft();
+        savedMessage('Saving…');
+        try {
+          var saved = await request(root.getAttribute('data-preview-endpoint'), Object.assign({ saveOnly: true }, input));
+          savedCampaignID = saved.campaignId;
+          if (!name.value.trim()) name.value = saved.name;
+          workspaceTitle.textContent = 'Edit “' + saved.name + '”';
+          savedMessage('Draft saved.');
+          status.textContent = 'Preview again before publishing.';
+          loadHistory();
+        } catch (error) {
+          savedMessage(error.message);
+        } finally {
+          setBusy(false);
+        }
+      });
+    });
+
+    renew.addEventListener('click', async function () {
+      var jobId = privateJob();
+      if (!jobId || busy || duration.disabled) return;
+      invalidate();
+      setBusy(true);
+      try {
+        var result = await request(root.getAttribute('data-generation-status-endpoint'), { jobId: jobId, restoreOnly: true });
+        if (privateJob() === jobId) {
+          renderGeneration(result);
+          savedMessage('Link renewed. Save the draft to keep it.');
+        }
+      } catch (error) { savedMessage(error.message); }
+      finally { setBusy(false); }
+    });
 
     function requestID() {
       if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
@@ -193,14 +300,15 @@
             return;
           }
           generatePrompt.value = next;
+          invalidate();
           generateConfirm.value = '';
         }
         generatePrompt.focus();
       });
     });
-    model.addEventListener('change', function () { generateConfirm.value = ''; });
-    duration.addEventListener('change', function () { generateConfirm.value = ''; });
-    generatePrompt.addEventListener('input', function () { generateConfirm.value = ''; });
+    model.addEventListener('change', function () { generateConfirm.value = ''; invalidate(); });
+    duration.addEventListener('change', function () { generateConfirm.value = ''; invalidate(); });
+    generatePrompt.addEventListener('input', function () { generateConfirm.value = ''; invalidate(); });
 
     function rememberJob(jobID) {
       try { window.localStorage.setItem(generationStorageKey, jobID); } catch { /* storage is optional */ }
@@ -211,16 +319,16 @@
     }
 
     function lockGenerationOptions(locked) {
-      model.disabled = locked;
-      duration.disabled = locked;
+      generating = locked;
+      setBusy(busy);
     }
 
     function renderGeneration(result) {
       generateVideo.hidden = true;
       download.hidden = true;
       download.removeAttribute('href');
-      if (duration.disabled && result.durationSeconds) duration.value = String(result.durationSeconds);
-      if (model.disabled && result.modelId) model.value = result.modelId;
+      if (generating && result.durationSeconds) duration.value = String(result.durationSeconds);
+      if (generating && result.modelId) model.value = result.modelId;
       lockGenerationOptions(result.status !== 'completed' && result.status !== 'failed');
       generateJobID.textContent = result.jobId;
       generateResult.hidden = false;
@@ -260,7 +368,9 @@
 
     generateForm.addEventListener('submit', async function (event) {
       event.preventDefault();
-      generateButton.disabled = true;
+      if (busy || generating) return;
+      invalidate();
+      mediaReviewed.checked = false;
       lockGenerationOptions(true);
       generateResult.hidden = true;
       generateVideo.pause();
@@ -294,10 +404,13 @@
 
     draftForm.addEventListener('submit', async function (event) {
       event.preventDefault();
-      previewButton.disabled = true;
+      if (busy || duration.disabled) return;
+      invalidate();
+      setBusy(true);
+      var input = draft();
       status.textContent = 'Validating the draft…';
       try {
-        current = await request(root.getAttribute('data-preview-endpoint'), draft());
+        current = await request(root.getAttribute('data-preview-endpoint'), input);
         savedCampaignID = current.campaignId;
         sourceCampaignID = current.sourceCampaignId || sourceCampaignID;
         previewVideo.src = current.mediaPath;
@@ -313,12 +426,13 @@
         invalidate();
         status.textContent = error.message;
       }
-      previewButton.disabled = false;
+      setBusy(false);
     });
 
     publishForm.addEventListener('submit', async function (event) {
       event.preventDefault();
-      if (!current) return;
+      if (!current || busy || duration.disabled) return;
+      setBusy(true);
       publishButton.disabled = true;
       status.textContent = 'Uploading, processing and publishing the Reel…';
       try {
@@ -332,15 +446,21 @@
         });
         confirm.value = '';
         confirm.disabled = true;
+        sourceCampaignID = current ? current.campaignId : savedCampaignID;
+        savedCampaignID = '';
+        invalidate();
+        mediaReviewed.checked = false;
+        workspaceTitle.textContent = 'Create a repost';
         status.textContent = 'Published successfully as Instagram media ' + result.mediaId + '.';
         loadHistory();
       } catch (error) {
         status.textContent = error.message;
-        publishButton.disabled = !current.configured;
-      }
+        publishButton.disabled = !current || !current.configured;
+      } finally { setBusy(false); }
     });
 
-    loadHistory();
+    document.addEventListener('admin:data', loadHistory);
+    if (window.firebase && window.firebase.auth().currentUser) loadHistory();
   }
 
   document.querySelectorAll('[data-instagram-campaign]').forEach(initialise);

@@ -21,13 +21,14 @@ date: Last Modified
   <div class="auth-content" data-admin-content hidden>
     <div class="stack instagram-campaigns" data-instagram-campaign data-preview-endpoint="/api/admin/instagram-preview" data-publish-endpoint="/api/admin/instagram-publish" data-history-endpoint="/api/admin/instagram-campaign-history" data-generate-endpoint="/api/admin/instagram-generate" data-generation-status-endpoint="/api/admin/instagram-generation-status">
     <section class="dashboard-panel" id="instagram-history" aria-labelledby="instagram-history-title">
-      <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Campaign history</p><h2 class="dashboard-panel__title" id="instagram-history-title">Previous Instagram campaigns</h2><p>Reopen a draft or create an editable repost without changing the original published record.</p></div><div class="cluster"><button type="button" class="btn btn--primary" data-instagram-new>Create new campaign</button><button type="button" class="btn btn--secondary" data-instagram-history-refresh>Refresh history</button></div></div>
+      <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Campaign history</p><h2 class="dashboard-panel__title" id="instagram-history-title">Previous Instagram campaigns</h2><p>Drafts appear first. Edit a draft or make a copy of a published post.</p></div><div class="cluster"><button type="button" class="btn btn--primary" data-instagram-new>Create new campaign</button><button type="button" class="btn btn--secondary" data-instagram-history-refresh>Refresh history</button></div></div>
       <p data-instagram-history-status role="status" aria-live="polite">Loading Instagram campaign history…</p>
       <div class="email-campaign-history" data-instagram-history-list></div>
     </section>
 
     <section class="dashboard-panel" id="instagram-workspace">
-      <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Campaign workspace</p><h2 class="dashboard-panel__title" data-instagram-workspace-title>Create an Instagram campaign</h2><p>Previewing never posts: it saves the draft and returns the exact server confirmation required to publish.</p></div></div>
+      <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Campaign workspace</p><h2 class="dashboard-panel__title" data-instagram-workspace-title>Create an Instagram campaign</h2><p>Save a draft at any stage. Previewing never posts. You’ll confirm the final Reel separately.</p></div></div>
+        <div class="form-group"><label for="instagram-campaign-name">Campaign name</label><input id="instagram-campaign-name" data-instagram-name maxlength="100" placeholder="Christmas letter" required form="instagram-draft-form"><p class="form-hint">Used only in campaign history.</p></div>
       <form class="stack email-campaign-step" data-veo-generate>
         <div>
           <p class="dashboard-panel__eyebrow">Step 1 · Generate</p>
@@ -60,6 +61,7 @@ date: Last Modified
           </div>
           <textarea id="veo-master-prompt" data-veo-prompt rows="10" maxlength="12000" required aria-describedby="veo-context-hint"></textarea>
         </div>
+        <div class="cluster"><button type="button" class="btn btn--secondary" data-instagram-save>Save draft</button><span role="status" data-instagram-save-status></span></div>
         <p class="form-hint">Generation is billable and never publishes to Instagram. Google processes the video in <code>us-central1</code>. The site and private media storage remain in London.</p>
         <div class="form-group"><label for="veo-generate-confirm">Type <strong>GENERATE VIDEO</strong> to acknowledge the billable request</label><input type="text" id="veo-generate-confirm" data-veo-confirm autocomplete="off"></div>
         <button type="submit" class="btn btn--primary" data-veo-generate-button>Start Veo generation</button>
@@ -72,9 +74,9 @@ date: Last Modified
       </form>
 
       <div><p class="dashboard-panel__eyebrow">Step 2 · Review and publish</p><h3>Review the generated master and prepare the post</h3></div>
-      <form class="stack" data-instagram-draft>
-        <div class="form-group"><label for="instagram-campaign-name">Campaign name</label><input id="instagram-campaign-name" data-instagram-name maxlength="100" placeholder="August owner update" required><p class="form-hint">Used in campaign history; it is not published to Instagram.</p></div>
+      <form class="stack" id="instagram-draft-form" data-instagram-draft>
         <div class="form-group"><label for="instagram-media-path">Public video path</label><input id="instagram-media-path" data-instagram-media-path value="/i-pace-owners-insta-launch-with-text.mp4" placeholder="Generate a Veo master or enter an approved site-relative MP4/MOV path" required><p class="form-hint">The approved launch Reel is selected by default. A completed Veo job replaces it with an expiring, unguessable delivery path backed by the private master.</p></div>
+        <button type="button" class="btn btn--secondary" data-instagram-renew hidden>Replace expired video link</button>
         <figure class="instagram-approved-reel"><figcaption><strong>Approved launch Reel</strong><span>This is the default video. Check the selected path before previewing.</span></figcaption><video controls playsinline preload="metadata" src="/i-pace-owners-insta-launch-with-text.mp4" data-instagram-approved-reel>Approved launch Reel</video></figure>
         <div class="form-group"><label for="instagram-caption">Caption</label><textarea id="instagram-caption" data-instagram-caption rows="18" maxlength="2200" required>I-PACE owners are stronger when we speak together.
 
@@ -90,7 +92,11 @@ Join through the link in our bio, then share this with another I-PACE owner.
 
 #JaguarIPACE #IPACE #ElectricVehicles #EVOwners #OwnersTogether</textarea><p class="form-hint"><span data-instagram-caption-count>0</span>/2200 characters. Instagram captions do not provide a clickable website link, so keep the call to use the bio link.</p></div>
         <label class="checkbox-row" for="instagram-media-reviewed"><input id="instagram-media-reviewed" type="checkbox" data-instagram-media-reviewed><span>I watched the complete final video and checked that the picture, sound and caption match this campaign. Any dramatisation is clearly identified.</span></label>
-        <button type="submit" class="btn btn--primary" data-instagram-preview-button>Validate and preview</button>
+        <div class="cluster">
+          <button type="button" class="btn btn--secondary" data-instagram-save>Save draft</button>
+          <button type="submit" class="btn btn--primary" data-instagram-preview-button>Validate and preview</button>
+        </div>
+        <p role="status" data-instagram-save-status></p>
       </form>
 
       <section class="email-preview instagram-preview" data-instagram-preview hidden aria-labelledby="instagram-preview-title">

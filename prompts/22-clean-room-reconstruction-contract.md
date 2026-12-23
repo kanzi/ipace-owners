@@ -792,3 +792,15 @@ Keep the staging deploy job serialised. For both Hosting passes use a staging-on
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
 
 On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
+
+## Instagram drafts
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.

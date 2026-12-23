@@ -571,6 +571,17 @@ output. Watch the result and scan the code. The editor does not replace the priv
 in the admin form. To publish the edit, use the approved site-relative export workflow
 below and preview the finished file.
 
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.
+
 Completed jobs receive a short-lived, unguessable `/api/instagram-media/**` delivery URL. The
 Function validates its hashed token and expiry before range-streaming the private master for
 browser review and Meta ingestion; the underlying GCS object remains private. An administrator

@@ -41,7 +41,8 @@ type veoGenerateRequest struct {
 }
 
 type veoStatusRequest struct {
-	JobID string `json:"jobId"`
+	RestoreOnly bool   `json:"restoreOnly"`
+	JobID       string `json:"jobId"`
 }
 
 type veoGenerationJob struct {
@@ -126,6 +127,14 @@ var veoHTTPClient = func(ctx context.Context) (*http.Client, error) {
 	return google.DefaultClient(ctx, "https://www.googleapis.com/auth/cloud-platform")
 }
 
+func validInstagramModel(id string) bool {
+	switch id {
+	case "veo-3.1-generate-001", "veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001":
+		return true
+	}
+	return false
+}
+
 func AdminInstagramGenerate(w http.ResponseWriter, r *http.Request) {
 	if cors(w, r) || rejectDisallowedOrigin(w, r) {
 		return
@@ -149,13 +158,12 @@ func AdminInstagramGenerate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "Veo generation is not configured"})
 		return
 	}
-	switch input.ModelID {
-	case "": // Older clients use the deployment default.
-	case "veo-3.1-generate-001", "veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001":
+	if input.ModelID != "" {
+		if !validInstagramModel(input.ModelID) {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Choose a supported Veo model"})
+			return
+		}
 		config.ModelID = input.ModelID
-	default:
-		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Choose a supported Veo model"})
-		return
 	}
 	if input.DurationSeconds != 8 && input.DurationSeconds != 15 {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Choose an 8 or 15 second Reel"})
@@ -223,6 +231,10 @@ func AdminInstagramGenerationStatus(w http.ResponseWriter, r *http.Request) {
 	job, err := veoLoadJob(r.Context(), input.JobID)
 	if err != nil {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Generation job not found"})
+		return
+	}
+	if input.RestoreOnly && job.Status != "completed" {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "Only a completed video can be restored"})
 		return
 	}
 	job, err = progressVeoGeneration(r.Context(), job)

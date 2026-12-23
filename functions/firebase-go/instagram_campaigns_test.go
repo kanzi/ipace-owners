@@ -183,3 +183,83 @@ func TestFetchInstagramInsightsParsesSupportedMetrics(t *testing.T) {
 		t.Fatalf("result=%#v err=%v", result, err)
 	}
 }
+
+func TestInstagramSaveIncompleteDraft(t *testing.T) {
+	auth, save := instagramCampaignAuthorize, instagramCampaignSaveDraft
+	t.Cleanup(func() { instagramCampaignAuthorize, instagramCampaignSaveDraft = auth, save })
+	instagramCampaignAuthorize = func(context.Context, *http.Request) error { return nil }
+	calls := 0
+	instagramCampaignSaveDraft = func(_ context.Context, in instagramDraftRequest, p instagramPreview) (instagramCampaignRecord, error) {
+		calls++
+		if !in.SaveOnly || in.MediaReviewed || in.Prompt != "Winter drive" || in.DurationSeconds != 8 || in.ModelID != "veo-3.1-fast-generate-001" || p.Name != "Winter drive" || p.Confirmation != "" || !instagramCampaignIDRegexp.MatchString(p.CampaignID) {
+			t.Fatalf("invalid draft %#v %#v", in, p)
+		}
+		return instagramCampaignRecord{CampaignID: p.CampaignID, Name: p.Name, Status: "draft", Prompt: in.Prompt}, nil
+	}
+	for _, tc := range []struct {
+		body string
+		want int
+	}{
+		{`{"saveOnly":true,"prompt":"Winter drive","modelId":"veo-3.1-fast-generate-001","durationSeconds":8}`, 200},
+		{`{"saveOnly":true}`, 400},
+		{`{"saveOnly":true,"name":"Draft","mediaPath":"https://example.org/reel.mp4"}`, 400},
+		{`{"saveOnly":true,"name":"Draft","durationSeconds":6}`, 400},
+		{`{"saveOnly":true,"name":"Draft","modelId":"unknown"}`, 400},
+		{`{"saveOnly":true,"prompt":"` + strings.Repeat("a", 12001) + `"}`, 400},
+		{`{"prompt":"Winter drive"}`, 400},
+	} {
+		req := httptest.NewRequest("POST", "/api/admin/instagram-preview", strings.NewReader(tc.body))
+		res := httptest.NewRecorder()
+		AdminInstagramPreview(res, req)
+		if res.Code != tc.want || strings.Contains(res.Body.String(), "confirmation") {
+			t.Fatalf("%d %s", res.Code, res.Body.String())
+		}
+	}
+	if calls != 1 {
+		t.Fatal("unexpected saves", calls)
+	}
+}
+
+func TestInstagramSavedDraftRequiresNewPreview(t *testing.T) {
+	auth, load, reserve := instagramCampaignAuthorize, instagramCampaignLoad, instagramCampaignReserve
+	t.Cleanup(func() {
+		instagramCampaignAuthorize, instagramCampaignLoad, instagramCampaignReserve = auth, load, reserve
+	})
+	instagramCampaignAuthorize = func(context.Context, *http.Request) error { return nil }
+	instagramCampaignLoad = func(context.Context, string) (instagramCampaignRecord, error) {
+		return instagramCampaignRecord{Status: "draft", Name: "Winter", Caption: "Hello", MediaPath: "/reel.mp4", NeedsPreview: true}, nil
+	}
+	instagramCampaignReserve = func(context.Context, instagramPreview) (string, error) {
+		t.Fatal("unreviewed draft reserved")
+		return "", nil
+	}
+	p, err := previewInstagramCampaign(instagramDraftRequest{Name: "Winter", Caption: "Hello", MediaPath: "/reel.mp4", MediaReviewed: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("POST", "/api/admin/instagram-publish", strings.NewReader(`{"campaignId":"instagram-aaaaaaaaaa","name":"Winter","caption":"Hello","mediaPath":"/reel.mp4","mediaReviewed":true,"confirmation":"`+p.Confirmation+`"}`))
+	res := httptest.NewRecorder()
+	AdminInstagramPublish(res, req)
+	if res.Code != 409 || !strings.Contains(res.Body.String(), "preview again") {
+		t.Fatal(res.Code, res.Body.String())
+	}
+}
+
+func TestInstagramDraftRenewCannotAdvanceGeneration(t *testing.T) {
+	auth, load, fetch := veoAuthorize, veoLoadJob, veoFetchOperation
+	t.Cleanup(func() { veoAuthorize, veoLoadJob, veoFetchOperation = auth, load, fetch })
+	veoAuthorize = func(context.Context, *http.Request) error { return nil }
+	veoLoadJob = func(context.Context, string) (veoGenerationJob, error) {
+		return veoGenerationJob{Status: "processing", OperationName: "processing"}, nil
+	}
+	veoFetchOperation = func(context.Context, veoConfig, string) (veoOperation, error) {
+		t.Fatal("unexpected Veo call")
+		return veoOperation{}, nil
+	}
+	req := httptest.NewRequest("POST", "/api/admin/instagram-generation-status", strings.NewReader(`{"jobId":"veo-aaaaaaaaaaaaaaaaaaaaaaaa","restoreOnly":true}`))
+	res := httptest.NewRecorder()
+	AdminInstagramGenerationStatus(res, req)
+	if res.Code != 409 {
+		t.Fatal(res.Code, res.Body.String())
+	}
+}

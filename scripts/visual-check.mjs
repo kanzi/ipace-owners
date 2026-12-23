@@ -751,6 +751,47 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   assert.equal(submitted.modelId, 'veo-3.1-lite-generate-001');
   assert.equal(submitted.durationSeconds, 15);
   await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+
+  const saves = [];
+  await page.route('**/api/admin/instagram-preview', route => {
+    const input = route.request().postDataJSON();
+    assert.equal(input.saveOnly, true);
+    assert.equal(input.mediaReviewed, false);
+    assert.equal(input.confirmation, undefined);
+    saves.push(input);
+    return route.fulfill({ json: { ...input, name: 'Winter', status: 'draft', campaignId: 'instagram-saved00000' } });
+  });
+  await page.route('**/api/admin/instagram-campaign-history', route => route.fulfill({ json: { campaigns: [
+    { campaignId: 'instagram-published-example', status: 'published', name: 'Original', caption: 'Original post', mediaPath: '/reel.mp4' },
+    { ...saves.at(-1), name: 'Winter', status: 'draft', campaignId: 'instagram-saved00000' }
+  ] } }));
+  await page.locator('[data-instagram-name]').fill('Winter');
+  await page.locator('[data-instagram-caption]').fill('');
+  await page.locator('[data-instagram-media-path]').fill('');
+  await page.locator('[data-instagram-save]').first().click();
+  await expect(page.locator('[data-instagram-history-list] h3').first()).toHaveText('Winter');
+  assert.equal(saves[0].prompt, brief);
+  assert.equal(saves[0].campaignId, '');
+  await page.locator('[data-instagram-new]').click();
+  await expect(prompt).toHaveValue('');
+  await page.getByRole('button', { name: 'Edit draft' }).click();
+  await expect(prompt).toHaveValue(brief);
+  await expect(model).toHaveValue('veo-3.1-lite-generate-001');
+  await expect(duration).toHaveValue('15');
+  await expect(confirmation).toHaveValue('');
+  await expect(page.locator('[data-instagram-media-reviewed]')).not.toBeChecked();
+  await page.locator('[data-instagram-caption]').fill('Revised caption');
+  await page.locator('[data-instagram-save]').last().click();
+  await expect(page.locator('[data-instagram-save-status]').last()).toHaveText('Draft saved.');
+  assert.equal(saves[1].campaignId, 'instagram-saved00000');
+  assert.equal(saves[1].caption, 'Revised caption');
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+  await captureForm('saved');
+  await page.getByRole('button', { name: 'Edit and repost' }).click();
+  await page.locator('[data-instagram-save]').first().click();
+  await expect(page.locator('[data-instagram-save-status]').first()).toHaveText('Draft saved.');
+  assert.equal(saves[2].campaignId, '');
+  assert.equal(saves[2].sourceCampaignId, 'instagram-published-example');
   await page.close();
 }
 

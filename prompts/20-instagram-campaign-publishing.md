@@ -27,7 +27,7 @@ commenting or direct messaging. Scheduling and paid promotion are future work an
 implied by the initial publish-now interface. Reserve the deterministic campaign ID in the
 `instagramCampaigns` Firestore ledger before contacting Meta; completed IDs return the existing
 media ID, while processing or failed IDs require operator verification rather than a blind retry.
-List drafts and previous publications newest-first. Reopen drafts in place. “Edit and repost”
+List drafts first, then previous publications, newest first in each group. Reopen drafts in place. “Edit and repost”
 must create a new record with `sourceCampaignId`, never mutate a published record. For published
 media, retrieve supported Reel insights (`views`, `reach`, `likes`, `comments`, `saved`, `shares`,
 and `total_interactions`) server-side and cache them for 15 minutes. Insight failure must not hide
@@ -243,3 +243,15 @@ Add Go tests for admin authorization, strict request decoding, media-path allowl
 caption limits, review confirmation, exact publish confirmation, configuration failure and
 provider failure. Add browser contract tests for token use, preview invalidation and disabled
 publish controls. Run `make test` and `make build`.
+
+## Instagram drafts
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.
