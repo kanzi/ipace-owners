@@ -1,5 +1,8 @@
 # Clean-room Reconstruction Contract
 
+Declare `github.com/kanzi/ipace-owners/functions/firebase-go` in `functions/firebase-go/go.mod`.
+Use its `internal/authlink` package for both sign-in email and re-engagement links.
+
 Preserve Hosting redirects `/auth/action` and `/auth/action/` → `/__/auth/action` (302,
 same origin, query preserved) and no-store/no-referrer/noindex headers for `/auth/**`.
 Brand application-generated Resend sign-in and registration-reminder links through the shared
@@ -206,6 +209,9 @@ Recreate an Eleventy 3 project with the directory structure in `AGENTS.md`, a si
 stylesheet, deferred vanilla-JavaScript IIFEs, Go Functions, Firebase Hosting configuration,
 OpenTofu infrastructure, GitHub Actions, tests, scripts, prompts, and public assets.
 
+Use the Eleventy HTML transform in `scripts/keep-model-together.js` for model names.
+Preserve attributes, scripts, metadata, code and form values.
+
 The generated public route surface must include:
 
 - `/`, `/about/`, `/faq/`, `/join/`, `/contact/`, `/privacy/`, `/terms/`,
@@ -315,7 +321,7 @@ vehicle creation and vehicle editing. Keep United Kingdom as the default.
 | `GET /api/public-survey-results?id=survey_what_next_october_2026` | Public | Return only the closed, explicitly published October next-steps survey's aggregate option, selection and preferred-choice counts. Never return identities, free text, response timestamps or arbitrary survey IDs. |
 | `POST /api/admin/reengagement-preview` | Admin claim | Return aggregate counts for consented Join submitters who have not registered. |
 | `POST /api/admin/reengagement-send` | Admin claim | Require the campaign ID, exact eligible count and typed confirmation; recheck registrations and send the next batch of at most ten. |
-| `POST /api/admin/marketing-message-templates` | Admin claim | Load source-controlled marketing-message templates for the September survey invitation and nonrespondent reminders, JLR meeting update, November member-progress update, member referral and group growth, filling aggregate evidence values server-side. |
+| `POST /api/admin/marketing-message-templates` | Admin claim | Load source-controlled marketing-message templates for the September survey invitation and nonrespondent reminders, JLR meeting update, November and December 2026 member-progress updates, member referral and group growth, filling aggregate evidence values server-side. |
 | `POST /api/admin/marketing-message-preview` | Admin claim | Validate prepared or custom Markdown, recalculate the canonical member audience from verified historic Firebase Auth accounts and modern Join registrations, excluding explicit withdrawals, and render a sandboxable preview with no provider side effect. |
 | `POST /api/admin/marketing-message-send` | Admin claim | Recheck that member audience and exact `SEND <count>` confirmation, then reserve each recipient before sending the next batch of at most 100 individual emails. Each continuation considers every currently eligible member, while the recipient ledger skips anyone already recorded for the same campaign. The ledger treats `attempting` and failed deliveries as non-retryable until manual reconciliation, preventing timeout/502 duplicates. Aggregate counters from a pre-ledger sender are diagnostic only and cannot stop a continuation because they identify no recipient. Prepared templates are identified by stable source content rather than changing rendered aggregate values, and all matching legacy ledgers are unioned before sending. Each email has an opaque, recipient-specific unsubscribe link. |
 | `POST /api/admin/marketing-message-deliveries` | Admin claim | Return the masked, recipient-deduplicated union of matching legacy and current delivery ledgers for a marketing message, including attempted, sent and failed states. |
@@ -335,7 +341,7 @@ vehicle creation and vehicle editing. Keep United Kingdom as the default.
 | `POST /api/member/survey-response` | Member | Save one validated replaceable response while live and atomically update the private count-only aggregate. Audit creation, amendment and safe rejection reason, but never selections, free text or identity. |
 | `POST /api/admin/instagram-publish` | Admin claim | Revalidate the unchanged preview and exact confirmation, then create, process and publish one organic Reel through Meta. |
 | `POST /api/admin/instagram-generate` | Admin claim | Reserve an idempotent job and start one billable eight-second 9:16 Veo operation after exact `GENERATE VIDEO` confirmation. |
-| `POST /api/admin/instagram-generation-status` | Admin claim | Poll the Vertex operation, start the supported seven-second video continuation, promote the resulting 15-second master, and return an expiring delivery path. |
+| `POST /api/admin/instagram-generation-status` | Admin claim | Poll the Vertex operation, extend only for 15-second jobs, promote the 8- or 15-second master, and return an expiring delivery path. |
 | `GET/HEAD /api/instagram-media/**` | Expiring bearer path | Validate a constant-time token hash and expiry, then range-stream the private master without exposing its GCS URI. |
 | `GET /api/public-stats` | Public | Return the anonymised aggregate schema below with five-minute public caching and last-valid-snapshot fallback. |
 | `GET /api/survey-participation` | Public | Return `{responses, generatedAt}` for the fixed published September survey only, with 60-second caching; errors are generic 503/no-store and query parameters cannot select another survey. |
@@ -452,8 +458,9 @@ The optional `SEED_NEXT_STEPS_SURVEY` flag creates the October survey automatica
 authenticated survey access. `NEXT_STEPS_SURVEY_STATUS` is `published` in staging and `draft` in
 production, preserving an explicit production publication decision.
 `MEMBER_FEATURE_ACCESS` is a JSON object with a single `owners-stories` entry controlling
-both the member editor and story viewing. Both environments default to
-`admin,early-adopter,member-experiences-preview`. `all` permits signed-in members; `public`
+both the member editor and story viewing. Both environments use `public`. Only sign private
+`member-stories/<storyId>/<mediaId>` objects in the catalogue. Do not expose account IDs or
+filenames in URLs or captions. `all` permits signed-in members; `public`
 permits anonymous story viewing as well. Authoring and uploads always require a verified member.
 Restricted anonymous and unapproved users see the normal not-found page; Firebase Hosting's
 static shell returns HTTP 200. Signed URLs are bearer links valid for one hour.
@@ -470,6 +477,13 @@ OpenTofu executes it. It must never store a value or fingerprint in OpenTofu sta
 exists, `instagram_publishing_enabled` exposes only
 its non-secret account ID/version to the deployment workflow; the Function deployment mounts the
 fixed secret name.
+The Instagram video prompt starts blank. Optional vehicle and UK road details are editable
+  in the same field. All requested Veo stages receive the same trimmed text, no hidden creative directions
+  or negative prompt, and `personGeneration: allow_adult`. Keep review campaign-specific.
+Offer Veo 3.1 Standard, Fast and Lite in quality-to-cost order with short comments and eight-second price estimates. Validate optional `modelId`, bind it to request reuse, and retain it for polling and extension.
+Persist and return `durationSeconds` (8 by default for new jobs or 15 for the optional billable
+extension and legacy stored jobs). Bind duration to request ID, clear confirmation on changes
+and allow download of completed masters. Keep local post-production separate from publishing.
 Asynchronous campaign-video generation uses non-secret `CAMPAIGN_MEDIA_BUCKET`, `VEO_LOCATION`,
 and `VEO_MODEL_ID`, with `VEO_LOCATION` defaulting to the explicit Veo 3.1 processing region
 `us-central1`. OpenTofu must enable `aiplatform.googleapis.com`, explicitly provision the managed
@@ -561,6 +575,7 @@ the repository or an artifact archive:
 - `public/favicon.png`;
 - `public/images/ipace-hero.png`;
 - `public/images/jlr-client-care-september-hero.png`;
+- `public/images/christmas-journey-2026.jpg`;
 - `public/images/september-survey-2026-hero.jpg`;
 - `public/images/jlr-next-steps-2026-hero.jpg` and
   `public/images/jlr-next-steps-2026-email.jpg`;
@@ -578,6 +593,9 @@ the repository or an artifact archive:
   `public/images/ipace-owners-card-front-hero.png`;
 - `public/images/ipace-owners-card-back-hero.svg` and
   `public/images/ipace-owners-card-back-hero.png`;
+
+Preserve `assets/instagram/christmas-letter.png` and `assets/instagram/dramatisation.png`
+for `scripts/finish-christmas-reel.sh`. Follow prompt 20 for the 8+4 second local edit and QR target.
 
 Do not preserve or reconstruct the rejected key-frame-composite launch Reel as an approved
 asset. A native temporal Veo result becomes preservation-critical only after a human has watched
@@ -608,7 +626,7 @@ responsive gold racing-wreath presentation shared by the launch-page owners, reg
 SoH-readings, and service/fault-record counters. Keep the three evidence counters within the
 hero as a transparent subsection over the same graduated background rather than introducing
 a separate solid-colour band. Place them directly beneath the hero image, retaining that
-image-column composition on desktop so the following `Why now?` section is not needlessly
+image-column composition on desktop so the following H572 section is not needlessly
 pushed below the fold. Keep all three on one row at mobile and desktop widths and make them
 clearly smaller than the headline Owners joined wreath. Show authenticated members a
 restrained, evidence-led CTA from those counters to the member vehicle-data workspace, using
@@ -629,13 +647,15 @@ and frozen headers. See prompt 17 for the audit mitigation.
 ## Dependency, infrastructure, and CI contract
 
 - Use the current production-supported versions mandated by `AGENTS.md`, then generate and
-  commit npm, Go, and OpenTofu lock/checksum files. Exact historical dependency bytes are not
+  commit npm, Go, and OpenTofu lock/checksum files. The December 2026 baseline uses
+  Node 26 LTS, Firebase CLI 16, matched Firebase app/auth compat 13.5.1, Go 1.27.5
+  (`go127`), OpenTofu 1.13 and both Google providers at 8.12.0. Exact historical dependency bytes are not
   part of a clean-room rebuild unless archived lockfiles are supplied. Preserve narrow,
   pinned npm transitive-security overrides while current direct tools still require affected
   ranges; verify them with a zero-result npm audit and the affected CLI/build paths, then
   remove them once upstream dependency ranges include the patched releases.
-- Recreate staging and production workflows, read-only PR validation, repository-owner plus
-  same-repository preview deployment gating, approval for all external contributors,
+- Recreate staging and production workflows, read-only PR validation, trusted author (`dgem`, GitHub user ID `630761`) plus
+  same-repository preview deployment gating for `kanzi/ipace-owners`, approval for all external contributors,
   job-scoped permissions, immutable Action pins including GitHub-maintained actions, Workload Identity Federation,
   serialized staging and production deployment, runtime-authorized public snapshot
   regeneration verified by smoke testing, branch-run cancellation, direct smoke testing,
@@ -726,3 +746,73 @@ public repository.
 
 A prompt-only rebuild without those backups creates a new empty deployment. It is a product
 reconstruction, not production disaster recovery.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+Link In the press alongside Stories in navigation and the footer. Use the story card grid with publication, date, byline, headline, plain text summary, a mention label and a direct link to the source. Offer All, Mentions our group and Related reporting filters plus search. Generic mentions of owners do not count as naming the group.
+
+Use SHA-256 of the normalised HTTPS URL without fragments or tracking parameters as the document ID. Merge ten embedded references with Firestore overrides, including withdrawals. Use transactional revision checks (new 0, seed 1) to reject duplicates and stale edits. Save private contact, status, outcome notes, revision and published flag alongside the public article fields. Require publication, headline, date, summary and named or related classification before publication.
+
+Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+## Christmas open letter
+
+Reconstruct the Markdown update at `/updates/xmas-wishes-an-open-letter-to-jlr/` using the shared update layout. Preserve the seasonal headline and five evidence-backed questions in prompt 04, including the specifically disclosed Jaguar recall funding, illustrative parts-only retail pricing and the scope of LGES's H484 request, separate diagnostic and repair costs with comparison to Audi's reimbursement and Ford's issue-specific warranty extension, attribute the Stuttgart EQA judgments to published reports and distinguish the EU and UK consumer-law routes from manufacturer recalls, and place dated independent press and comparative recall article links after the group sign-off. Keep the existing Christmas image and AI illustration disclosure. No email or production publication is implied by editing the draft.
+
+## UK company
+
+On About Us and the Participation Statement link to the Companies House entry for I-PACE
+Owners Advocacy Group Limited (17637439), incorporated on 15 December 2026 as a private
+company limited by guarantee without share capital. State that the group operates on a
+not-for-profit basis. Keep the FAQ and privacy notice consistent with incorporation.
+Distinguish speaking up for owners collectively from acting as an individual’s legal
+representative, starting proceedings or incurring costs, which require separate agreement.
+
+## H572 homepage
+
+Both homepage heroes use `/images/christmas-journey-2026.jpg` and link to
+`/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
+Keep the homepage short. Present H572 as the latest in a series including H441, H484, H570
+and H571 addressing lithium-ion thermal runaway. Link to `#battery-recalls` in the Christmas
+letter introduction before the five unchanged questions. Keep linked article headings clear
+of the sticky header at mobile and desktop widths. There explain JLR’s “thermal overload”,
+link each campaign to public records and distinguish H468 busbar arcing and H508 reused cover
+fixings. Mention H441v7 and H484v8 without equating revisions with failed repairs.
+TOPIx H420v2 covers targeted pack replacement, H441v7 monitoring software, H459v5 and
+H471v3 incomplete H441 repairs, H484v8 a higher-risk subset of packs, and H570v2
+identifies H570 (before MY21) and H571 (MY21) as interim measures ahead of permanent H572.
+Open the letter’s chronology with a link to the December 2019 H264 range update, covering
+lower discharge limits, regenerative braking and thermal management. Keep it separate from
+the safety recalls and draw no causal connection to them.
+Exclude H280 (charging improvements), H295 (loss of charging), H448 and
+H525 (coolant heater) from this sequence. Preserve existing member tags. Page 6 of JLR’s
+November 2026 US filing dates LGES production changes to October 2020. Ask when LGES first
+alerted Jaguar without assuming that was the notification date.
+
+Both modes include `src/_includes/partials/h572.njk`. Explain how the permanent 90% limit for affected MY19–21 cars appears as 100% in the car and InControl, with a gradual reduction towards 80% between roughly 150,000 and 300,000 miles. Distinguish MY22 onward and JLR’s cell changes. Give used buyers VIN, service history and outstanding recall checks. Link the JLR US filing, UK reporting, the December update and /in-the-press/. Avoid speculating about JLR’s intent or future recalls.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
+
+## Instagram drafts
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.

@@ -56,7 +56,7 @@ test('deployment passes member feature rules to functions', () => {
 
   assert.match(moduleActions, /MEMBER_FEATURE_ACCESS_/);
   for (const value of [staging, production, stagingWorkflow, productionWorkflow]) {
-    assert.match(value, /owners-stories[\s\S]*admin,early-adopter,member-experiences-preview/);
+    assert.match(value, /owners-stories[\s\S]*public/);
   }
 });
 

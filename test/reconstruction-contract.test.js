@@ -53,6 +53,8 @@ test('clean-room route inventory maps to source pages and Hosting redirects', fu
     ['/member/surveys/', 'src/member/surveys.njk'],
     ['/member/survey-response/', 'src/member/survey-response.njk'],
     ['/member/survey-results/', 'src/member/survey-results.njk'],
+    ['/in-the-press/', 'src/in-the-press.njk'],
+    ['/admin/press/', 'src/admin/press.njk'],
     ['/member/stories/', 'src/member/stories.njk'],
     ['/member-stories/', 'src/member-stories.njk'],
     ['/admin/members/', 'src/admin/members.njk'],
@@ -100,6 +102,7 @@ test('clean-room API and Firestore inventories match implemented handlers', func
     'instagramCampaigns',
     'instagramGenerationJobs',
     'memberStories',
+    'pressReferences',
     'storyImpactEvents',
   ];
 

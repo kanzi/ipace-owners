@@ -30,7 +30,7 @@
   function row(story) { return '<tr><td><input type="checkbox" data-select="' + esc(story.id) + '" ' + (state.selected.has(story.id) ? 'checked' : '') + ' aria-label="Select ' + esc(story.title) + '"></td><td><button class="link-button" data-open="' + esc(story.id) + '">' + esc(story.title || '(untitled)') + '</button></td><td>' + esc(story.displayName || story.contactName || '') + '</td><td><span class="badge">' + esc(story.status) + '</span></td><td>' + esc(displayDate(story.updatedAt)) + '</td></tr>'; }
   function mediaMarkdown(item) {
     var isVideo = (item.contentType || '').indexOf('video/') === 0;
-    var alt = isVideo ? 'Video' : (item.name || 'Image');
+    var alt = isVideo ? 'Video' : 'Photo';
     return '![' + alt.replace(/\[|\]/g, '') + '](story-media:' + item.id + ')';
   }
   function mediaAssets(story) {

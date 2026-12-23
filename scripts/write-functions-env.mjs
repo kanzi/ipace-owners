@@ -30,7 +30,7 @@ try {
   const featureAccess = JSON.parse(process.env.MEMBER_FEATURE_ACCESS || "{}");
   if (!featureAccess || Array.isArray(featureAccess) || typeof featureAccess !== "object") throw new Error();
   delete featureAccess["member-experiences"];
-  if (!Object.hasOwn(featureAccess, "owners-stories")) featureAccess["owners-stories"] = "admin,early-adopter,member-experiences-preview";
+  if (!Object.hasOwn(featureAccess, "owners-stories")) featureAccess["owners-stories"] = "public";
   values.MEMBER_FEATURE_ACCESS = JSON.stringify(featureAccess);
 } catch {
   throw new Error("MEMBER_FEATURE_ACCESS must be a JSON object");

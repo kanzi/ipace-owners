@@ -2,6 +2,8 @@
 
 Use these prompts as a maintainable product blueprint. They are ordered so a fresh agent can rebuild the project from nothing, then progressively add product features without losing the existing constraints.
 
+Use [kanzi/ipace-owners](https://github.com/kanzi/ipace-owners) for source links, issues and pull requests.
+
 ## How to use this directory
 
 1. Start with `00-original-project-prompt.md` for historical context only.

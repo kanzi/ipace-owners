@@ -192,7 +192,12 @@
       root.querySelector('[data-marketing-message-subject-preview]').textContent = data.subject;
       // Review this deployment's assets before they exist on the production host.
       // Delivered email HTML continues to use the server's absolute HTTPS URLs.
-      root.querySelector('[data-marketing-message-html]').srcdoc = data.html.replace(/https:\/\/ipace-owners\.org\/images\//g, window.location.origin + '/images/');
+      // Start a fresh sandbox when switching campaigns so a previously hidden frame
+      // cannot retain the old document's rendering state.
+      var previousFrame = root.querySelector('[data-marketing-message-html]');
+      var frame = previousFrame.cloneNode(false);
+      frame.srcdoc = data.html.replace(/https:\/\/ipace-owners\.org\/images\//g, window.location.origin + '/images/');
+      previousFrame.replaceWith(frame);
       root.querySelector('[data-marketing-message-text]').textContent = data.text;
       root.querySelector('[data-marketing-message-confirm-hint]').textContent = data.previewOnly ? '' : 'Type “' + data.confirmation + '” exactly to send the next batch.';
       status.textContent = data.notice;

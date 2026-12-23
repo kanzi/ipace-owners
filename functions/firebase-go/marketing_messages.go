@@ -32,6 +32,7 @@ const (
 	postMeetingNextStepsTemplateID   = "post-meeting-next-steps"
 	jlrResponseOctoberTemplateID     = "jlr-response-october-2026"
 	whatNextOctoberTemplateID        = "what-next-october-2026"
+	memberProgressDecemberTemplateID = "member-progress-december-2026"
 	memberProgressNovemberTemplateID = "member-progress-november-2026"
 	communicationsConsentCollection  = "communicationsConsents"
 )
@@ -1106,8 +1107,8 @@ func marketingMessageTemplates(ctx context.Context) ([]marketingMessageTemplate,
 	if err != nil {
 		return nil, err
 	}
-	result := make([]marketingMessageTemplate, 0, 10)
-	for _, id := range []string{memberProgressNovemberTemplateID, whatNextOctoberTemplateID, jlrResponseOctoberTemplateID, postMeetingNextStepsTemplateID, surveyClosingReminderTemplateID, surveyReminderTemplateID, "survey-september-2026", "jlr-contact", "find-members", "reach-1000"} {
+	result := make([]marketingMessageTemplate, 0, 11)
+	for _, id := range []string{memberProgressDecemberTemplateID, memberProgressNovemberTemplateID, whatNextOctoberTemplateID, jlrResponseOctoberTemplateID, postMeetingNextStepsTemplateID, surveyClosingReminderTemplateID, surveyReminderTemplateID, "survey-september-2026", "jlr-contact", "find-members", "reach-1000"} {
 		template, ok := marketingMessageTemplateSource(id)
 		if !ok {
 			continue
@@ -1123,6 +1124,7 @@ func marketingMessageTemplates(ctx context.Context) ([]marketingMessageTemplate,
 
 func marketingMessageTemplateSource(id string) (marketingMessageTemplate, bool) {
 	file := map[string]string{
+		memberProgressDecemberTemplateID: memberProgressDecemberTemplateID,
 		memberProgressNovemberTemplateID: memberProgressNovemberTemplateID,
 		whatNextOctoberTemplateID:        whatNextOctoberTemplateID,
 		jlrResponseOctoberTemplateID:     jlrResponseOctoberTemplateID,
@@ -1142,6 +1144,7 @@ func marketingMessageTemplateSource(id string) (marketingMessageTemplate, bool) 
 		return marketingMessageTemplate{}, false
 	}
 	description := map[string]string{
+		memberProgressDecemberTemplateID: "Update all consented members on H572, legal preparations and how to help.",
 		memberProgressNovemberTemplateID: "Summarise the member survey direction and the group's legal preparation, stories, evidence and regional coordination work.",
 		whatNextOctoberTemplateID:        "Publish JLR's letter and invite verified members to set the group's next priority in the what-next survey.",
 		jlrResponseOctoberTemplateID:     "Summarise JLR's 2 October letter, the Executive Office contact route, and the outstanding group-wide request.",

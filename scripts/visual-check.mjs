@@ -38,6 +38,7 @@ const expectedAdminDestinations = [
   '/admin/members/',
   '/admin/stats/',
   '/admin/member-stories/',
+  '/admin/press/',
   '/admin/outreach/',
   '/admin/email-campaigns/',
   '/admin/marketing-messages/',
@@ -403,11 +404,11 @@ async function checkAdminDashboard() {
   });
   await revealAdminState(page);
   await assertAdminBreadcrumb(page, 'Dashboard');
-  assert.equal(await page.locator('.admin-dashboard-grid .card').count(), 8);
-  assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), 8);
-  assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), 8);
+  assert.equal(await page.locator('.admin-dashboard-grid .card').count(), 9);
+  assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), 9);
+  assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), 9);
   assert.deepEqual(await page.locator('.admin-dashboard-grid .btn').allTextContents(), [
-    'Manage members', 'View statistics', 'Review experiences', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
+    'Manage members', 'View statistics', 'Review experiences', 'Manage coverage', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
   ]);
   assert.deepEqual(await page.locator('.admin-dashboard-grid a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), expectedAdminDestinations.slice(1));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
@@ -551,8 +552,14 @@ async function checkPublicStoryCards(viewport, screenshotName) {
     { id: 'story-two', title: 'Finding a way forward', displayName: 'Another owner', bodyMarkdown: 'We want clear communication and a lasting solution for every owner.', media: [], evidence: {} }
   ];
   await page.route('**/api/stories', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ stories }) }));
-  await page.goto(baseURL + '/member-stories/?site-mode=full', { waitUntil: 'networkidle' });
-  await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-member-token'; document.dispatchEvent(new CustomEvent('identity:login')); });
+  const anonymousStories = page.waitForRequest('**/api/stories');
+  await page.goto(baseURL + '/member-stories/', { waitUntil: 'networkidle' });
+  assert.equal((await anonymousStories).headers().authorization, undefined);
+  const mobile = viewport.width < 768;
+  if (mobile) await page.locator('#mobile-menu-toggle').click();
+  const menu = page.locator(mobile ? '#mobile-nav' : '.site-nav');
+  await expect(menu.getByRole('link', { name: 'Owners’ stories' })).toBeVisible();
+  if (mobile) await page.locator('#mobile-menu-toggle').click();
   await page.locator('.story-grid .card').first().waitFor({ state: 'visible' });
   await page.evaluate(() => document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; }));
   assert.equal(await page.locator('.story-grid .card').first().innerText().then(text => text.includes('story-media:')), false);
@@ -677,6 +684,120 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   assert.equal(await page.getByRole('button', { name: 'Edit draft' }).count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  const prompt = page.locator('[data-veo-prompt]');
+  const confirmation = page.locator('[data-veo-confirm]');
+  const model = page.locator('[data-veo-model]');
+  await expect(model.locator('option')).toHaveText([
+    'Standard · Best quality · $3.20', 'Fast · Best value · $0.96', 'Lite · Cheapest drafts · $0.64'
+  ]);
+  await expect(model).toHaveValue('veo-3.1-generate-001');
+  const duration = page.locator('[data-veo-duration]');
+  await expect(duration).toHaveValue('8');
+  await expect(prompt).toHaveValue('');
+  const brief = 'An adult driver speaks as snow falls.';
+  await prompt.fill(brief);
+  await confirmation.fill('GENERATE VIDEO');
+  await page.getByRole('button', { name: /Add I[-‑]PACE details/ }).click();
+  await expect(confirmation).toHaveValue('');
+  const carOnly = await prompt.inputValue();
+  assert.ok(carOnly.startsWith(brief) && carOnly.includes('short bonnet') && !carOnly.includes('UK roads'));
+  const roads = page.getByRole('button', { name: 'Add UK road details' });
+  await roads.click();
+  await roads.click();
+  const combined = await prompt.inputValue();
+  assert.equal(combined.split('UK roads').length, 2);
+  assert.match(combined, /right-hand drive.*keeps left.*white.*yellow/);
+  // Element captures can span multiple screens. Keep the sticky nav outside the crop.
+  const captureForm = state => page.locator('[data-veo-generate]').screenshot({
+    path: path.join(outputDir, 'veo-' + state + '-' + viewport.width + '.png'),
+    style: '.site-header { position: static !important; }'
+  });
+  await captureForm('context');
+  await confirmation.fill('GENERATE VIDEO');
+  await model.selectOption('veo-3.1-fast-generate-001');
+  await expect(confirmation).toHaveValue('');
+
+  // Intercept the billable endpoint before confirming anything.
+  let submitted;
+  await page.route('**/api/admin/instagram-generate', route => {
+    submitted = route.request().postDataJSON();
+    if (submitted.durationSeconds === 15) {
+      return route.fulfill({ json: { jobId: 'veo-test', durationSeconds: 15, status: 'completed',
+        message: 'The private 15-second master is ready.', mediaPath: '/i-pace-owners-insta-launch.mp4' } });
+    }
+    return route.fulfill({ json: { jobId: 'veo-test', durationSeconds: 8, status: 'failed', message: 'Veo filtered the clip.' } });
+  });
+  await confirmation.fill('GENERATE VIDEO');
+  await prompt.fill(brief);
+  await expect(confirmation).toHaveValue('');
+  await confirmation.fill('GENERATE VIDEO');
+  await page.locator('[data-veo-generate-button]').click();
+  await expect(page.locator('[data-veo-status]')).toContainText('The selected video has not changed.');
+  assert.equal(submitted.prompt, brief);
+  assert.equal(submitted.modelId, 'veo-3.1-fast-generate-001');
+  assert.equal(submitted.durationSeconds, 8);
+  await expect(page.locator('[data-veo-download]')).toBeHidden();
+  await expect(page.locator('[data-veo-video]')).toBeHidden();
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+  await captureForm('filtered');
+  await confirmation.fill('GENERATE VIDEO');
+  await model.selectOption('veo-3.1-lite-generate-001');
+  await confirmation.fill('GENERATE VIDEO');
+  await duration.selectOption('15');
+  await expect(confirmation).toHaveValue('');
+  await confirmation.fill('GENERATE VIDEO');
+  await page.locator('[data-veo-generate-button]').click();
+  await expect(page.locator('[data-veo-download]')).toHaveAttribute('href', '/i-pace-owners-insta-launch.mp4');
+  assert.equal(submitted.modelId, 'veo-3.1-lite-generate-001');
+  assert.equal(submitted.durationSeconds, 15);
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+
+  const saves = [];
+  const privatePath = '/api/instagram-media/veo-' + 'a'.repeat(24) + '/' + 'b'.repeat(43) + '.mp4';
+  await page.route('**/api/admin/instagram-preview', route => {
+    const input = route.request().postDataJSON();
+    assert.equal(input.saveOnly, true);
+    assert.equal(input.mediaReviewed, false);
+    assert.equal(input.confirmation, undefined);
+    saves.push(input);
+    return route.fulfill({ json: { ...input, name: 'Winter', status: 'draft', campaignId: 'instagram-saved00000' } });
+  });
+  await page.route('**/api/admin/instagram-campaign-history', route => route.fulfill({ json: { campaigns: [
+    { campaignId: 'instagram-published-example', status: 'published', name: 'Original', caption: 'Original post', mediaPath: '/reel.mp4' },
+    { ...saves.at(-1), name: 'Winter', status: 'draft', campaignId: 'instagram-saved00000' }
+  ] } }));
+  await page.locator('[data-instagram-name]').fill('Winter');
+  await page.locator('[data-instagram-caption]').fill('');
+  await page.locator('[data-instagram-media-path]').fill(privatePath);
+  await page.locator('[data-instagram-save]').first().click();
+  await expect(page.locator('[data-instagram-history-list] h3').first()).toHaveText('Winter');
+  assert.equal(saves[0].prompt, brief);
+  assert.equal(saves[0].campaignId, '');
+  await page.locator('[data-instagram-new]').click();
+  await expect(prompt).toHaveValue('');
+  await page.getByRole('button', { name: 'Edit draft' }).click();
+  await expect(prompt).toHaveValue(brief);
+  await expect(page.locator('[data-veo-video]')).toHaveAttribute('src', privatePath);
+  await expect(page.locator('[data-veo-download]')).toHaveAttribute('href', privatePath);
+  await page.locator('[data-instagram-media-path]').fill(privatePath + '?invalid');
+  await expect(page.locator('[data-instagram-renew]')).toBeHidden();
+  await page.locator('[data-instagram-media-path]').fill('');
+  await expect(model).toHaveValue('veo-3.1-lite-generate-001');
+  await expect(duration).toHaveValue('15');
+  await expect(confirmation).toHaveValue('');
+  await expect(page.locator('[data-instagram-media-reviewed]')).not.toBeChecked();
+  await page.locator('[data-instagram-caption]').fill('Revised caption');
+  await page.locator('[data-instagram-save]').last().click();
+  await expect(page.locator('[data-instagram-save-status]').last()).toHaveText('Draft saved.');
+  assert.equal(saves[1].campaignId, 'instagram-saved00000');
+  assert.equal(saves[1].caption, 'Revised caption');
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+  await captureForm('saved');
+  await page.getByRole('button', { name: 'Edit and repost' }).click();
+  await page.locator('[data-instagram-save]').first().click();
+  await expect(page.locator('[data-instagram-save-status]').first()).toHaveText('Draft saved.');
+  assert.equal(saves[2].campaignId, '');
+  assert.equal(saves[2].sourceCampaignId, 'instagram-published-example');
   await page.close();
 }
 
@@ -900,6 +1021,15 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
     document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; });
   });
   assert.equal(await page.getByRole('heading', { level: 1, name: heading }).isVisible(), true);
+  if (url.endsWith('#battery-recalls')) {
+    const headingBounds = await page.locator('#battery-recalls').boundingBox();
+    const header = await page.locator('.site-header').boundingBox();
+    assert.ok(headingBounds.y >= header.y + header.height && headingBounds.y + headingBounds.height <= viewport.height,
+      'The linked recall heading should be visible below the sticky header');
+    await page.screenshot({ path: path.join(outputDir, screenshotName) });
+    await page.close();
+    return;
+  }
   if (url === '/updates/') {
     const reminderLink = page.locator('.dashboard-panel__title a[href="/updates/survey-final-straight/"]');
     assert.equal(await reminderLink.isVisible(), true);
@@ -1043,8 +1173,17 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
   await page.close();
 }
 
+let decemberEmailHTML;
+
 async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false) {
   const page = await browser.newPage({ viewport });
+  const december = {
+    id: 'member-progress-december-2026',
+    name: 'December 2026 — five months on',
+    description: 'Update all consented members on H572, legal preparations and how to help.',
+    subject: 'H572 and the journeys we used to make on one charge',
+    markdown: fs.readFileSync('functions/firebase-go/email-templates/member-progress-december-2026.md', 'utf8').split('\n---\n')[1].trim()
+  };
   const response = {
     id: 'jlr-response-october-2026',
     name: 'JLR response — 2 October 2026',
@@ -1061,7 +1200,7 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
   };
   await page.route('**/api/admin/marketing-message-templates', (route) => route.fulfill({
     contentType: 'application/json',
-    body: JSON.stringify({ templates: [response, survey] })
+    body: JSON.stringify({ templates: [december, response, survey] })
   }));
   await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
     contentType: 'application/json',
@@ -1116,6 +1255,32 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
     await page.locator('[data-marketing-message-template]').selectOption('');
     assert.equal(await page.locator('[data-marketing-message-markdown]').evaluate((field) => field.readOnly), false);
     assert.equal(await page.locator('[data-marketing-message-send]').isVisible(), false);
+  }
+  if (!reminder) {
+    let sends = 0;
+    await page.route('https://ipace-owners.org/images/member-progress-motorway-v7.png', route => route.fulfill({ path: 'public/images/member-progress-motorway-v7.png' }));
+    await page.route('**/api/admin/marketing-message-send', (route) => { sends += 1; return route.abort(); });
+    await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
+      json: {
+        eligible: 412, subject: december.subject, confirmation: 'SEND 412',
+        html: decemberEmailHTML,
+        text: december.markdown,
+        notice: 'Only members who opted in to group communications are included.'
+      }
+    }));
+    await page.locator('[data-marketing-message-template]').selectOption(december.id);
+    await expect(page.locator('[data-marketing-message-subject]')).toHaveValue(december.subject);
+    await expect(page.locator('[data-marketing-message-markdown]')).toHaveValue(december.markdown);
+    await expect(page.locator('[data-marketing-message-send]')).toBeHidden();
+    const previewRequest = page.waitForRequest('**/api/admin/marketing-message-preview');
+    await page.getByRole('button', { name: 'Preview consented audience' }).click();
+    assert.equal((await previewRequest).postDataJSON().templateId, december.id);
+    await expect(page.frameLocator('[data-marketing-message-html]').getByText('Read the five-month update')).toBeVisible();
+    await expect(page.locator('[data-marketing-message-audience]')).toContainText('412 registered members');
+    await expect(page.locator('[data-marketing-message-confirm-hint]')).toContainText('SEND 412');
+    assert.equal(sends, 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await page.screenshot({ path: path.join(outputDir, screenshotName.replace('marketing-messages', 'december-update')), fullPage: true });
   }
   await page.close();
 }
@@ -1231,12 +1396,12 @@ async function checkPostMeetingNextSteps() {
   }
 }
 
-async function checkOctoberResponseEmail() {
-  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'october-response-email-'));
+async function checkCampaignEmail(testName, envKey, imageName, imageWidth, prefix) {
+  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), prefix + '-'));
   const fixturePath = path.join(fixtureDir, 'email.html');
   try {
-    execFileSync('go', ['test', '-count=1', '-run', '^TestRenderOctoberResponseEmailFixture$', '.'], {
-      cwd: 'functions/firebase-go', env: { ...process.env, OCTOBER_RESPONSE_EMAIL_PREVIEW: fixturePath }
+    execFileSync('go', ['test', '-count=1', '-run', '^' + testName + '$', '.'], {
+      cwd: 'functions/firebase-go', env: { ...process.env, [envKey]: fixturePath }
     });
     const html = fs.readFileSync(fixturePath, 'utf8');
     for (const width of [800, 390]) {
@@ -1245,13 +1410,18 @@ async function checkOctoberResponseEmail() {
         path: path.join('public/images', path.basename(new URL(route.request().url()).pathname))
       }));
       await page.setContent(html, { waitUntil: 'networkidle' });
-      const hero = page.locator('img[src*="jlr-response-october-2026-email.jpg"]');
+      const hero = page.locator(`img[src*="${imageName}"]`);
       assert.equal(await hero.count(), 1);
-      assert.equal(await hero.evaluate((img) => img.naturalWidth), 1120);
+      assert.equal(await hero.evaluate((img) => img.naturalWidth), imageWidth);
+      if (prefix === 'december-progress-email') {
+        await expect(page.getByText('Read the five-month update')).toBeVisible();
+        await expect(page.locator('a[href*="email-unsubscribe"]')).toBeVisible();
+      }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-      await page.screenshot({ path: path.join(outputDir, `jlr-response-email-${width}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(outputDir, `${prefix}-${width}.png`), fullPage: true });
       await page.close();
     }
+    return html;
   } finally {
     fs.rmSync(fixtureDir, { recursive: true, force: true });
   }
@@ -1431,11 +1601,110 @@ async function checkSurveyInsights(viewport, suffix) {
   await page.close();
 }
 
+async function checkPress(viewport) {
+  const page = await browser.newPage({viewport});
+  const records = JSON.parse(fs.readFileSync('functions/firebase-go/press-seed.json', 'utf8')).map(r => ({ ...r, revision: 1 }));
+  const articles = records.filter(r => r.published)
+    .sort((a,b) => b.date.localeCompare(a.date) || a.publication.localeCompare(b.publication))
+    .map(({url,publication,title,date,author,summary,mention}) => ({url,publication,title,date,author,summary,mention}));
+  await page.route('**/api/press', route => route.fulfill({json:{articles}}));
+  await page.route('**/api/member/features', route => route.fulfill({json:{features:{'owners-stories':true}}}));
+  await page.goto(baseURL + '/in-the-press/', {waitUntil:'networkidle'});
+  const notice = page.locator('[data-cookie-notice]');
+  await expect(notice).toBeVisible();
+  const copy = await notice.locator('.cookie-notice__content').boundingBox();
+  const actions = await notice.locator('.cookie-notice__actions').boundingBox();
+  assert(copy.y + copy.height <= actions.y, 'Cookie explanation must sit above the controls');
+  assert(await notice.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await notice.screenshot({path: path.join(outputDir, 'cookie-notice-' + viewport.width + '.png')});
+  await notice.locator('[data-cookie-decline]').click();
+  await expect(notice).toBeHidden();
+  await expect(page.locator('.press-card')).toHaveCount(7);
+  await expect(page.locator('.press-card .press-meta strong')).toHaveText([
+    'Yahoo Autos · The Telegraph', 'EV Powered', 'The Fast Charge',
+    'EVXL', 'Motoring Chronicle', 'MotorQuant', 'kfz-betrieb'
+  ]);
+  await page.screenshot({path:path.join(outputDir, 'press-public-' + viewport.width + '.png'),fullPage:true});
+  await page.locator('[data-filter="named"]').click();
+  await expect(page.locator('.press-card')).toHaveCount(3);
+  await page.locator('[data-search]').fill('Matt Allan');
+  await expect(page.locator('.press-card')).toHaveCount(1);
+  await expect(page.locator('.press-card')).not.toContainText('Not contacted');
+  // A mention two days earlier must stay behind more recent related coverage.
+  articles.push({...articles[0], date:'2026-03-28', publication:'Older mention'});
+  await page.reload({waitUntil:'networkidle'});
+  await expect(page.locator('.press-card .press-meta strong').last()).toHaveText('Older mention');
+  let saved;
+  await page.route('**/api/admin/press', async route => {
+    const req = route.request();
+    assert.equal(req.headers().authorization, 'Bearer press-token');
+    if (req.method() === 'GET') return route.fulfill({json:{records}});
+    const payload = req.postDataJSON();
+    if (payload.action === 'analyse') {
+      assert.equal(payload.record.notes, undefined);
+      return route.fulfill({json:{title:'Drivers discuss range',publication:'Example News',summary:'Drivers discuss the charging limit.',author:'Example Author',mention:'named',date:'2026-12-19',contact:'https://example.org/contact',evidence:'I-PACE Owners Advocacy Group'}});
+    }
+    assert.equal(payload.extract, undefined);
+    saved = payload.record;
+    return route.fulfill({json:{...saved, revision:saved.revision+1}});
+  });
+  await page.goto(baseURL + '/admin/press/', {waitUntil:'networkidle'});
+  await revealAdminState(page);
+  await page.evaluate(() => {
+    window.ipaceGetIdentityToken = async () => 'press-token';
+    document.dispatchEvent(new CustomEvent('admin:data'));
+  });
+  await expect(page.locator('.press-row')).toHaveCount(10);
+  await page.screenshot({path:path.join(outputDir, 'press-admin-' + viewport.width + '.png'),fullPage:true});
+  await page.locator('[data-filter="draft"]').click();
+  await expect(page.locator('.press-row')).toHaveCount(3);
+  await page.locator('[data-add]').click();
+  const field = key => page.locator('[data-field="' + key + '"]');
+  await field('url').fill('https://example.org/article');
+  await field('notes').fill('Follow up with the news desk.');
+  await page.locator('[data-analyse]').click();
+  await expect(field('title')).toHaveValue('Drivers discuss range');
+  await expect(field('url')).toHaveJSProperty('readOnly',true);
+  await field('status').selectOption('Contacted');
+  await page.screenshot({path:path.join(outputDir, 'press-editor-' + viewport.width + '.png'),fullPage:true});
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.locator('[data-publish]').click();
+  await expect(page.locator('[data-count]')).toContainText('Published.');
+  assert.equal(saved.status,'Contacted');
+  assert.equal(saved.notes,'Follow up with the news desk.');
+  await page.locator('.press-row button').first().click();
+  await expect(field('url')).toHaveJSProperty('readOnly',true);
+  page.once('dialog', d => d.accept());
+  await page.locator('[data-private]').click();
+  await expect(page.locator('[data-count]')).toContainText('Draft saved.');
+  assert.equal(saved.published,false);
+  await page.close();
+}
+
 try {
-  if (process.env.VISUAL_FOCUS === 'member-progress') {
+  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'press') {
+    await checkPress({width:1440,height:1000});
+    await checkPress({width:390,height:844});
+  }
+  if (process.env.VISUAL_FOCUS === 'press') {
+    console.log('Press checks passed');
+  } else if (process.env.VISUAL_FOCUS === 'member-progress') {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
+  } else if (process.env.VISUAL_FOCUS === 'instagram') {
+    await checkInstagramCampaigns({ width: 1440, height: 1100 }, 'admin-instagram-campaigns-desktop.png');
+    await checkInstagramCampaigns({ width: 390, height: 844 }, 'admin-instagram-campaigns-mobile.png');
+  } else if (process.env.VISUAL_FOCUS === 'homepage') {
+    for (const width of [390, 1440]) {
+      await checkPublicContentPage('/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls',
+        'All I want for Christmas is the car I paid for',
+        {width, height:width === 390 ? 844 : 1000}, 'christmas-recalls-' + width + '.png');
+      for (const mode of ['launch','full']) {
+        await checkPublicContentPage('/?site-mode=' + mode, /10%.*range.*fair/i,
+          {width, height:width === 390 ? 844 : 1000}, 'home-' + mode + '-' + width + '.png');
+      }
+    }
   } else if (process.env.VISUAL_FOCUS === 'member-experiences') {
     await checkJoinCountry({ width: 1440, height: 1000 }, 'launch', 'join-country-launch-desktop.png');
     await checkJoinCountry({ width: 390, height: 844 }, 'launch', 'join-country-launch-mobile.png');
@@ -1455,7 +1724,8 @@ try {
   await checkSurveyInsights({ width: 390, height: 844 }, 'mobile');
   await checkSurveyReminder();
   await checkPostMeetingNextSteps();
-  await checkOctoberResponseEmail();
+  await checkCampaignEmail('TestRenderOctoberResponseEmailFixture', 'OCTOBER_RESPONSE_EMAIL_PREVIEW', 'jlr-response-october-2026-email.jpg', 1120, 'jlr-response-email');
+  decemberEmailHTML = await checkCampaignEmail('TestRenderDecemberProgressEmailFixture', 'DECEMBER_PROGRESS_EMAIL_PREVIEW', 'member-progress-motorway-v7.png', 1738, 'december-progress-email');
   await checkPublicContentPage('/updates/', 'Updates', { width: 1440, height: 1000 }, 'updates-list-desktop.png');
   await checkPublicContentPage('/updates/', 'Updates', { width: 390, height: 844 }, 'updates-list-mobile.png');
   await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');

@@ -9,7 +9,7 @@ campaign_media_work_retention_days = 30
 instagram_publishing_enabled = false
 
 member_feature_access = {
-  owners-stories = "admin,early-adopter,member-experiences-preview"
+  owners-stories = "public"
 }
 # instagram_user_id          = "17841400000000000"
 # instagram_graph_api_version = "vNN.0"
@@ -29,7 +29,7 @@ firebase_project_display_name = "I-PACE Owners Staging"
 # gcp_folder_id     = "replace-with-folder-id"
 # billing_account   = "000000-000000-000000"
 
-github_owner = "dgem"
+github_owner = "kanzi"
 github_repo  = "ipace-owners"
 
 # dan@kanzi.co.uk is always included by the shared module and resolved to this

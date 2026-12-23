@@ -12,7 +12,7 @@ website. We will update it when our services or data use materially change.
 
 ## Who is responsible for your data
 
-The I-PACE Owners' Advocacy Group is an informal, UK-led owners' initiative and is the
+The I-PACE Owners' Advocacy Group is the
 controller for personal data submitted through this website.
 
 For privacy questions or requests, email
@@ -89,6 +89,10 @@ identifying details. AI classifications do not determine any member's rights or 
 
 We do not use your information for solely automated decisions or profiling that produces
 legal or similarly significant effects.
+
+### Press coverage
+
+We publish links, bylines and summaries of relevant reporting. We keep professional contact details and outreach notes in the admin workspace. When an administrator requests an AI draft, Google Vertex AI processes the article text or a supplied excerpt. We do not save the source text in the press register.
 
 ## Who processes or receives data
 

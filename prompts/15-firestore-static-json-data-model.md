@@ -163,3 +163,11 @@ Update or add tests for:
 - Run `make build`.
 - Run `GOCACHE=/tmp/ipace-owners-go-build make test-go` or `go test ./...` in `functions/firebase-go`.
 - Confirm no private member/account JSON appears under `_site/`.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+Use SHA-256 of the normalised HTTPS URL without fragments or tracking parameters as the document ID. Merge ten embedded references with Firestore overrides, including withdrawals. Use transactional revision checks (new 0, seed 1) to reject duplicates and stale edits. Save private contact, status, outcome notes, revision and published flag alongside the public article fields. Require publication, headline, date, summary and named or related classification before publication.

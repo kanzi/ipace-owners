@@ -26,7 +26,7 @@ preview becomes visible; an opt-in alone never grants feature access.
 
 ## Frontend rules
 
-- Load Firebase Auth from the CDN only when build-time Firebase config is present.
+- Load matching Firebase app and Auth compat bundles (13.5.1) from the CDN in that order only when build-time Firebase config is present.
 - Do not add a password form or hosted password modal.
 - Visible sign-in UI must use custom `[data-magic-link-form]` forms that call
   `POST /api/send-magic-link`. These forms are login-only: the server must send a Firebase

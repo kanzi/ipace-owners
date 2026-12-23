@@ -1,7 +1,9 @@
 package ipace
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -247,5 +249,123 @@ func TestAdminStoryDeleteRejectsUnauthenticatedRequest(t *testing.T) {
 	AdminStories(response, request)
 	if response.Code != http.StatusUnauthorized {
 		t.Fatalf("unauthenticated delete returned %d, want 401", response.Code)
+	}
+}
+
+func TestPublishedStoryPrivacy(t *testing.T) {
+	const uid = "private-uid-123"
+	const filename = "private-uid-123.jpg"
+	fixture := func() memberStory {
+		return memberStory{
+			ID: "storyID", IdentityUserID: uid, Status: "published",
+			ContactEmail: "private@example.org", AdminNotes: "internal notes",
+			Consent:      memberStoryConsent{Website: true, Truthful: true, Copyright: true},
+			BodyMarkdown: "![" + filename + "](story-media:photoID) ![Battery warning](story-media:photoID)",
+			Media:        []memberStoryMedia{{ID: "photoID", Object: "member-stories/storyID/photoID", Name: filename, ContentType: "image/jpeg", Status: "ready", URL: "https://example.org/" + uid}},
+		}
+	}
+	story := fixture()
+	if !preparePublicStory(&story) || story.Media[0].URL != "" {
+		t.Fatal("safe story rejected or stale URL retained")
+	}
+	story.Media[0].URL = "https://example.org/" + story.Media[0].Object
+	data, err := json.Marshal(publishedStoryView(story))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, forbidden := range []string{uid, filename, story.ContactEmail, story.AdminNotes} {
+		if strings.Contains(string(data), forbidden) {
+			t.Fatalf("private data in public story: %s", data)
+		}
+	}
+	if !strings.Contains(string(data), "Photo 1") || strings.Contains(string(data), "Battery warning") {
+		t.Fatal("expected generated labels for all inline media")
+	}
+	for name, change := range map[string]func(*memberStory){
+		"legacy key":          func(s *memberStory) { s.Media[0].Object = "member-stories/" + uid + "/storyID/photoID.jpg" },
+		"unapproved":          func(s *memberStory) { s.Status = "submitted" },
+		"deleted":             func(s *memberStory) { s.DeletedAt = time.Now() },
+		"withdrawn":           func(s *memberStory) { s.Consent.Website = false },
+		"missing rights":      func(s *memberStory) { s.Consent.Copyright = false },
+		"pending":             func(s *memberStory) { s.Media[0].Status = "pending" },
+		"pasted private path": func(s *memberStory) { s.BodyMarkdown += "member-stories/" + uid + "/storyID/photoID.jpg" },
+	} {
+		s := fixture()
+		change(&s)
+		if preparePublicStory(&s) {
+			t.Errorf("allowed %s", name)
+		}
+	}
+}
+
+func TestStoryUploadCompletionOnlyTakesPendingObjects(t *testing.T) {
+	media := memberStoryMedia{ID: "photoID", Status: "pending", Object: "pending/storyID/photoID"}
+	if !pendingStoryUpload(media, "photoID") || pendingStoryUpload(media, "other") {
+		t.Fatal("expected only the matching reservation")
+	}
+	media.Object = storyMediaObject("storyID", media.ID)
+	if pendingStoryUpload(media, "photoID") {
+		t.Fatal("retained objects must never be deleted on retry")
+	}
+}
+
+func TestPrepareStoryPublication(t *testing.T) {
+	const legacy = "member-stories/owner/story/photo.jpg"
+	const retained = "member-stories/story/photo"
+	for _, tc := range []struct {
+		name, source string
+		wantCopies   int
+		wantFailure  bool
+	}{
+		{"legacy", legacy, 1, false},
+		{"already migrated", retained, 0, false},
+		{"different owner", "member-stories/other/story/photo.jpg", 0, true},
+		{"unexpected path", "pending/story/photo", 0, true},
+		{"second copy fails", legacy, 2, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			story := memberStory{ID: "story", Title: "My experience", IdentityUserID: "owner", Status: "approved",
+				Media: []memberStoryMedia{{ID: "photo", Name: "original.jpg", Object: tc.source, Status: "ready"}}}
+			if tc.wantCopies == 2 {
+				story.Media = append(story.Media, memberStoryMedia{ID: "clip", Name: "movie.mp4", Object: "member-stories/owner/story/clip.mp4", Status: "ready"})
+			}
+			copies := 0
+			err := prepareStoryPublication(t.Context(), &story, func(_ context.Context, from, to string) error {
+				copies++
+				if copies == 2 {
+					return errors.New("storage unavailable")
+				}
+				if from != legacy || to != retained {
+					t.Fatal("wrong copy source or destination")
+				}
+				return nil
+			})
+			if (err != nil) != tc.wantFailure || copies != tc.wantCopies {
+				t.Fatalf("copies %d, error %v", copies, err)
+			}
+			if tc.wantFailure {
+				if story.Status != "approved" || !story.PublishedAt.IsZero() || story.Slug != "" || story.Media[0].Object != tc.source {
+					t.Fatal("failed migration changed the approved story")
+				}
+			} else if story.Status != "published" || story.PublishedAt.IsZero() || story.Slug == "" || story.Media[0].Object != retained {
+				t.Fatal("incomplete publication")
+			}
+		})
+	}
+}
+
+func TestPublicStoryMarkdownNeverUsesPrivateCaptions(t *testing.T) {
+	labels := map[string]string{"a": "Photo 1", "b": "Video 2"}
+	for _, alt := range []string{" Owner Name.jpg ", strings.Repeat("x", 200) + ".jpg", "A &amp; B.jpg", "Cafe\u0301.png", "Owner\nName", "Owner[1", "private-uid-123"} {
+		body := "Before ![" + alt + "](story-media:a) and ![" + alt + "](story-media:b) after."
+		got, ok := publicStoryMarkdown(body, labels)
+		if !ok || got != "Before ![Photo 1](story-media:a) and ![Video 2](story-media:b) after." {
+			t.Fatal("untrusted caption survived or surrounding prose changed")
+		}
+	}
+	for _, body := range []string{"![Owner](story-media:unknown)", "![Owner]name](story-media:a)", "![Owner](story-media:a", "![Owner](https://example.org)"} {
+		if _, ok := publicStoryMarkdown(body, labels); ok {
+			t.Fatal("unsafe or malformed media reference was accepted")
+		}
 	}
 }

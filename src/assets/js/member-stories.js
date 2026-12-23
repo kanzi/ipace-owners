@@ -304,7 +304,7 @@
         restoreEditorSelection(editor);
         var html = item.contentType.indexOf('video/') === 0
           ? '<p><video contenteditable="false" src="' + esc(item.url) + '" controls preload="metadata" data-story-media-id="' + esc(item.id) + '"></video></p>'
-          : '<p><a class="story-inline-image" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(item.url) + '" alt="' + esc(item.name) + '" data-story-media-id="' + esc(item.id) + '"></a></p>';
+          : '<p><a class="story-inline-image" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(item.url) + '" alt="Photo" data-story-media-id="' + esc(item.id) + '"></a></p>';
         document.execCommand('insertHTML', false, html);
         updateCount();
       });
@@ -432,7 +432,7 @@
         var url = previewURLs[index];
         var html = file.type.indexOf('video/') === 0
           ? '<p><video contenteditable="false" src="' + esc(url) + '" controls preload="metadata" data-story-pending-index="' + index + '"></video></p>'
-          : '<p><a class="story-inline-image" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(url) + '" alt="' + esc(file.name) + '" data-story-pending-index="' + index + '"></a></p>';
+          : '<p><a class="story-inline-image" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(url) + '" alt="Photo" data-story-pending-index="' + index + '"></a></p>';
         document.execCommand('insertHTML', false, html);
         root.querySelector('[data-story-character-count]').textContent = editorMarkdown().length.toLocaleString('en-GB') + ' / 20,000';
         button.textContent = 'Inserted; upload to save';

@@ -218,16 +218,25 @@ func TestMemberProgressEmailIncludesApprovedHeroAndUpdate(t *testing.T) {
 
 // Opt-in local fixture for browser visual QA; it uses no member data and never sends mail.
 func TestRenderOctoberResponseEmailFixture(t *testing.T) {
-	target := os.Getenv("OCTOBER_RESPONSE_EMAIL_PREVIEW")
+	renderCampaignFixture(t, "OCTOBER_RESPONSE_EMAIL_PREVIEW", jlrResponseOctoberTemplateID)
+}
+
+func TestRenderDecemberProgressEmailFixture(t *testing.T) {
+	renderCampaignFixture(t, "DECEMBER_PROGRESS_EMAIL_PREVIEW", memberProgressDecemberTemplateID)
+}
+
+func renderCampaignFixture(t *testing.T, env, id string) {
+	t.Helper()
+	target := os.Getenv(env)
 	if target == "" {
-		t.Skip("set OCTOBER_RESPONSE_EMAIL_PREVIEW for local visual QA")
+		t.Skipf("set %s for local visual QA", env)
 	}
-	template, err := embeddedCampaignTemplate(jlrResponseOctoberTemplateID)
+	template, err := embeddedCampaignTemplate(id)
 	if err != nil {
 		t.Fatal(err)
 	}
 	markdown := renderMarketingMessageMarkdown(template.Markdown, campaignRecipient{Name: "Alex Owner", Email: "alex@example.com"})
-	html := marketingMessageHTML(markdown, jlrResponseOctoberTemplateID, "https://ipace-owners.org/api/email-unsubscribe?campaign=preview&token=preview-token")
+	html := marketingMessageHTML(markdown, id, "https://ipace-owners.org/api/email-unsubscribe?campaign=preview&token=preview-token")
 	if err := os.WriteFile(target, []byte(html), 0600); err != nil {
 		t.Fatal(err)
 	}

@@ -187,17 +187,19 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   tool is already current, prefer narrow pinned `overrides` for patched transitive releases
   over downgrading the direct tool. Regenerate `package-lock.json`, require a zero-result
   full npm audit where a compatible fix exists, and exercise the affected build or deployment CLI before pushing.
-- The September 2026 audit repair pins `markdownlint-cli2 > smol-toml` to 1.8.0 because
-  the current linter pins affected 1.7.0. Refresh compatible js-yaml 3.x/4.x and other
-  security patch resolutions in the lockfile. When `npm audit --force` offers only obsolete
-  major downgrades, record each specific upstream-only advisory URL and its maximum accepted
-  severity in `security/npm-audit-baseline.json`. `scripts/audit-node.mjs` emits these as
-  GitHub Actions warnings and fails new high-or-critical advisories or any severity increase.
-  Remove a baseline entry when a compatible upstream update is available; broad cross-major
-  migrations require compatibility checks for the CLI consumers. The November 2026
-  `GHSA-fc5q-39xc-vjpf` picomatch exception is limited to its reviewed high severity: the
-  affected glob processing runs in build/lint tooling on project-controlled patterns, and no
-  upstream patch was available. Keep the warning visible and remove the entry when patched.
+- The December 2026 refresh cleared the advisory baseline, including picomatch. Keep
+  scoped overrides for glob in archiver-utils and exegesis, KaTeX in micromark-extension-math
+  and image-size in pptxgenjs while those consumers require vulnerable versions.
+  Pin domutils 4.1.0 under htmlparser2 7.2.0 for Eleventy’s PostHTML dependency.
+  Remove this override once upstream resolves both December domutils advisories. Verify
+  with `npm ci`, `npm ls --all`, the Firebase Hosting CLI preload and a full npm audit.
+  If npm retains invalid nested versions, regenerate the lock in an empty directory
+  containing just package.json and repeat the checks. Review any temporary exception
+  by advisory URL and severity in `security/npm-audit-baseline.json` and remove it when
+  fixed. Keep the warning and high/critical failure rules in `scripts/audit-node.mjs`.
+- Use Firebase CLI 16 (Java 25+ for emulators), Go 1.27.5 with govulncheck v1.11.0,
+  OpenTofu 1.13 and matching Google and Google Beta 8.x providers. Validate the locked
+  providers with backend access disabled before reviewing any environment plan.
 - Run `make audit` locally before every change is pushed and whenever new dependency
   advisories are reported. The Go portion explicitly uses the production Go patch level from
   `GOAUDIT_TOOLCHAIN`, so its reachable-vulnerability result matches CI even if the local Go
@@ -233,12 +235,12 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   comment for Dependabot and human readability.
 - Keep pull-request validation separate from privileged staging deployment. Every PR may run
   the read-only lint, test, and build job after any GitHub-required external-contributor
-  approval, but automatically deploy a preview only when the PR author is the repository
-  owner and the head repository is this repository. Other PRs stop after validation. A fork
+  approval, but automatically deploy a preview only when the PR author is `dgem`
+  (GitHub user ID `630761`) and the head repository is this repository. Other PRs stop after validation. A fork
   must never receive OIDC, write-capable pull-request permissions, or staging secrets.
 - Configure GitHub Actions to require workflow approval for every external contributor, not
   only first-time contributors. Keep automatic staging authorization in the workflow's
-  repository-owner and same-repository job condition; do not rely only on environment state.
+  trusted-author and same-repository job condition; do not rely only on environment state.
 - Keep lint targets self-contained in the declared project toolchains. In particular, SVG/XML
   validation should use the pinned Node dependency rather than assuming runners provide
   `xmllint` or another OS package.
@@ -249,17 +251,41 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   the explicitly confirmed Instagram publish route can wait for bounded Meta container
   processing without relying on the platform default timeout.
 
+## Publishing owners’ stories
+
+Set `owners-stories` to `public` in both environment tfvars and the GitHub environment
+variables `MEMBER_FEATURE_ACCESS_STAGING` and `MEMBER_FEATURE_ACCESS_PRODUCTION`.
+Preserve unrelated keys. The legacy `FEATURE_ACCESS_*` names do not configure this workflow.
+Before enabling anonymous access, check existing published, website-consented attachments.
+Copy legacy private objects to the owner-free keys in prompt 21 with generation preconditions,
+verify size and CRC32C, then update only media references and filename-based captions with
+Firestore update-time preconditions. Retain originals for rollback. Verify the anonymous menu,
+catalogue, individual stories and signed links, and check that unauthenticated writes fail.
+
+## Repository transfers
+
+After the move to [kanzi/ipace-owners](https://github.com/kanzi/ipace-owners), keep the same numeric PR author check on preview
+and merged-channel cleanup. Comparing a user login with an organisation owner skips both
+jobs. Keep fork exclusion and never authorise every organisation member by default.
+Keep the Go module declaration and internal imports aligned with the repository path.
+Run `go mod tidy -diff` and `go test ./...` from `functions/firebase-go/` after a transfer.
+Update both local tfvars and examples to `github_owner = "kanzi"`. Check staging and
+production independently. Review the Workload Identity provider repository condition
+and the deployer service account principalSet together. Replace the old repository
+path in both, retain existing roles and verify that the previous path no longer works.
+Check the GitHub environment secrets and variables survived the transfer. A skipped
+deploy needs a new qualifying workflow event after the workflow change.
+
 ## PR Preview Deployment
 
-- Repository-owner same-repository pull requests deploy automatically to Firebase Hosting
+- Trusted-author same-repository pull requests deploy automatically to Firebase Hosting
   preview channels in the staging GCP/Firebase project. All other PRs stop after validation.
 - Do not use `stage.ipace-owners.org` for PR testing. Use the generated Firebase Hosting
   preview URL, for example `https://ipace-owners-staging--pr-20-abcdef12.web.app`.
 - Deploy sequence matters:
   1. Build the site with staging Firebase web config.
   2. Deploy the Firebase Hosting preview channel and extract its generated URL.
-  3. Add that preview hostname to Firebase Auth authorized domains, replacing stale PR
-     preview domains while preserving permanent domains. The Identity Platform OpenTofu resource
+  3. Add that preview hostname to Firebase Auth authorized domains, retaining previously authorised, unexpired PR channels and permanent domains. Use the same verified preview origins for staging story upload CORS. The Identity Platform OpenTofu resource
      must ignore subsequent `authorized_domains` drift: an infrastructure apply after this step
      must never remove the active preview hostname and break magic-link continuations.
   4. Detect whether backend-related files changed.
@@ -284,7 +310,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   final attempt and still fail deterministically after the retry limit.
 - Serialize staging deployments because PR previews share the staging Auth configuration
   and staging Functions.
-- When a repository-owner pull request is merged, trigger a closed-PR cleanup job that uses the
+- When a trusted-author pull request is merged, trigger a closed-PR cleanup job that uses the
   same staging deployment credentials and serialized concurrency group to delete exactly its
   `pr-<number>` Firebase Hosting preview channel. Do not delete previews for closed-but-unmerged
   pull requests or external contributors.
@@ -299,7 +325,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
 - Build, test and deploy with the project's current Node Active LTS from `.nvmrc`; do not
   silently downgrade deployment steps to an older Node line. The Firebase CLI transport
   workaround below is scoped to its legacy HTTP client and allows deployment to remain on
-  Node 24. Make every local npm/Node-backed Make target depend on a shared runtime check that
+  Node 26. Make every local npm/Node-backed Make target depend on a shared runtime check that
   compares the active Node major with `.nvmrc` and tells the operator to run `nvm use` when
   they differ. GitHub Actions must continue to configure Node from the same `.nvmrc` file.
 - Reuse the short-lived access token minted by `google-github-actions/auth` through the
@@ -594,3 +620,9 @@ reference; its table parts are not used as an input when creating exports.
 - The optional staging story upload journey uses `PLAYWRIGHT_STORY_E2E_ENABLED` alongside `PLAYWRIGHT_AUTH_E2E_ENABLED` and the same dedicated registered test member. It runs as a distinct job after the magic-link check, requires the member's name, display name and feature access, and creates a synthetic test vehicle if the dedicated member has none. It reuses a private draft, verifies a real MP4 upload and signed retrieval, and never retains browser traces. Detached test objects remain in the versioned story bucket and need periodic cleanup.
 
 - Staging mail uses `contact@stage.ipace-owners.org` for both sender and reply-to; the domain is verified for sending only, so replies are not expected to be delivered. Production continues using its own contact address.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.

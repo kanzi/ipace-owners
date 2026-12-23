@@ -288,8 +288,29 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(templates) != 10 {
-		t.Fatalf("template count = %d, want 10", len(templates))
+	if len(templates) != 11 {
+		t.Fatalf("template count = %d, want 11", len(templates))
+	}
+	december := templates[0]
+	if december.ID != memberProgressDecemberTemplateID {
+		t.Fatalf("first template = %q", december.ID)
+	}
+	decemberPreview, err := previewMarketingMessage(context.Background(), marketingMessageRequest{TemplateID: december.ID, Name: december.Name, Subject: december.Subject, Markdown: december.Markdown})
+	if err != nil || decemberPreview.Eligible != 1 || !strings.Contains(decemberPreview.Notice, "All registered members") {
+		t.Fatalf("December audience: %d, %s, %v", decemberPreview.Eligible, decemberPreview.Notice, err)
+	}
+	for _, link := range []string{"/updates/member-progress-december-2026/", "/member/account/", "/member/dashboard/", "/join/"} {
+		if !strings.Contains(decemberPreview.HTML, "https://ipace-owners.org"+link) || !strings.Contains(decemberPreview.Text, "https://ipace-owners.org"+link) {
+			t.Errorf("December preview missing %s", link)
+		}
+	}
+	for _, detail := range []string{"https://find-and-update.company-information.service.gov.uk/company/17637439", "Will H572 affect me?", "alpha H572 calculator", "where you go or when", "#how-to-help"} {
+		if !strings.Contains(decemberPreview.HTML, detail) || !strings.Contains(decemberPreview.Text, detail) {
+			t.Errorf("December preview missing %s", detail)
+		}
+	}
+	if !strings.Contains(decemberPreview.HTML, "/images/member-progress-motorway-v7.png") || !strings.Contains(decemberPreview.HTML, "Unsubscribe") {
+		t.Error("missing December hero or unsubscribe link")
 	}
 	var survey, closing, nextSteps, response, whatNext, memberProgress marketingMessageTemplate
 	for _, template := range templates {

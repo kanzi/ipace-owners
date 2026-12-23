@@ -14,19 +14,25 @@ test('runtime declarations use the supported Node and Go production lines', func
   const makefile = read('Makefile');
   const goMod = read('functions/firebase-go/go.mod');
 
-  assert.equal(read('.nvmrc').trim(), '24');
-  assert.equal(packageJson.engines.node, '>=24 <25');
-  assert.match(packageJson.devDependencies['firebase-tools'], /^\^15\./);
+  assert.equal(read('.nvmrc').trim(), '26');
+  assert.equal(packageJson.engines.node, '>=26 <27');
+  assert.match(packageJson.devDependencies['firebase-tools'], /^\^16\./);
   assert.match(makefile, /check-node:.*active Node\.js major matches \.nvmrc/);
   for (const target of ['install', 'ci-install', 'dev', 'build', 'clean', 'audit-node', 'test-node', 'smoke']) {
     assert.match(makefile, new RegExp(`^${target}: check-node`, 'm'));
   }
   assert.doesNotMatch(makefile, /go123/);
-  assert.match(makefile, /--runtime=go126/);
-  const goVersion = goMod.match(/^go (1\.26\.(\d+))$/m);
-  assert.ok(goVersion, 'go.mod must pin a Go 1.26 patch release');
-  assert.ok(Number(goVersion[2]) >= 11, 'Go 1.26.11 or later is required for the net/http security fix');
+  assert.match(makefile, /--runtime=go127/);
+  const goVersion = goMod.match(/^go (1\.27\.(\d+))$/m);
+  assert.ok(goVersion, 'go.mod must pin a Go 1.27 patch release');
+  assert.ok(Number(goVersion[2]) >= 5, 'Use at least the reviewed Go 1.27.5 patch');
   assert.ok(makefile.includes(`GOAUDIT_TOOLCHAIN ?= go${goVersion[1]}`));
+});
+
+test('Firebase browser bundles load a matched app and auth compat release', function () {
+  const scripts = [...read('src/_includes/layouts/base.njk').matchAll(/firebasejs\/(13\.\d+\.\d+)\/firebase-(app|auth)-compat\.js/g)];
+  assert.deepEqual(scripts.map((match) => match[2]), ['app', 'auth']);
+  assert.equal(scripts[0][1], scripts[1][1]);
 });
 
 test('deployment uses a single Go API Function entrypoint', function () {
@@ -52,11 +58,11 @@ test('OpenTofu uses the current provider major and committed exact selections', 
   const lockfile = read('infra/opentofu/env/.terraform.lock.hcl');
 
   for (const versions of [rootVersions, moduleVersions]) {
-    assert.match(versions, /required_version = ">= 1\.12\.3, < 2\.0\.0"/);
-    assert.equal((versions.match(/version = "~> 7\.0"/g) || []).length, 2);
+    assert.match(versions, /required_version = ">= 1\.13\.0, < 2\.0\.0"/);
+    assert.equal((versions.match(/version = "~> 8\.0"/g) || []).length, 2);
   }
   assert.match(lockfile, /provider "registry\.opentofu\.org\/hashicorp\/google"/);
-  assert.match(lockfile, /version\s+= "7\.\d+\.\d+"/);
+  assert.match(lockfile, /version\s+= "8\.\d+\.\d+"/);
   assert.match(moduleMain, /phone_number \{\s+enabled\s+= false\s+test_phone_numbers = \{\}/);
 });
 

@@ -85,6 +85,10 @@ test('staging Functions use the current PR preview URL', function () {
   assert.match(readFileSync(resolve(__dirname, '../scripts/authorize-firebase-preview-domain.mjs'), 'utf8'), /Firebase Auth authorization verified/);
   assert.match(workflow, /ALLOWED_ORIGINS: \$\{\{ steps\.hosting\.outputs\.url \}\}/);
   assert.match(workflow, /Allow current preview to upload story media/);
+  assert.equal(workflow.match(/PREVIEW_CONFIG: firebase-preview-config.json/g).length, 2);
+  assert.match(workflow, /serviceId: .*ascii_downcase.*pinTag: true/);
+  assert.match(workflow, /del\(\.function\)/);
+  assert.match(readFileSync(makefilePath, 'utf8'), /hosting:channel:deploy.*PREVIEW_CONFIG.*--no-authorized-domains/);
   assert.match(workflow, /gcloud storage buckets update[\s\S]*--cors-file/);
   assert.match(
     workflow,

@@ -1,20 +1,12 @@
-# I-PACE Owners' Advocacy Group
-
-Application-generated Resend sign-in and registration-reminder emails use the authorized
-site origin at `/auth/action?...`. Firebase Hosting returns a fixed 302 to `/__/auth/action`
-on that same origin, preserving the Firebase query and continuation URL. The shared
-`internal/authlink` helper also covers the re-engagement CLI; preview links stay on their PR
-origin. No Cloud Function handles or logs the one-time code. Hosting applies no-store and
-no-referrer headers to `/auth/**`. Deployment smoke checks use dummy parameters and never
-follow the sign-in redirect. Firebase's direct fallback email service is unchanged and may
-still use a default Firebase URL. Domain branding addresses Resend's mismatch warning but
-does not guarantee delivery; inspect the recipient server's bounce reason before retrying.
+# I-PACE Owners
 
 An independent advocacy group for Jaguar I-PACE owners affected by traction battery faults,
 H441/H448 and H57x recall or customer-notice work, battery degradation, and warranty
 uncertainty.
 
 **Website:** [ipace-owners.org](https://ipace-owners.org) (live since 17 July 2026)
+
+**Source code** · [kanzi/ipace-owners](https://github.com/kanzi/ipace-owners)
 
 ---
 
@@ -39,12 +31,12 @@ Static, mobile-first, accessible website built with:
 
 ### Prerequisites
 
-- Node.js 24 LTS
-- npm 9+
-- Go 1.26+
+- Node.js 26 LTS
+- npm 11 (bundled with Node 26)
+- Go 1.27.5+
 - Make
-- Firebase CLI, installed through `npm install`
-- OpenTofu 1.12.3+ for infrastructure changes
+- Firebase CLI 16, installed through `npm install` (Java 25+ for emulators)
+- OpenTofu 1.13+ for infrastructure changes
 
 Most local and CI tasks are exposed through `make`. Run this to list available targets:
 
@@ -61,7 +53,7 @@ make install
 
 Node-backed Make targets verify that the active Node major matches `.nvmrc` and stop with a
 clear error if another runtime is selected. GitHub Actions also reads `.nvmrc`, keeping local,
-CI and deployment work on Node 24 LTS.
+CI and deployment work on Node 26 LTS.
 
 ### Development server
 
@@ -96,10 +88,10 @@ and server-side authorization continue to protect member and admin data.
 Use the latest stable, supported version that is appropriate for production, not simply the
 highest preview or Current release number:
 
-- Node.js uses the latest Active LTS major in `.nvmrc` and `package.json`. Node 24 is the
-  production line; Node 26 remains a Current release until it reaches LTS.
+- Node.js uses the latest Active LTS major in `.nvmrc` and `package.json`. Node 26 is the
+  production line.
 - Go uses the latest runtime supported by second-generation Google Cloud Functions. The
-  module and deployments currently use Go 1.26 / `go126`.
+  module and deployments currently use Go 1.27 / `go127`.
 - OpenTofu uses the current stable release line. Provider constraints follow the latest
   supported major, while `.terraform.lock.hcl` pins the exact reviewed provider versions.
 - npm and Go dependencies use current compatible stable releases recorded in their lock or
@@ -130,7 +122,7 @@ make audit
 Runs the Node audit gate and pinned `govulncheck` analysis for reachable Go vulnerabilities.
 The Node gate warns about the reviewed, upstream-only advisory URLs in
 `security/npm-audit-baseline.json`, and fails on new high or critical findings or a severity
-increase in an accepted finding. The currently unpatched picomatch advisory GHSA-fc5q-39xc-vjpf is accepted only as a temporary build-tooling exception; it remains a warning until an upstream fix is available. GitHub Actions additionally runs CodeQL and dependency review
+increase in an accepted finding. The December 2026 refresh cleared all previous exceptions. GitHub Actions additionally runs CodeQL and dependency review
 on pull requests and a weekly schedule. Firebase PR previews receive a blocking passive OWASP
 ZAP baseline scan after deployment smoke tests pass; it runs in parallel with the opt-in live
 member journey. `package.json` may pin narrow transitive
@@ -236,6 +228,7 @@ src/
       member-stories.js   # Member experience editor, evidence links and private-media submission
       story-renderer.js    # Shared public and editor story rendering
       public-member-stories.js # Published story rendering and consented impact events
+      press.js            # Public press coverage and admin editor
       admin-member-stories.js # Admin editorial, AI analysis and publication workflow
       admin-member-search.js # Server-backed member lookup
       multistep-form.js  # Multi-step form controller
@@ -319,9 +312,13 @@ from `FIREBASE_PROJECT_ID` if the new GitHub environment variable has not been p
 
 Every pull request runs read-only lint, test, and build validation. GitHub requires a
 maintainer to approve workflows from every external contributor. Only pull requests authored
-by the repository owner whose head branch belongs to this repository proceed automatically
+by `dgem` (GitHub user ID `630761`) whose head branch belongs to this repository proceed automatically
 to the `staging` environment and request deployment credentials; all other pull requests stop
 after validation.
+
+The GitHub organisation `kanzi` owns the repository. Set `github_owner = "kanzi"` in both
+local environment tfvars files. Follow the [repository transfer checks](prompts/17-operations-ci-and-troubleshooting.md#repository-transfers)
+before deploying. The Go module is `github.com/kanzi/ipace-owners/functions/firebase-go`.
 
 PR deployments do not depend on `stage.ipace-owners.org`. The staging workflow first
 creates the PR's Firebase Hosting preview channel and adds the generated hostname to
@@ -342,7 +339,7 @@ GitHub deployer a custom role containing only `firebaseauth.configs.get` and
 `firebaseauth.configs.update`; apply staging infrastructure after changing these permissions
 and before rerunning the preview workflow.
 
-When a same-repository, repository-owner pull request is merged, the staging workflow deletes
+When a same-repository, trusted-author pull request is merged, the staging workflow deletes
 its `pr-<number>` Firebase Hosting preview channel. Closed but unmerged PRs and external PRs are
 left untouched.
 
@@ -489,7 +486,7 @@ sending it through a separately selected transactional email provider.
 
 ### Marketing messages
 
-`/admin/marketing-messages/` is labelled **Mass Mailings** in the admin UI and is the single purpose-built path for group-wide member updates. It includes source-controlled prepared campaigns for the September survey invitation, final-week reminder and closing-day reminder, JLR meeting update and 2 October response, member referral and evidence-growth drive, plus a blank message for new copy. The prior per-recipient versions are no longer routable from the admin API, so group-wide sends cannot accidentally bypass Resend's provider-managed unsubscribe behaviour. Before sending, an administrator sees the current number of canonical-email-deduplicated registered members and must type the exact `SEND <count>` confirmation. The preview has no Resend side effect. Each send attempt writes a privacy-safe Cloud log event with its campaign ID and aggregate delivery counts (accepted, held/failed and remaining), plus the administrator's auth trace code when supplied; recipient addresses and provider message IDs are kept out of Cloud Logging.
+`/admin/marketing-messages/` is labelled **Mass Mailings** in the admin UI and is the single purpose-built path for group-wide member updates. It includes source-controlled prepared campaigns for the September survey invitation, final-week reminder and closing-day reminder, JLR meeting update and 2 October response, November and December 2026 member updates, member referral and evidence-growth drive, plus a blank message for new copy. The prior per-recipient versions are no longer routable from the admin API, so group-wide sends cannot accidentally bypass Resend's provider-managed unsubscribe behaviour. Before sending, an administrator sees the current number of canonical-email-deduplicated registered members and must type the exact `SEND <count>` confirmation. The preview has no Resend side effect. Each send attempt writes a privacy-safe Cloud log event with its campaign ID and aggregate delivery counts (accepted, held/failed and remaining), plus the administrator's auth trace code when supplied; recipient addresses and provider message IDs are kept out of Cloud Logging.
 
 On confirmation, the Function reads the live audience of verified historic Firebase Auth accounts and modern Join registrations, deduplicated by canonical email, then sends the message through Resend's normal email API in resumable batches of 100. All historic accounts were created through a required-contact-consent membership flow; an explicit withdrawal in a Join record, member preferences, or the email unsubscribe link overrides that historic consent. Every continuation rechecks that live audience while the recipient ledger skips anyone already recorded for the same prepared message. Before calling Resend, it atomically reserves each recipient in Firestore; an `attempting` or failed record is never retried automatically, including after a provider timeout or 502. This prevents a whole batch — or an uncertain recipient — being replayed. Aggregate failure counters left by pre-ledger versions are audit warnings only: they cannot identify a recipient, so delivery continues exclusively from the per-recipient ledger. The admin UI shows the masked delivery ledger so an operator can reconcile recorded failures before deciding on any manual follow-up. Only a member's email address and first name are sent to Resend; no vehicle, survey, evidence, or Firebase identity data is transferred. The message may use `{{firstName}}`; every email includes an opaque, recipient-specific unsubscribe link that updates the member's communications consent without requiring sign-in.
 
@@ -549,9 +546,40 @@ email-sending domain and does not serve Hosting assets.
 content to a human-controlled generation and publishing tool. `POST /api/admin/instagram-generate`
 starts one idempotent, billable Veo job only after the exact
 `GENERATE VIDEO` confirmation. `POST /api/admin/instagram-generation-status` advances the
-long-running operation from an eight-second native-audio opening into Veo 3.1's seven-second
-video extension, then promotes the resulting 15-second candidate from `work/` to the versioned
+job to a private master. The default is one eight-second generation. Choosing 15 seconds
+adds a billable seven-second extension. Only the selected result moves from `work/` to the versioned
 `masters/` prefix. Generation never invokes Meta.
+
+The model selector lists Veo 3.1 Standard (quality), Fast (value) and Lite (lowest cost).
+Prices estimate the first eight seconds at 1080p with sound in USD. Check Google Cloud
+pricing when updating the options. Model changes clear the billing confirmation.
+The server validates `modelId` and keeps the selected model for polling and extension.
+Clients omitting it use `VEO_MODEL_ID`.
+
+The prompt starts blank. Optional I-PACE and UK road details insert editable text.
+All requested stages receive the same trimmed prompt, with no hidden scene, sound or negative prompt.
+Veo can depict adults. Its own safety filters still apply. Editing the prompt or duration clears the
+billing confirmation. A filtered job does not change the selected video or publish anything.
+Check the selected path before review, especially after a failed generation.
+
+For the Christmas letter, download the completed **8-second** MP4 using the admin link.
+With FFmpeg (libx264) and ffprobe installed, run
+`bash scripts/finish-christmas-reel.sh input.mp4 finished.mp4`.
+This local step labels the scene as a dramatisation and appends four seconds of the
+Christmas QR card, giving a 12-second MP4. It refuses a different duration or an existing
+output. Watch the result and scan the code. The editor does not replace the private source
+in the admin form. To publish the edit, use the approved site-relative export workflow
+below and preview the finished file.
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.
 
 Completed jobs receive a short-lived, unguessable `/api/instagram-media/**` delivery URL. The
 Function validates its hashed token and expiry before range-streaming the private master for
@@ -664,7 +692,7 @@ records delivery status and the Resend message ID incrementally. Re-run dry mode
 before any campaign because the eligible count falls as members complete sign-in. Check the Resend
 plan's daily quota before sending; a free transactional plan cannot deliver 150 messages in one day.
 
-GitHub Actions automatically deploys repository-owner same-repository PRs to Firebase Hosting preview channels and
+GitHub Actions automatically deploys trusted-author same-repository PRs to Firebase Hosting preview channels and
 deploys `main` to the production Firebase Hosting site. Production deployments are serialized
 without cancellation so closely timed merges cannot race Cloud Functions operations.
 
@@ -936,9 +964,12 @@ Remove unwanted administrators from the map and apply before disabling managemen
 ## Known limitations
 
 The non-secret `MEMBER_FEATURE_ACCESS` JSON object controls Owners’ stories viewing and
-member authoring through the single `owners-stories` rule. The default permits `admin`,
-`early-adopter`, and the existing `member-experiences-preview` role. `all` permits signed-in
-members; `public` also permits anonymous viewing. Authoring and media uploads always require
+member authoring through the single `owners-stories` rule. Staging and production use
+`public` so signed-out visitors see Owners’ stories and can read published accounts.
+`all` limits viewing to signed-in members. Published media use private, signed links
+with random story and media IDs. Keep account IDs and original filenames out of those links.
+Generate public inline labels from media type and position. Older editor captions can contain
+filenames, so retain those captions only in private records. Authoring and media uploads always require
 a signed-in member. `off` disables access. `GET /api/member/features` resolves the rule for
 the current visitor. Versioned member callout dismissals are saved
 through `GET/POST /api/member/notifications`.
@@ -996,6 +1027,7 @@ the deployment value to enable lookup; without it, manual entry works.
 - `member-stories.js` — member story drafts, linked evidence, consent and private media uploads
 - `story-renderer.js` — shared safe Markdown and media rendering for published stories and editor previews
 - `public-member-stories.js` — published stories and consented impact measurement
+- `press.js` — public press coverage and private editorial and outreach tools
 - `admin-member-stories.js` — admin editing, manual AI analysis, approval and publication
 - `admin-member-search.js` — server-backed member search by identity, vehicle and preferences
 - `admin-feature-testers.js` — administrator approval of opted-in preview testers
@@ -1180,3 +1212,19 @@ charts and frozen headers are preserved; the security audit remains enabled.
 The mocked story upload browser test runs with `npm run test:e2e:stories` after installing the Playwright Chromium browser. It exercises the editor and upload API handoff without using a member account.
 
 Members can soft-delete an experience after typing DELETE. Deleted experiences are hidden from member lists, exports and public output; administrators can inspect them with the deleted status filter and can soft-delete stories after confirmation.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
