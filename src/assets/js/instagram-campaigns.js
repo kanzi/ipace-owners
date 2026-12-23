@@ -179,6 +179,24 @@
       return String(Date.now()) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
     }
 
+    generateForm.querySelectorAll('[data-veo-context]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var detail = button.getAttribute('data-veo-context');
+        var text = generatePrompt.value;
+        if (!text.includes(detail)) {
+          var next = text ? text + '\n\n' + detail : detail;
+          if (next.length > generatePrompt.maxLength) {
+            generateStatus.textContent = 'Shorten the prompt before adding these details.';
+            return;
+          }
+          generatePrompt.value = next;
+          generateConfirm.value = '';
+        }
+        generatePrompt.focus();
+      });
+    });
+    generatePrompt.addEventListener('input', function () { generateConfirm.value = ''; });
+
     function rememberJob(jobID) {
       try { window.localStorage.setItem(generationStorageKey, jobID); } catch { /* storage is optional */ }
     }
@@ -188,6 +206,7 @@
     }
 
     function renderGeneration(result) {
+      generateVideo.hidden = true;
       generateJobID.textContent = result.jobId;
       generateResult.hidden = false;
       generateStatus.textContent = result.message;
@@ -205,6 +224,7 @@
         return;
       }
       if (result.status === 'failed') {
+        generateStatus.textContent += ' The selected video has not changed.';
         generateButton.disabled = false;
         forgetJob();
         return;
@@ -224,6 +244,8 @@
     generateForm.addEventListener('submit', async function (event) {
       event.preventDefault();
       generateButton.disabled = true;
+      generateResult.hidden = true;
+      generateVideo.pause();
       generateStatus.textContent = 'Submitting the billable Veo generation job…';
       try {
         var result = await request(root.getAttribute('data-generate-endpoint'), {

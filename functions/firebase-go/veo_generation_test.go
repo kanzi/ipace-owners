@@ -79,7 +79,17 @@ func TestVeoStartBuildsAuthenticatedTemporalVideoRequests(t *testing.T) {
 	extensionInstances := bodies[1]["instances"].([]any)
 	extension := extensionInstances[0].(map[string]any)
 	video := extension["video"].(map[string]any)
-	if video["gcsUri"] != inputURI || !strings.Contains(extension["prompt"].(string), "exactly two crisp normal vehicle-lock confirmation chirps") {
+	for i, body := range bodies {
+		instance := body["instances"].([]any)[0].(map[string]any)
+		params := body["parameters"].(map[string]any)
+		if instance["prompt"] != "master prompt" || params["personGeneration"] != "allow_adult" {
+			t.Fatalf("stage %d changed the brief or excluded adults: %#v", i, body)
+		}
+		if _, ok := params["negativePrompt"]; ok {
+			t.Fatalf("stage %d added a hidden negative prompt", i)
+		}
+	}
+	if video["gcsUri"] != inputURI {
 		t.Fatalf("unexpected extension request: %#v", extension)
 	}
 }
@@ -199,6 +209,33 @@ func TestProgressVeoGenerationDoesNotStartDuplicateExtension(t *testing.T) {
 	progressed, err := progressVeoGeneration(context.Background(), job)
 	if err != nil || starts != 0 || progressed.Status != "starting_extension" {
 		t.Fatalf("progressed=%#v starts=%d err=%v", progressed, starts, err)
+	}
+}
+
+func TestVeoFilteredOpeningExplainsFailureWithoutProviderDetails(t *testing.T) {
+	setVeoTestConfig(t)
+	originalFetch, originalUpdate := veoFetchOperation, veoUpdateJob
+	t.Cleanup(func() { veoFetchOperation, veoUpdateJob = originalFetch, originalUpdate })
+	veoFetchOperation = func(context.Context, veoConfig, string) (veoOperation, error) {
+		op := veoOperation{Done: true}
+		op.Response.FilteredCount = 1
+		op.Response.FilteredReasons = []string{"settings for people/face generation filtered one output. Private diagnostics"}
+		return op, nil
+	}
+	var saved veoGenerationJob
+	veoUpdateJob = func(_ context.Context, job veoGenerationJob) error {
+		saved = job
+		return nil
+	}
+	job, err := progressVeoGeneration(context.Background(), veoGenerationJob{
+		Status: "processing", Phase: "initial", OperationName: "test-operation",
+	})
+	if err != nil || saved.Status != "failed" || saved.FailureCode != "vertex_output_filtered" {
+		t.Fatalf("filtered job: %#v, err=%v", saved, err)
+	}
+	response, err := veoResponse(context.Background(), job)
+	if err != nil || response.MediaPath != "" || !strings.Contains(response.Message, "people or face") || strings.Contains(response.Message, "Private") {
+		t.Fatalf("unexpected filter response: %#v, err=%v", response, err)
 	}
 }
 

@@ -176,7 +176,7 @@ func AdminInstagramGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	logEvent("admin-instagram-generate", "info", "Veo generation started", map[string]any{"jobId": job.ID, "phase": job.Phase, "modelId": job.ModelID})
-	writeJSON(w, http.StatusAccepted, generationResponse(job, "Veo is generating the eight-second approach and controlled stop."))
+	writeJSON(w, http.StatusAccepted, generationResponse(job, "Veo is generating the first eight seconds."))
 }
 
 func AdminInstagramGenerationStatus(w http.ResponseWriter, r *http.Request) {
@@ -244,6 +244,16 @@ func progressVeoGeneration(ctx context.Context, job veoGenerationJob) (veoGenera
 	if operation.Response.FilteredCount > 0 || len(operation.Response.Videos) != 1 {
 		job.Status = "failed"
 		job.FailureCode = "vertex_output_filtered"
+		job.FailureDetail = "Veo did not return a single usable clip. No 15-second video was created."
+		if operation.Response.FilteredCount > 0 {
+			job.FailureDetail = "Veo filtered the video. No 15-second video was created."
+			for _, reason := range operation.Response.FilteredReasons {
+				if strings.Contains(strings.ToLower(reason), "people/face generation") {
+					job.FailureDetail = "Veo filtered the clip because of its people or face settings. No 15-second video was created."
+					break
+				}
+			}
+		}
 		if err := veoUpdateJob(ctx, job); err != nil {
 			return job, err
 		}
@@ -297,7 +307,7 @@ func progressVeoGeneration(ctx context.Context, job veoGenerationJob) (veoGenera
 func veoResponse(ctx context.Context, job veoGenerationJob) (veoGenerationResponse, error) {
 	message := "Veo is processing the generation job."
 	if job.Phase == "extension" && job.Status == "processing" {
-		message = "Veo is extending the shot by seven seconds for the hero hold and two synchronized lock chirps."
+		message = "Veo is generating the seven-second continuation."
 	}
 	if job.Status == "starting_extension" {
 		message = "The opening shot is complete and the continuation is being reserved."
@@ -471,17 +481,14 @@ func claimVeoExtension(ctx context.Context, observed veoGenerationJob, initialGC
 }
 
 func startVeoOperation(ctx context.Context, config veoConfig, jobID, masterPrompt, inputVideoURI, phase string) (string, error) {
-	prompt := masterPrompt + "\n\nStage direction: Generate the opening eight seconds only. The car approaches with continuous physical motion, decelerates naturally, and completes its normal controlled stop by the end of this clip. Build the dynamic road and electric-drivetrain sound, but do not play the two lock chirps yet."
-	instance := map[string]any{"prompt": prompt}
+	instance := map[string]any{"prompt": masterPrompt}
 	parameters := map[string]any{
 		"storageUri":  "gs://" + config.Bucket + "/work/" + jobID + "/initial/",
 		"sampleCount": 1, "aspectRatio": "9:16", "durationSeconds": 8,
-		"resolution": "1080p", "generateAudio": true, "personGeneration": "dont_allow",
-		"negativePrompt": "breakdown, power loss, emergency braking, warning lights, hazard lights, smoke, skid marks, collision, swerving, reckless speed, damage, emergency services, people, distressed occupants, readable registration, logos, watermarks, generated text, distorted wheels, changing body panels, siren, horn, alarm, warning tone",
+		"resolution": "1080p", "generateAudio": true, "personGeneration": "allow_adult",
 	}
 	if phase == "extension" {
-		prompt = masterPrompt + "\n\nStage direction: Continue this exact shot for seven seconds with the same car, road, camera, lighting, reflections and audio perspective. The car remains safely stopped for a composed hero hold. After a short quiet beat, play exactly two crisp normal vehicle-lock confirmation chirps—beep, beep—clearly separated and synchronized with two subtle amber indicator flashes. Let the ambience fade naturally after the second chirp."
-		instance = map[string]any{"prompt": prompt, "video": map[string]any{"gcsUri": inputVideoURI, "mimeType": "video/mp4"}}
+		instance["video"] = map[string]any{"gcsUri": inputVideoURI, "mimeType": "video/mp4"}
 		parameters["storageUri"] = "gs://" + config.Bucket + "/work/" + jobID + "/extension/"
 		delete(parameters, "durationSeconds")
 	}
@@ -561,7 +568,7 @@ func promoteVeoMaster(ctx context.Context, config veoConfig, jobID, gcsURI strin
 		return "", err
 	}
 	_, sourceObject, _ := parseGCSURI(gcsURI)
-	destination := "masters/" + jobID + "/instagram-launch-reel.mp4"
+	destination := "masters/" + jobID + "/instagram-reel.mp4"
 	client, err := gcsClient(ctx)
 	if err != nil {
 		return "", err

@@ -249,6 +249,9 @@ sheet and chart format without exposing member data.
   updated, but published records are immutable; an edited repost receives a new ID and
   `sourceCampaignId`. Reserve before contacting Meta; a published retry returns the existing
   media ID. Cache supported provider insights without making history depend on their availability.
+- The Instagram video prompt starts blank. Optional vehicle and UK road details are editable
+  in the same field. Both Veo stages receive the same trimmed text, no hidden creative directions
+  or negative prompt, and `personGeneration: allow_adult`. Keep review campaign-specific.
 - Store Veo generation state in `instagramGenerationJobs`, keyed by a hash of the browser request
   ID. Keep generation and publication ledgers separate. A job progresses from initial generation
   through a transactionally claimed seven-second Veo video extension to a private versioned

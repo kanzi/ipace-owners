@@ -684,6 +684,45 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   assert.equal(await page.getByRole('button', { name: 'Edit draft' }).count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  const prompt = page.locator('[data-veo-prompt]');
+  const confirmation = page.locator('[data-veo-confirm]');
+  await expect(prompt).toHaveValue('');
+  const brief = 'An adult driver speaks as snow falls.';
+  await prompt.fill(brief);
+  await confirmation.fill('GENERATE VIDEO');
+  await page.getByRole('button', { name: /Add I[-‑]PACE details/ }).click();
+  await expect(confirmation).toHaveValue('');
+  const carOnly = await prompt.inputValue();
+  assert.ok(carOnly.startsWith(brief) && carOnly.includes('short bonnet') && !carOnly.includes('UK roads'));
+  const roads = page.getByRole('button', { name: 'Add UK road details' });
+  await roads.click();
+  await roads.click();
+  const combined = await prompt.inputValue();
+  assert.equal(combined.split('UK roads').length, 2);
+  assert.match(combined, /right-hand drive.*keeps left.*white.*yellow/);
+  // Element captures can span multiple screens. Keep the sticky nav outside the crop.
+  const captureForm = state => page.locator('[data-veo-generate]').screenshot({
+    path: path.join(outputDir, 'veo-' + state + '-' + viewport.width + '.png'),
+    style: '.site-header { position: static !important; }'
+  });
+  await captureForm('context');
+
+  // Intercept the billable endpoint before confirming anything.
+  let submitted;
+  await page.route('**/api/admin/instagram-generate', route => {
+    submitted = route.request().postDataJSON();
+    return route.fulfill({ json: { jobId: 'veo-test', status: 'failed', message: 'Veo filtered the clip.' } });
+  });
+  await confirmation.fill('GENERATE VIDEO');
+  await prompt.fill(brief);
+  await expect(confirmation).toHaveValue('');
+  await confirmation.fill('GENERATE VIDEO');
+  await page.locator('[data-veo-generate-button]').click();
+  await expect(page.locator('[data-veo-status]')).toContainText('The selected video has not changed.');
+  assert.equal(submitted.prompt, brief);
+  await expect(page.locator('[data-veo-video]')).toBeHidden();
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+  await captureForm('filtered');
   await page.close();
 }
 
@@ -1578,6 +1617,9 @@ try {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
+  } else if (process.env.VISUAL_FOCUS === 'instagram') {
+    await checkInstagramCampaigns({ width: 1440, height: 1100 }, 'admin-instagram-campaigns-desktop.png');
+    await checkInstagramCampaigns({ width: 390, height: 844 }, 'admin-instagram-campaigns-mobile.png');
   } else if (process.env.VISUAL_FOCUS === 'homepage') {
     for (const width of [390, 1440]) {
       await checkPublicContentPage('/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls',

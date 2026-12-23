@@ -550,6 +550,12 @@ long-running operation from an eight-second native-audio opening into Veo 3.1's 
 video extension, then promotes the resulting 15-second candidate from `work/` to the versioned
 `masters/` prefix. Generation never invokes Meta.
 
+The prompt starts blank. Optional I-PACE and UK road details insert editable text.
+Both stages receive the same trimmed prompt, with no hidden scene, sound or negative prompt.
+Veo can depict adults. Its own safety filters still apply. Editing the prompt clears the
+billing confirmation. A filtered job does not change the selected video or publish anything.
+Check the selected path before review, especially after a failed generation.
+
 Completed jobs receive a short-lived, unguessable `/api/instagram-media/**` delivery URL. The
 Function validates its hashed token and expiry before range-streaming the private master for
 browser review and Meta ingestion; the underlying GCS object remains private. An administrator

@@ -35,7 +35,25 @@ local history or permit publishing. The Admin home aggregates local email delive
 Instagram publication/insight totals; Facebook is shown as manual/unconnected until a separate
 Page OAuth and Insights implementation exists.
 
+## Generator behaviour
+
+Start with a blank required prompt. Only offer optional, visible, editable context for the
+I-PACE (electric SUV, short bonnet, cab-forward shape, sloping roof and flush handles) and
+country-specific roads. For the UK describe a right-hand-drive car keeping left, overtaking
+on the right, white lane markings and single/double yellow kerbside waiting restrictions.
+Insert each chosen description into the prompt once. Clear billable confirmation on edits.
+Pass the same trimmed prompt to both stages, with no background directions or negative prompt.
+Set `personGeneration` to `allow_adult` for both requests. Keep provider safety checks.
+The old `dont_allow` setting filtered a driver scene before the opening clip was saved.
+Report filtering in safe language and distinguish it from publishing errors. On failure,
+hide the empty player and explain that the prior media selection remains unchanged.
+Review the actual campaign for accurate visuals, sound, caption and labelled dramatisations.
+Check blank, edited and filtered states on desktop and mobile using mocked endpoints.
+
 ## Launch Reel creative contract
+
+The following launch brief and copy-ready example are historical creative references only.
+Never preload them, append them to requests or require their scene in media review.
 
 Generate the final Reel in Google Flow with Veo 3.1 in its highest-quality mode and native audio.
 Veo is preferred because this campaign needs physically coherent automotive motion, strong prompt
