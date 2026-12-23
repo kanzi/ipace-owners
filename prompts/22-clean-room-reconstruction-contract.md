@@ -775,7 +775,10 @@ fixings. Mention H441v7 and H484v8 without equating revisions with failed repair
 TOPIx H420v2 covers targeted pack replacement, H441v7 monitoring software, H459v5 and
 H471v3 incomplete H441 repairs, H484v8 a higher-risk subset of packs, and H570v2
 identifies H570 (before MY21) and H571 (MY21) as interim measures ahead of permanent H572.
-Exclude H264 (range), H280 (charging improvements), H295 (loss of charging), H448 and
+Open the letter’s chronology with a link to the December 2019 H264 range update, covering
+lower discharge limits, regenerative braking and thermal management. Keep it separate from
+the safety recalls and draw no causal connection to them.
+Exclude H280 (charging improvements), H295 (loss of charging), H448 and
 H525 (coolant heater) from this sequence. Preserve existing member tags. Page 6 of JLR’s
 November 2026 US filing dates LGES production changes to October 2020. Ask when LGES first
 alerted Jaguar without assuming that was the notification date.
