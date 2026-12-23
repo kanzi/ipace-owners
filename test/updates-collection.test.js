@@ -17,6 +17,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.match(letter.content, /alt="[^"]*Warning Low Power Mode/);
   assert.match(letter.content, /I‑PACE Owners’ Advocacy Group/);
   assert.match(letter.content, /Dear Jaguar Land Rover/);
+  assert.match(listing.content, /over 3,300 members/);
+  assert.match(letter.content, /There are now over 3,300 members in the I‑PACE Owners’ Advocacy Group/);
   assert.match(letter.content, /interim H570 recall covered just over 29,000 cars worldwide/);
   assert.match(letter.content, /17,700 cars in the UK/);
   assert.match(letter.content, /cell manufacturing improvements were introduced before model year 2022/);
@@ -37,6 +39,7 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   const firstQuestion = letter.content.indexOf('<h2>1.');
   assert.ok(historyStart > 0 && firstQuestion > historyStart);
   const history = letter.content.slice(historyStart, firstQuestion);
+  assert.match(history, /December 2019.*MC-10171139-0001\.pdf">H264<\/a>.*software update.*range[\s\S]*H420/);
   for (const code of ['H420', 'H441', 'H459', 'H471', 'H484', 'H570 and H571', 'H468', 'H508', 'your H572 battery safety recall']) {
     assert.ok(history.includes('>' + code + '</a>'), code + ' must link to a campaign record');
   }

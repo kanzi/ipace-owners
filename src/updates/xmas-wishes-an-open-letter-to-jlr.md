@@ -1,7 +1,7 @@
 ---
 title: "All I want for Christmas is the car I paid for"
 date: 2026-12-23
-summary: "An open letter to Jaguar Land Rover from the I-PACE Owners’ Advocacy Group, which has 3,360 members, asking about replacement batteries, alternative remedies, vehicle data, diagnosis and repair costs."
+summary: "An open letter to Jaguar Land Rover from the I-PACE Owners’ Advocacy Group, which has over 3,300 members, asking about replacement batteries, alternative remedies, vehicle data, diagnosis and repair costs."
 description: "The I-PACE Owners’ Advocacy Group asks JLR about alternatives to the permanent H572 charge limit, the H576 study, diagnostic fees and repair costs."
 layout: update.njk
 eyebrow: Open letter · Christmas 2026
@@ -14,13 +14,15 @@ Dear Jaguar Land Rover,
 
 **All I want for Xmas is the car I paid for.**
 
-There are now 3,360 of us in the I-PACE Owners’ Advocacy Group. We launched on 17 July 2026. On [24 September](/updates/after-our-first-jlr-meeting/), our founding member met Andrew Woolliscroft, your UK Director of Client Care, and Nicola Savery from your legal team. We explained what was going wrong for owners and what we hoped you’d do about it.
+There are now over 3,300 members in the I-PACE Owners’ Advocacy Group. We launched on 17 July 2026. On [24 September](/updates/after-our-first-jlr-meeting/), our founding member met Andrew Woolliscroft, your UK Director of Client Care, and Nicola Savery from your legal team. We explained what was going wrong for owners and what we hoped you’d do about it.
 
 In [an interview with Engage Customer](https://www.engagecustomer.com/blog/andrew-woolliscroft-i-will-delve-into-how-jaguar-land-rovers-business-model-is-evolving), Andrew spoke about giving clients “the very best ownership experience” and said that “client experience needs to become your USP”.
 
 Imagine driving home for Christmas. Every year, you’ve made the round trip to see your family on one charge and got home with 10% to spare. That journey may now require an additional charging stop, with the extra time and cost that entails.
 
 <h2 id="battery-recalls">How did we get to H572?</h2>
+
+In December 2019, you launched [H264](https://static.nhtsa.gov/odi/tsbs/2020/MC-10171139-0001.pdf), a software update to improve the I-PACE’s range. It let the battery run down further before recharging and adjusted regenerative braking and thermal management.
 
 For many of us, H572 is the latest in a long line of recalls. The concern running through them is what you call “thermal overload”. If the lithium-ion cells in our batteries overheat uncontrollably, the result can be a fire.
 
