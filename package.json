@@ -49,6 +49,9 @@
     "exegesis": {
       "glob": "14.0.9"
     },
+    "htmlparser2@7.2.0": {
+      "domutils": "4.1.0"
+    },
     "micromark-extension-math": {
       "katex": "0.19.1"
     },
