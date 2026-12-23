@@ -42,6 +42,10 @@ Your filing describes extensive joint work with LG Energy Solution (LGES), your 
 
 [Volvo asks affected EX30 owners](https://www.volvocars.com/uk/l/recall/) to limit charging to 70% while they wait for their battery modules to be inspected and replaced where necessary. [Mercedes-Benz initially issued a software update](https://www.adac.de/news/auto-rueckruf-mercedes-eqa-eqb/) for affected EQA and EQB cars. It has since announced a recall to replace their high-voltage batteries.
 
+**The German EQA cases are particularly relevant.** [AutoNext reported](https://www.autonext.co/news/mercedes-eqa-court-buyback-battery-fire-risk-stuttgart) that on 30 July 2026 the Stuttgart Regional Court ordered the unwinding of two Mercedes EQA 250+ purchases (53 O 3/26 and 53 O 27/26). According to the [lawyers who acted for the buyers](https://www.dr-stoll-kollegen.de/news-urteile/e-mobilitaet/mercedes-eqa-wegen-brandgefahr-mangelhaft-lg-stuttgart-verurteilt-mercedes-zur-rueckabwicklung), the concrete battery fire risk and restrictions on ordinary use, including outdoor-only parking, were sufficient to establish a defect without a fire in the individual vehicle. These are first-instance judgments; we have not established that either is final, and they do not determine the outcome of I-PACE claims.
+
+Consumer law also provides remedies against the selling trader distinct from the manufacturer's recall process. Articles 13–14 of [EU Directive 2019/771](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32019L0771) and sections [23](https://www.legislation.gov.uk/ukpga/2015/15/section/23) and [24](https://www.legislation.gov.uk/ukpga/2015/15/section/24) of the UK Consumer Rights Act 2015 provide broadly comparable routes to repair or replacement, and, in specified circumstances, price reduction or rejection/termination. Individual rights depend on the applicable law and contract.
+
 What was different about the I-PACE? When considering alternatives, what weight did you give to the extra time and cost of charging stops, the loss of usable range and the potential impact on resale value?
 
 Your [US recall filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=4) also records the decision in November 2024 to buy back affected US model year 2019 vehicles. We recognise that recall populations and regulatory requirements differ between countries. What options, including buyback or compensation, have you considered for owners elsewhere whose cars cannot have their original functionality restored?
@@ -87,6 +91,8 @@ Recent coverage of H572 and its effect on owners, including reporting that menti
 - 21 December: [TeknikGeek – Jaguar reduces the I-Pace's usable battery capacity (Sweden)](https://www.teknikgeek.se/fordon/jaguar-stryper-batteriet-men-bilen-visar-fortfarande-100-procent/)
 - 22 December: [electrive – Jaguar I-Pace receives ‘battery lock’ amid fire risk concerns](https://www.electrive.com/2026/12/22/jaguar-i-pace-receives-battery-lock-amid-fire-risk-concerns/)
 - 22 December: [CarSauce – Older Jaguar I-Pace EVs lose range for good (Australia)](https://carsauce.com/news/jaguar-i-pace-uk-recall-permanent-charge-limit-australia)
+
+**Related legal coverage:** 30 August: [AutoNext – Mercedes told owners to park outside, a court called that a defect](https://www.autonext.co/news/mercedes-eqa-court-buyback-battery-fire-risk-stuttgart).
 
 [See our full press coverage archive](/in-the-press/). Members can also read about [our journey calculator in the December update](/updates/member-progress-december-2026/).
 
