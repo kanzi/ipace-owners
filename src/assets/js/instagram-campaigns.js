@@ -238,8 +238,9 @@
         generateConfirm.value = '';
         renderGeneration(result);
       } catch (error) {
-        window.ipaceErrorPanel(generateStatus, error.message, error.traceId);
+        generateStatus.textContent = error.message;
         generateButton.disabled = false;
+        if (window.ipaceErrorPanel) window.ipaceErrorPanel(generateStatus, error.message, error.traceId);
       }
     });
 

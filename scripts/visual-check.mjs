@@ -1645,6 +1645,23 @@ async function checkSupport(viewport) {
   await expect(page.locator('.support-message--reply')).toContainText('fresh link');
   await expect(page.locator('[data-support-thread] textarea')).toHaveCount(0);
   await capture('reply');
+
+  // The original incident failed before a generation job was reserved.
+  await page.route('**/api/admin/instagram-generate', route =>
+    route.fulfill({ status: 400, json: { error: 'Invalid request body', traceId } }));
+  await page.goto(baseURL + '/admin/instagram-campaigns/', { waitUntil: 'networkidle' });
+  await revealAdminState(page);
+  await page.evaluate(() => {
+    window.firebase = { auth: () => ({ currentUser: { getIdToken: async () => 'admin-test' } }) };
+  });
+  await page.locator('[data-veo-prompt]').fill('Mock generation only');
+  await page.locator('[data-veo-confirm]').fill('GENERATE VIDEO');
+  await page.locator('[data-veo-generate-button]').click();
+  await expect(page.locator('[data-veo-status] [data-error-ref]')).toContainText(traceId);
+  await page.locator('[data-veo-status] [data-report-bug]').click();
+  await expect(page.locator('[data-support-details]')).toContainText('Instagram');
+  await expect(page.locator('[data-support-details]')).toContainText(traceId);
+  await expect(page.locator('#support-message')).toHaveValue('');
   await page.close();
 }
 
