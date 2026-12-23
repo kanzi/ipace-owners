@@ -199,10 +199,8 @@ Preserve the 23 December 2026 Christmas open letter to JLR at
 Distinguish the worldwide interim H570 count from UK reporting on the permanent
 limit. Explain why early buyers consider the different treatment of 2019–2021
 and 2022-onwards models unfair. Preserve the replacement-pack exclusions.
-Keep the Christmas wish, the return journey example and the four questions on
-replacement packs, Volvo and Mercedes-Benz remedies, H576 data and reported diagnostic fees. Link the interview,
-recall filing and parts listing. Ask about compatibility and telematics scope
-without assuming either. Use the Christmas journey hero showing a right-hand-drive car travelling on the
+Keep the Christmas wish, the return journey example and five questions on
+unaffected replacement packs and JLR's work with LGES, alternative remedies (including Volvo, Mercedes-Benz and the US MY2019 buyback), H576 data, diagnostic fees, and repair costs separately. Attribute member numbers to group membership, not individual endorsement. Attribute fees to member reports and avoid claiming a newer part number establishes cell origin or fitment. Link the interview, recall filing and parts listing. Ask about compatibility and telematics scope without assuming either. Explain H572's reduced display maximum and high-mileage taper as described in the US filing. Ask about fair alternatives, including buyback or compensation, without asserting legal equivalence across markets. After the sign-off, list dated recent international press coverage with article links and link the press archive and December journey calculator update. Use the Christmas journey hero showing a right-hand-drive car travelling on the
 left, a female driver and a South Asian passenger holding gifts. Preserve the low-power
 warning, 28 mph, 42 miles of range and 43 miles to Mum. Identify the dashboard as an
 illustration. Keep this page separate from email campaigns.

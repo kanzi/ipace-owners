@@ -1,8 +1,8 @@
 ---
 title: "All I want for Christmas is the car I paid for"
 date: 2026-12-23
-summary: "An open letter to Jaguar Land Rover from 3,360 I-PACE owners, with four questions about battery replacements, the choices other manufacturers made, vehicle data and diagnostic fees."
-description: "The I-PACE Owners’ Advocacy Group asks JLR about alternatives to the permanent H572 charge limit, the H576 study and battery diagnostic fees."
+summary: "An open letter to Jaguar Land Rover from the I-PACE Owners’ Advocacy Group, which has 3,360 members, asking about replacement batteries, alternative remedies, vehicle data, diagnosis and repair costs."
+description: "The I-PACE Owners’ Advocacy Group asks JLR about alternatives to the permanent H572 charge limit, the H576 study, diagnostic fees and repair costs."
 layout: update.njk
 eyebrow: Open letter · Christmas 2026
 seoType: article
@@ -18,33 +18,33 @@ There are now 3,360 of us in the I-PACE Owners’ Advocacy Group. We launched on
 
 In [an interview with Engage Customer](https://www.engagecustomer.com/blog/andrew-woolliscroft-i-will-delve-into-how-jaguar-land-rovers-business-model-is-evolving), Andrew spoke about giving clients “the very best ownership experience” and said that “client experience needs to become your USP”.
 
-Andrew, we’d hoped for more.
+Imagine driving home for Christmas. Every year, you’ve made the round trip to see your family on one charge and got home with 10% to spare. That journey may now require an additional charging stop, with the extra time and cost that entails.
 
-Imagine driving home for Christmas. Every year, you’ve made the round trip to see your family on one charge and got home with 10% to spare. This year, that’s the 10% you can’t put in the car. You have to stop and pay for a public charge or risk being stranded.
-
-[Your H572 battery safety recall](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=5) makes the 90% charge limit permanent for affected I-PACEs from model years 2019 to 2021. That takes 10% off the capacity the battery still has after years of use. For owners already limited to 90%, the news is that the range they hoped to get back is gone for good.
+We welcome measures to address the battery fire risk. But [your H572 battery safety recall](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=5) makes the charging restriction permanent for affected I-PACEs. JLR has told us the UK recall covers model years 2019 to 2021. Your US filing describes a 90% limit up to 150,000 miles, progressively reducing to 80% at 300,000 miles, and says that the car and InControl will show the revised maximum as 100%. For most owners already limited to 90%, this is not another 10% reduction; it is the loss of the range they hoped to get back.
 
 In March, [JLR Germany told *kfz-betrieb*](https://www.kfz-betrieb.vogel.de/ladestandsbegrenzung-fuer-den-i-pace-a-9d167d6b80045bc616cb2007c81e5473/) that the interim H570 recall covered just over 29,000 cars worldwide. In December, [*The Guardian* reported that about 17,700 cars in the UK](https://www.theguardian.com/business/2026/dec/20/jaguar-i-pace-ev-car-owners-charging-limit-battery-fire-risk) are affected by the permanent limit. Please publish the worldwide figure for H572, broken down by country and model year.
 
-[I-PACEs from model year 2022 onwards are outside H572](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=6). You say battery cell manufacturing changed and your data shows no pattern of increased risk in those later cars.
+Your [US recall filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=6) explains that cell manufacturing improvements were introduced before model year 2022 and that your field data shows no elevated risk trend for later model years. Early buyers backed Jaguar’s first all-electric model. We welcome the improvements, but believe it is unfair that affected early owners should have to live with permanently reduced usable capacity.
 
-We backed Jaguar by buying your first all-electric model. We saw that purchase as an investment in your research and development. Later buyers benefit from what you learned. We’re the ones being asked to live with less range for the rest of our cars’ lives. How is that fair?
+We’d like you to answer five questions.
 
-We’d like you to answer four questions.
-
-## 1. Why won’t you offer every affected owner a replacement battery pack?
+## 1. Why is an unaffected replacement battery pack not being offered as the remedy for H572?
 
 In [your 17 November 2026 filing with the US National Highway Traffic Safety Administration](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=2), you exclude cars that have “had battery packs replaced with those from outside the at-risk range”.
 
-[Pages 3 and 4 of the filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=3) list the affected battery assemblies. [The parts catalogue](https://jaguar.oempartsonline.com/oem-parts/jaguar-battery-assembly-431124566) lists 431124566 as a replacement for several of them, including T4K14489 and T4K4282. That newer number doesn’t appear in the filing.
+[Pages 3 and 4 of the filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=3) list the affected battery assemblies. [The parts catalogue](https://jaguar.oempartsonline.com/oem-parts/jaguar-battery-assembly-431124566) lists 431124566 as a replacement for several of them, including T4K14489 and T4K4282. That newer number doesn’t appear in the filing. A part number alone does not establish the origin of its cells or compatibility with a particular car.
 
-Is that pack outside the at-risk range? Could it restore full charging on our cars? If there’s a technical reason why some cars can’t take a replacement pack, please tell us which cars and why.
+Is that pack outside the at-risk range? If an unaffected pack is fitted, can full usable charging capacity be restored, and will the vehicle be excluded from H572 in all markets? If there’s a technical reason why some cars can’t take a replacement pack, please tell us which cars and why.
+
+Your filing describes extensive joint work with LG Energy Solution (LGES), your battery supplier. JLR manages the vehicle recall and has the commercial relationship with LGES; owners look to JLR for a remedy. What steps have JLR and LGES taken to make unaffected replacement packs or modules available, and why has this option not been offered as the permanent remedy?
 
 ## 2. Why make the limit permanent when other manufacturers are replacing batteries?
 
 [Volvo asks affected EX30 owners](https://www.volvocars.com/uk/l/recall/) to limit charging to 70% while they wait for their battery modules to be inspected and replaced where necessary. [Mercedes-Benz initially issued a software update](https://www.adac.de/news/auto-rueckruf-mercedes-eqa-eqb/) for affected EQA and EQB cars. It has since announced a recall to replace their high-voltage batteries.
 
-What was different about the I-PACE? When you weighed up replacing modules or whole packs against a permanent charge limit, how much weight did you give to the extra time and cost owners will face on every journey that now needs a charging stop?
+What was different about the I-PACE? When considering alternatives, what weight did you give to the extra time and cost of charging stops, the loss of usable range and the potential impact on resale value?
+
+Your [US recall filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=4) also records the decision in November 2024 to buy back affected US model year 2019 vehicles. We recognise that recall populations and regulatory requirements differ between countries. What options, including buyback or compensation, have you considered for owners elsewhere whose cars cannot have their original functionality restored?
 
 ## 3. What did you learn from our cars?
 
@@ -52,20 +52,42 @@ Under [your H576 engineering programme](/updates/jlr-response-2-october-2026/), 
 
 Did you analyse data transmitted by every I-PACE to make that selection, or only a subset? Will you tell each owner what you learned about their battery and publish the overall findings?
 
-## 4. Why must we agree to pay to find out what’s wrong?
+## 4. Who pays for diagnosis?
 
 Some members whose high-voltage batteries are still under warranty tell us they’ve been asked to agree to diagnostic charges of around £260 an hour if the investigation finds no fault covered by the warranty.
 
-The dashboard says “Traction Battery Fault”. It doesn’t tell us which component has failed. How can you expect an owner to know whether the warranty applies before a technician has diagnosed the problem?
+The dashboard says “Traction Battery Fault”. It doesn’t tell us which component has failed. How can an owner know whether the warranty applies before a technician has diagnosed the problem?
 
 Will you cover the cost of diagnosing that warning, including after the battery warranty expires, and give owners a written explanation of what you find?
 
+## 5. Who pays for repair?
+
+Separately from the cost of diagnosis, where investigation identifies a battery defect associated with the affected components, will JLR cover the cost of replacement parts and labour, regardless of whether the battery warranty has expired? Please clarify how owners will be supported if faults recur after H572 has been applied.
+
 We’d love to sit down with you again. Our members include owners in the UK, across the European Union, in Japan, Australia and the US. Wherever we live, we’d like to be able to make the same journeys we bought our cars to make.
 
-We wish you all a merry Christmas and look forward to hearing from you in January, if not before.
+We’re asking for an engineered remedy that restores functionality where possible, or fair alternatives where it is not, and a clear commitment to supporting owners. We wish you all a merry Christmas and look forward to hearing from you in January, if not before.
 
 The I-PACE Owners’ Advocacy Group
 
 ---
+
+## In the press
+
+Recent coverage of H572 and its effect on owners, including reporting that mentions the group. These are independent publications, not statements by the group.
+
+- 14 December: [L’Auto-Journal – A Norwegian I-Pace owner’s repeated battery repairs and approaching warranty expiry (France)](https://www.autojournal.fr/actu/insolites-actu/jaguar-i-pace-un-an-garage-garantie-norvege-434479.html)
+- 18 December: [The Fast Charge – JLR makes I-Pace battery cut permanent](https://www.fastcharge.email/p/jlr-makes-i-pace-battery-cut-permanent)
+- 18 December: [EV Powered – Jaguar I-Pace recall makes battery limit permanent amid fire fears](https://evpowered.co.uk/news/jaguar-i-pace-recall-makes-90-percent-battery-limit-permanent-amid-fire-fears/)
+- 19 December: [The Telegraph – Jaguar blocks electric car drivers from charging to 100pc over fire risk (syndicated on AOL)](https://www.aol.com/articles/jaguar-blocks-electric-car-drivers-060000000.html)
+- 20 December: [The Guardian – Thousands of Jaguar owners face EV charging limit over battery fire fears](https://www.theguardian.com/business/2026/dec/20/jaguar-i-pace-ev-car-owners-charging-limit-battery-fire-risk)
+- 21 December: [The Sun – UK drivers hit with charging limit over fire fears](https://www.thesun.co.uk/motors/41467866/uk-drivers-hit-with-charging-limit-over-fire-fears/)
+- 21 December: [Auto Motor und Sport – Permanent charging limit for Jaguar I-Pace (Germany)](https://www.auto-motor-und-sport.de/verkehr/90-prozent-als-grenze-jaguar-i-pace-vor-britischem-update/)
+- 21 December: [Motor – Jaguar restricts I-Pace charging (Norway)](https://www.motor.no/aktuelt/jaguar-struper-ladingen-og-gjor-90-til-100/378419)
+- 21 December: [TeknikGeek – Jaguar reduces the I-Pace's usable battery capacity (Sweden)](https://www.teknikgeek.se/fordon/jaguar-stryper-batteriet-men-bilen-visar-fortfarande-100-procent/)
+- 22 December: [electrive – Jaguar I-Pace receives ‘battery lock’ amid fire risk concerns](https://www.electrive.com/2026/12/22/jaguar-i-pace-receives-battery-lock-amid-fire-risk-concerns/)
+- 22 December: [CarSauce – Older Jaguar I-Pace EVs lose range for good (Australia)](https://carsauce.com/news/jaguar-i-pace-uk-recall-permanent-charge-limit-australia)
+
+[See our full press coverage archive](/in-the-press/). Members can also read about [our journey calculator in the December update](/updates/member-progress-december-2026/).
 
 The image above is an AI illustration of a Christmas journey. The warning shown may differ from the display in your car.
