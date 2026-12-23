@@ -17,6 +17,8 @@ It is the current source of truth for the I-PACE Owners' Advocacy Group architec
 
 ## Current target architecture
 
+- **Typography:** At build time, use htmlparser2 text offsets to insert a non-breaking
+  hyphen in visible I-PACE names without reserialising HTML or changing links.
 - **Static site:** Eleventy 3, Markdown/Nunjucks, custom CSS, no frontend framework.
 - **Frontend JavaScript:** vanilla IIFEs loaded with `defer`; no bundler or transpilation.
   ESLint rejects dangling commas in browser function calls and parameter lists, which avoids the

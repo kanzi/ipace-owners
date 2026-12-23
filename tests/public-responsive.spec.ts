@@ -10,7 +10,7 @@ test('the homepage navigation is usable without horizontal overflow', async ({ p
   await page.goto('/');
 
   await expect(page.getByRole('heading', { level: 1, name: /fair/i })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Buying a used I-PACE?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Buying a used I‑PACE?' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   if (testInfo.project.name.includes('mobile')) {
