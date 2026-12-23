@@ -41,9 +41,8 @@ Before launch:
 
 ## Launch imagery
 
-Use `public/images/ipace-hero.png` as the launch hero car image where appropriate. The image
-is available for project use and should be referenced through `/images/ipace-hero.png` in
-site templates and through an absolute custom-domain URL in email HTML.
+Use the Christmas letter’s `/images/christmas-journey-2026.jpg` in both homepage heroes.
+Keep `public/images/ipace-hero.png` for the photographic card and email assets.
 
 Do not introduce Jaguar/JLR logos or copyrighted third-party imagery. Keep alt text neutral
 and descriptive.

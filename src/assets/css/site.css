@@ -3719,6 +3719,10 @@ canvas.admin-timeline {
   padding: var(--article-padding);
 }
 
+.update-article__body h2[id] {
+  scroll-margin-top: 6rem;
+}
+
 .update-article__body > :first-child {
   margin-top: 0;
 }

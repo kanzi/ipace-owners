@@ -907,6 +907,15 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
     document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; });
   });
   assert.equal(await page.getByRole('heading', { level: 1, name: heading }).isVisible(), true);
+  if (url.endsWith('#battery-recalls')) {
+    const headingBounds = await page.locator('#battery-recalls').boundingBox();
+    const header = await page.locator('.site-header').boundingBox();
+    assert.ok(headingBounds.y >= header.y + header.height && headingBounds.y + headingBounds.height <= viewport.height,
+      'The linked recall heading should be visible below the sticky header');
+    await page.screenshot({ path: path.join(outputDir, screenshotName) });
+    await page.close();
+    return;
+  }
   if (url === '/updates/') {
     const reminderLink = page.locator('.dashboard-panel__title a[href="/updates/survey-final-straight/"]');
     assert.equal(await reminderLink.isVisible(), true);
@@ -1571,6 +1580,9 @@ try {
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
   } else if (process.env.VISUAL_FOCUS === 'homepage') {
     for (const width of [390, 1440]) {
+      await checkPublicContentPage('/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls',
+        'All I want for Christmas is the car I paid for',
+        {width, height:width === 390 ? 844 : 1000}, 'christmas-recalls-' + width + '.png');
       for (const mode of ['launch','full']) {
         await checkPublicContentPage('/?site-mode=' + mode, /10%.*range.*fair/i,
           {width, height:width === 390 ? 844 : 1000}, 'home-' + mode + '-' + width + '.png');

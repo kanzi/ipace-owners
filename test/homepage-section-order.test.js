@@ -34,12 +34,15 @@ test('launch homepage leads with recruitment and constructive resolution', funct
   for (const mode of ['launch', 'full']) {
     const section = homepage.split('data-site-mode-only="' + mode + '"')[1].split('</section>')[0];
     assert.match(section, /<h1[^>]*>\s*{{ heroHeadline }}\s*<\/h1>/);
+    assert.ok(section.includes('{{ christmasHero | safe }}'));
     assert.ok(section.includes('{{ h572Introduction | safe }}'));
   }
-  assertText(intro, /H572 battery safety recall.*permanently.*90%.*2019–2021.*That means 10% less range under the same driving conditions/i);
-  assertText(intro, /get home with 10% to spare, you now have to stop and charge or risk being stranded/i);
-  assertText(intro, /battery faults.*repair delays.*warranty disputes.*Jaguar Land Rover/i);
-  assertText(intro, /independent international group.*I-PACE owners/i);
+  assert.ok(homepage.includes('/images/christmas-journey-2026.jpg'));
+  assertText(intro, /H572.*latest.*H441, H484, H570 and H571.*thermal runaway.*lithium-ion/i);
+  assertText(intro, /H572.*90%.*permanent.*2019–2021.*10% less range under the same driving conditions/i);
+  assertText(intro, /five simple questions.*open answers/i);
+  assert.ok(intro.includes('href="/updates/xmas-wishes-an-open-letter-to-jlr/"'));
+  assertText(launch, /independent international group.*I-PACE owners.*battery faults.*repair delays.*warranty disputes/i);
   assertText(launch, /legal counsel within the group to help test the process and options/);
   assertText(launch, /does not enrol you in legal action/);
   assertText(launch, /Free to join. Name and email only/);
@@ -54,6 +57,9 @@ test('both homepage modes explain H572 and give buyers practical checks', functi
   assertText(launchWhy, /November 2026 US.*excludes.*battery packs.*outside the at-risk range/i);
   assertText(launchWhy, /affected owners elsewhere.*equivalent solution/i);
   assert.ok(launchWhy.includes('href="https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=2"'));
+  assert.ok(launchWhy.includes('href="/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls"'));
+  assertText(launchWhy, /temporary limit under H570 and H571.*permanent under H572/i);
+  assert.doesNotMatch(homepage + launchWhy, /H264|H280|H295|H448|H525/);
   assertText(launchWhy, /Model years 2019–2021/);
   assertText(launchWhy, /Model year 2022 onwards/);
   assertText(launchWhy, /150,000 miles.*90% to 80%.*300,000 miles/);
@@ -85,7 +91,7 @@ test('homepage orders Why now, features, and participation actions', function ()
   assert.match(homepage.slice(whyNow, features), /class="two-column"/);
   assert.match(homepage.slice(participation), /This is not a legal action/);
   assert.match(homepage.slice(participation), /Get started/);
-  assert.match(homepage, /H441 \/ H448 \/ H570 \/ H571 \/ H572/);
+  assertText(homepage, /H572.*Permanent charge limit.*Interim limits under H570 and H571/);
   assert.ok(
     homepage.indexOf('Get started', participation) <
       homepage.indexOf('This is not a legal action', participation)

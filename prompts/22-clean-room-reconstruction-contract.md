@@ -757,6 +757,22 @@ Reconstruct the Markdown update at `/updates/xmas-wishes-an-open-letter-to-jlr/`
 
 ## H572 homepage
 
+Both homepage heroes use `/images/christmas-journey-2026.jpg` and link to
+`/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
+Keep the homepage short. Present H572 as the latest in a series including H441, H484, H570
+and H571 addressing lithium-ion thermal runaway. Link to `#battery-recalls` in the Christmas
+letter introduction before the five unchanged questions. Keep linked article headings clear
+of the sticky header at mobile and desktop widths. There explain JLR’s “thermal overload”,
+link each campaign to public records and distinguish H468 busbar arcing and H508 reused cover
+fixings. Mention H441v7 and H484v8 without equating revisions with failed repairs.
+TOPIx H420v2 covers targeted pack replacement, H441v7 monitoring software, H459v5 and
+H471v3 incomplete H441 repairs, H484v8 a higher-risk subset of packs, and H570v2
+identifies H570 (before MY21) and H571 (MY21) as interim measures ahead of permanent H572.
+Exclude H264 (range), H280 (charging improvements), H295 (loss of charging), H448 and
+H525 (coolant heater) from this sequence. Preserve existing member tags. Page 6 of JLR’s
+November 2026 US filing dates LGES production changes to October 2020. Ask when LGES first
+alerted Jaguar without assuming that was the notification date.
+
 Both modes include `src/_includes/partials/h572.njk`. Explain how the permanent 90% limit for affected MY19–21 cars appears as 100% in the car and InControl, with a gradual reduction towards 80% between roughly 150,000 and 300,000 miles. Distinguish MY22 onward and JLR’s cell changes. Give used buyers VIN, service history and outstanding recall checks. Link the JLR US filing, UK reporting, the December update and /in-the-press/. Avoid speculating about JLR’s intent or future recalls.
 
 ## Concurrent staging previews
