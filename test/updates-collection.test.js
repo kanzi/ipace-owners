@@ -28,6 +28,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.match(letter.content, /H484 \(UK recall R\/2024\/120\)/);
   assert.match(letter.content, /Audi e-tron recall 93U9\/93V2/);
   assert.match(letter.content, /10 years or 150,000 miles/);
+  assert.match(letter.content, /KRW 78\.7 billion payment[\s\S]*KRW 103\.6 billion warranty provision/);
+  assert.ok(letter.content.includes('RMISC-24V183-5930.pdf'));
   const pressPosition = letter.content.indexOf('In the press</h2>');
   const signoffPosition = letter.content.indexOf('The I-PACE Owners’ Advocacy Group</p>');
   assert.ok(signoffPosition >= 0 && pressPosition > signoffPosition, 'press coverage follows the group sign-off');
