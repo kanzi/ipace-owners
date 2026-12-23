@@ -15,6 +15,7 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(letterPosition >= 0 && letterPosition < listing.content.indexOf(december));
   assert.ok(letter.content.includes('src="/images/christmas-journey-2026.jpg"'));
   assert.match(letter.content, /alt="[^"]*Warning Low Power Mode/);
+  assert.match(letter.content, /I‑PACE Owners’ Advocacy Group/);
   assert.match(letter.content, /Dear Jaguar Land Rover/);
   assert.match(letter.content, /interim H570 recall covered just over 29,000 cars worldwide/);
   assert.match(letter.content, /17,700 cars in the UK/);
@@ -70,4 +71,11 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(pages.some((page) => page.url === '/updates/after-our-first-jlr-meeting/'), 'post-meeting update must have a page');
   assert.ok(pages.some((page) => page.url === '/updates/survey-final-straight/'), 'listed update must also have a page');
   assert.ok(pages.some((page) => page.url === '/updates/september-survey-results/'), 'final results page must be generated');
+});
+
+test('model names stay together without rewriting links, metadata or input values', () => {
+  const format = require('../scripts/keep-model-together.js');
+  const untouched = '<head><title>I-PACE</title></head><script>"I-PACE"</script><textarea>I-PACE</textarea><option>I-PACE</option>';
+  const link = '<a href="/I-PACE/" title="I-PACE">';
+  assert.equal(format(untouched + link + 'I-PACE &amp; i-Paces</a>'), untouched + link + 'I‑PACE &amp; i‑Paces</a>');
 });

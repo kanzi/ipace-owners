@@ -194,6 +194,9 @@ the same hero, links the update and October results, and offers My Data, feature
 vehicle registration and service/fault or Executive Office experience actions,
 and must remain source controlled.
 
+Keep I-PACE together on one line in rendered copy, including mixed case and plurals.
+Let update headlines use the full header width and balance lines on smaller screens.
+
 Preserve the 23 December 2026 Christmas open letter to JLR at
 `/updates/xmas-wishes-an-open-letter-to-jlr/` as public Markdown using the update layout.
 Distinguish the worldwide interim H570 count from UK reporting on the permanent

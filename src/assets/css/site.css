@@ -3663,7 +3663,7 @@ canvas.admin-timeline {
 
 .update-header__title {
   margin-bottom: var(--space-3);
-  max-width: 24ch;
+  text-wrap: balance;
 }
 
 .update-header__meta {

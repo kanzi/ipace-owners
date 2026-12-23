@@ -209,6 +209,9 @@ Recreate an Eleventy 3 project with the directory structure in `AGENTS.md`, a si
 stylesheet, deferred vanilla-JavaScript IIFEs, Go Functions, Firebase Hosting configuration,
 OpenTofu infrastructure, GitHub Actions, tests, scripts, prompts, and public assets.
 
+Use the Eleventy HTML transform in `scripts/keep-model-together.js` for model names.
+Preserve attributes, scripts, metadata, code and form values.
+
 The generated public route surface must include:
 
 - `/`, `/about/`, `/faq/`, `/join/`, `/contact/`, `/privacy/`, `/terms/`,
