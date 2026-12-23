@@ -18,6 +18,13 @@ controller for personal data submitted through this website.
 For privacy questions or requests, email
 [contact@ipace-owners.org](mailto:contact@ipace-owners.org).
 
+## Bug reports
+
+We store your description, replies, timestamps, site area and available sign-in and request
+references in a private support inbox. These help administrators investigate problems.
+Anyone with your private report link can read and reply, so keep it safe. Leave out personal
+details and sign-in links. Support does not send email.
+
 ## Data we collect
 
 Depending on what you choose to provide, we may collect:

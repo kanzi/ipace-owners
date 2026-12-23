@@ -436,7 +436,7 @@ func sendCustomCampaignBatch(ctx context.Context, input customCampaignSendReques
 		if err != nil {
 			return customCampaignPreviewResponse{}, err
 		}
-		resendID, err := sendCampaignPayload(ctx, person.Email, subject, htmlBody, text, record.Kind, record.CampaignID)
+		resendID, err := tracedCampaignPayload(ctx, person.Email, subject, htmlBody, text, record.Kind, record.CampaignID)
 		if err != nil {
 			_, _ = db.Collection("emailCampaigns").Doc(record.CampaignID).Set(ctx, map[string]any{
 				"failed":    firestore.Increment(1),

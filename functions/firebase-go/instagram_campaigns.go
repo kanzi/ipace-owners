@@ -373,7 +373,7 @@ func fetchInstagramInsights(ctx context.Context, mediaID string) (instagramInsig
 	query := url.Values{"metric": {"views,reach,likes,comments,saved,shares,total_interactions"}}
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"?"+query.Encode(), nil)
 	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(os.Getenv("INSTAGRAM_ACCESS_TOKEN")))
-	res, err := instagramHTTPClient.Do(req)
+	res, err := tracedRequest(instagramHTTPClient, req, "Instagram")
 	if err != nil {
 		return instagramInsights{}, err
 	}
@@ -583,7 +583,7 @@ func publishInstagramReel(ctx context.Context, preview instagramPreview) (string
 		statusURL := base + "/" + url.PathEscape(containerID) + "?fields=status_code"
 		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, statusURL, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
-		res, err := instagramHTTPClient.Do(req)
+		res, err := tracedRequest(instagramHTTPClient, req, "Instagram")
 		if err != nil {
 			return "", fmt.Errorf("check Reel processing: %w", err)
 		}
@@ -619,7 +619,7 @@ func instagramPostID(ctx context.Context, endpoint string, form url.Values) (str
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(os.Getenv("INSTAGRAM_ACCESS_TOKEN")))
-	res, err := instagramHTTPClient.Do(req)
+	res, err := tracedRequest(instagramHTTPClient, req, "Instagram")
 	if err != nil {
 		return "", err
 	}

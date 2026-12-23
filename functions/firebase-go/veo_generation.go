@@ -520,7 +520,7 @@ func veoRequest(ctx context.Context, config veoConfig, method string, payload an
 	if err != nil {
 		return fmt.Errorf("create authenticated Vertex AI client: %w", err)
 	}
-	res, err := client.Do(req)
+	res, err := tracedRequest(client, req, "Vertex AI")
 	if err != nil {
 		return fmt.Errorf("call Vertex AI: %w", err)
 	}

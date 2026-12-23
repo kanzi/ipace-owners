@@ -49,6 +49,8 @@ func generateFirebaseEmailSignInLinkRequest(ctx context.Context, email string, c
 }
 
 func sendResendMagicLinkEmailRequest(ctx context.Context, email string, actionLink string, continueURL string) error {
+	ctx, span := startResendSpan(ctx)
+	defer span.End()
 	apiKey := strings.TrimSpace(os.Getenv("RESEND_API_KEY"))
 	if apiKey == "" {
 		return fmt.Errorf("RESEND_API_KEY is not configured")

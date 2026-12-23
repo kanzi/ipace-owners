@@ -430,6 +430,23 @@ sheet and chart format without exposing member data.
   legacy values backfilled from Firebase Auth metadata are marked inferred.
 - Merges to `main` deploy production.
 
+## Support and trace correlation
+
+Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` open a short
+bug report without sign-in. POST `/api/support` accepts create, read and reply with a browser
+generated 256-bit key. Save the private `/support/` fragment link to follow replies. Only the
+key digest is stored. Anyone holding the link can participate. There is no email delivery.
+At `/admin/support/` the server verifies an admin claim on POST `/api/admin/support` for list,
+reply, close and reopen. Keep Firestore `supportTickets` (area, traceId, authTrace, status,
+version, updated, messages) private and include them in restricted recovery backups.
+`supportLimits` holds transient minute counters. Never publish these collections in snapshots.
+
+Provision telemetry.googleapis.com and cloudtrace.googleapis.com plus roles/telemetry.tracesWriter and roles/serviceusage.serviceUsageConsumer
+on the runtime account before rollout. The Go Api uses OTLP, W3C context with Cloud Run fallback,
+X-Trace-Id, structured error logs and traceId on JSON errors. Keep secrets out of spans.
+To verify, run `make dev` and `VISUAL_FOCUS=support make test-visual`, then check an authorised
+staging failure in Cloud Logging using its reference. Sampling can omit spans.
+
 ## Prompt maintenance
 
 Keep these related prompts aligned when the architecture changes:
@@ -446,7 +463,8 @@ Keep these related prompts aligned when the architecture changes:
 - `17-operations-ci-and-troubleshooting.md`
 - `20-instagram-campaign-publishing.md`
 - `21-member-stories-and-impact.md`
-- `22-clean-room-reconstruction-contract.md`
+- `22-support-and-tracing.md` covers in-site support and API traces.
+- `23-clean-room-reconstruction-contract.md`
 
 ## Private admin service export
 
