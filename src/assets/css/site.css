@@ -4461,6 +4461,10 @@ details .details-body p:last-child {
 }
 
 @media (max-width: 39.99em) {
+  [data-veo-context] {
+    width: 100%;
+  }
+
   #instagram-history,
   #instagram-workspace {
     scroll-margin-top: 6rem;

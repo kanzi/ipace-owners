@@ -184,7 +184,7 @@ header.
 | `POST /api/member/survey-response` | `SubmitSurveyResponse` | Member | Validate and save one replaceable response while live, atomically updating the count-only aggregate. Audit creation, amendment and safe rejection reason only, never response content. |
 | `POST /api/admin/instagram-publish` | `AdminInstagramPublish` | Admin | Revalidate the exact draft and confirmation, process the Reel through Meta, and publish it immediately. |
 | `POST /api/admin/instagram-generate` | `AdminInstagramGenerate` | Admin | Idempotently start the explicitly confirmed, billable eight-second Veo generation operation. |
-| `POST /api/admin/instagram-generation-status` | `AdminInstagramGenerationStatus` | Admin | Poll and advance the job into the seven-second continuation, promote the 15-second master, and issue a short-lived review path. |
+| `POST /api/admin/instagram-generation-status` | `AdminInstagramGenerationStatus` | Admin | Poll the job, extend only on request, promote the 8- or 15-second master, and issue a short-lived review path. |
 | `GET/HEAD /api/instagram-media/**` | `InstagramGeneratedMedia` | Expiring bearer path | Range-stream a private completed master after constant-time token and expiry validation. |
 | `GET /api/public-stats` | `PublicStats` | No | Return the generated anonymised aggregate snapshot. |
 | `GET /api/survey-participation` | `SurveyParticipation` | No | Return only the fixed published September survey response total; cache for 60 seconds, never expose answers or identities. |
@@ -249,10 +249,14 @@ sheet and chart format without exposing member data.
   updated, but published records are immutable; an edited repost receives a new ID and
   `sourceCampaignId`. Reserve before contacting Meta; a published retry returns the existing
   media ID. Cache supported provider insights without making history depend on their availability.
+- The Instagram video prompt starts blank. Optional vehicle and UK road details are editable
+  in the same field. All requested Veo stages receive the same trimmed text, no hidden creative directions
+  or negative prompt, and `personGeneration: allow_adult`. Keep review campaign-specific.
 - Store Veo generation state in `instagramGenerationJobs`, keyed by a hash of the browser request
-  ID. Keep generation and publication ledgers separate. A job progresses from initial generation
-  through a transactionally claimed seven-second Veo video extension to a private versioned
-  master. Concurrent status polls must not duplicate either billable provider operation, and
+  ID. Keep generation and publication ledgers separate. Validate the selected Veo 3.1 `modelId` (Standard, Fast or Lite) and use the saved model throughout the job. Persist and return `durationSeconds`.
+  Default new jobs to 8 and promote directly. Only 15 (including legacy jobs without that
+  field) uses a transactionally claimed seven-second extension. Reject other values and
+  duration changes on replay. Concurrent status polls must not duplicate either billable provider operation, and
   generation never publishes as a side effect.
 - Regenerate private member snapshots after vehicle, SoH, or service-event writes. Regenerate
   public aggregate snapshots after Join, vehicle, SoH, and service-event writes, using only
@@ -478,3 +482,15 @@ At /admin/press/ administrators can add HTTPS links, request an AI draft, review
 Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
 
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+## Instagram drafts
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.

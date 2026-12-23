@@ -684,6 +684,120 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   assert.equal(await page.getByRole('button', { name: 'Edit draft' }).count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  const prompt = page.locator('[data-veo-prompt]');
+  const confirmation = page.locator('[data-veo-confirm]');
+  const model = page.locator('[data-veo-model]');
+  await expect(model.locator('option')).toHaveText([
+    'Standard · Best quality · $3.20', 'Fast · Best value · $0.96', 'Lite · Cheapest drafts · $0.64'
+  ]);
+  await expect(model).toHaveValue('veo-3.1-generate-001');
+  const duration = page.locator('[data-veo-duration]');
+  await expect(duration).toHaveValue('8');
+  await expect(prompt).toHaveValue('');
+  const brief = 'An adult driver speaks as snow falls.';
+  await prompt.fill(brief);
+  await confirmation.fill('GENERATE VIDEO');
+  await page.getByRole('button', { name: /Add I[-‑]PACE details/ }).click();
+  await expect(confirmation).toHaveValue('');
+  const carOnly = await prompt.inputValue();
+  assert.ok(carOnly.startsWith(brief) && carOnly.includes('short bonnet') && !carOnly.includes('UK roads'));
+  const roads = page.getByRole('button', { name: 'Add UK road details' });
+  await roads.click();
+  await roads.click();
+  const combined = await prompt.inputValue();
+  assert.equal(combined.split('UK roads').length, 2);
+  assert.match(combined, /right-hand drive.*keeps left.*white.*yellow/);
+  // Element captures can span multiple screens. Keep the sticky nav outside the crop.
+  const captureForm = state => page.locator('[data-veo-generate]').screenshot({
+    path: path.join(outputDir, 'veo-' + state + '-' + viewport.width + '.png'),
+    style: '.site-header { position: static !important; }'
+  });
+  await captureForm('context');
+  await confirmation.fill('GENERATE VIDEO');
+  await model.selectOption('veo-3.1-fast-generate-001');
+  await expect(confirmation).toHaveValue('');
+
+  // Intercept the billable endpoint before confirming anything.
+  let submitted;
+  await page.route('**/api/admin/instagram-generate', route => {
+    submitted = route.request().postDataJSON();
+    if (submitted.durationSeconds === 15) {
+      return route.fulfill({ json: { jobId: 'veo-test', durationSeconds: 15, status: 'completed',
+        message: 'The private 15-second master is ready.', mediaPath: '/i-pace-owners-insta-launch.mp4' } });
+    }
+    return route.fulfill({ json: { jobId: 'veo-test', durationSeconds: 8, status: 'failed', message: 'Veo filtered the clip.' } });
+  });
+  await confirmation.fill('GENERATE VIDEO');
+  await prompt.fill(brief);
+  await expect(confirmation).toHaveValue('');
+  await confirmation.fill('GENERATE VIDEO');
+  await page.locator('[data-veo-generate-button]').click();
+  await expect(page.locator('[data-veo-status]')).toContainText('The selected video has not changed.');
+  assert.equal(submitted.prompt, brief);
+  assert.equal(submitted.modelId, 'veo-3.1-fast-generate-001');
+  assert.equal(submitted.durationSeconds, 8);
+  await expect(page.locator('[data-veo-download]')).toBeHidden();
+  await expect(page.locator('[data-veo-video]')).toBeHidden();
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+  await captureForm('filtered');
+  await confirmation.fill('GENERATE VIDEO');
+  await model.selectOption('veo-3.1-lite-generate-001');
+  await confirmation.fill('GENERATE VIDEO');
+  await duration.selectOption('15');
+  await expect(confirmation).toHaveValue('');
+  await confirmation.fill('GENERATE VIDEO');
+  await page.locator('[data-veo-generate-button]').click();
+  await expect(page.locator('[data-veo-download]')).toHaveAttribute('href', '/i-pace-owners-insta-launch.mp4');
+  assert.equal(submitted.modelId, 'veo-3.1-lite-generate-001');
+  assert.equal(submitted.durationSeconds, 15);
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+
+  const saves = [];
+  const privatePath = '/api/instagram-media/veo-' + 'a'.repeat(24) + '/' + 'b'.repeat(43) + '.mp4';
+  await page.route('**/api/admin/instagram-preview', route => {
+    const input = route.request().postDataJSON();
+    assert.equal(input.saveOnly, true);
+    assert.equal(input.mediaReviewed, false);
+    assert.equal(input.confirmation, undefined);
+    saves.push(input);
+    return route.fulfill({ json: { ...input, name: 'Winter', status: 'draft', campaignId: 'instagram-saved00000' } });
+  });
+  await page.route('**/api/admin/instagram-campaign-history', route => route.fulfill({ json: { campaigns: [
+    { campaignId: 'instagram-published-example', status: 'published', name: 'Original', caption: 'Original post', mediaPath: '/reel.mp4' },
+    { ...saves.at(-1), name: 'Winter', status: 'draft', campaignId: 'instagram-saved00000' }
+  ] } }));
+  await page.locator('[data-instagram-name]').fill('Winter');
+  await page.locator('[data-instagram-caption]').fill('');
+  await page.locator('[data-instagram-media-path]').fill(privatePath);
+  await page.locator('[data-instagram-save]').first().click();
+  await expect(page.locator('[data-instagram-history-list] h3').first()).toHaveText('Winter');
+  assert.equal(saves[0].prompt, brief);
+  assert.equal(saves[0].campaignId, '');
+  await page.locator('[data-instagram-new]').click();
+  await expect(prompt).toHaveValue('');
+  await page.getByRole('button', { name: 'Edit draft' }).click();
+  await expect(prompt).toHaveValue(brief);
+  await expect(page.locator('[data-veo-video]')).toHaveAttribute('src', privatePath);
+  await expect(page.locator('[data-veo-download]')).toHaveAttribute('href', privatePath);
+  await page.locator('[data-instagram-media-path]').fill(privatePath + '?invalid');
+  await expect(page.locator('[data-instagram-renew]')).toBeHidden();
+  await page.locator('[data-instagram-media-path]').fill('');
+  await expect(model).toHaveValue('veo-3.1-lite-generate-001');
+  await expect(duration).toHaveValue('15');
+  await expect(confirmation).toHaveValue('');
+  await expect(page.locator('[data-instagram-media-reviewed]')).not.toBeChecked();
+  await page.locator('[data-instagram-caption]').fill('Revised caption');
+  await page.locator('[data-instagram-save]').last().click();
+  await expect(page.locator('[data-instagram-save-status]').last()).toHaveText('Draft saved.');
+  assert.equal(saves[1].campaignId, 'instagram-saved00000');
+  assert.equal(saves[1].caption, 'Revised caption');
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+  await captureForm('saved');
+  await page.getByRole('button', { name: 'Edit and repost' }).click();
+  await page.locator('[data-instagram-save]').first().click();
+  await expect(page.locator('[data-instagram-save-status]').first()).toHaveText('Draft saved.');
+  assert.equal(saves[2].campaignId, '');
+  assert.equal(saves[2].sourceCampaignId, 'instagram-published-example');
   await page.close();
 }
 
@@ -1578,6 +1692,9 @@ try {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
+  } else if (process.env.VISUAL_FOCUS === 'instagram') {
+    await checkInstagramCampaigns({ width: 1440, height: 1100 }, 'admin-instagram-campaigns-desktop.png');
+    await checkInstagramCampaigns({ width: 390, height: 844 }, 'admin-instagram-campaigns-mobile.png');
   } else if (process.env.VISUAL_FOCUS === 'homepage') {
     for (const width of [390, 1440]) {
       await checkPublicContentPage('/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls',

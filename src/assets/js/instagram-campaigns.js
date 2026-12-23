@@ -25,6 +25,9 @@
   function initialise(root) {
     var generateForm = root.querySelector('[data-veo-generate]');
     var generatePrompt = root.querySelector('[data-veo-prompt]');
+    var model = root.querySelector('[data-veo-model]');
+    var duration = root.querySelector('[data-veo-duration]');
+    var download = root.querySelector('[data-veo-download]');
     var generateConfirm = root.querySelector('[data-veo-confirm]');
     var generateButton = root.querySelector('[data-veo-generate-button]');
     var generateStatus = root.querySelector('[data-veo-status]');
@@ -52,6 +55,12 @@
     var historyRefresh = root.querySelector('[data-instagram-history-refresh]');
     var newButton = root.querySelector('[data-instagram-new]');
     var workspaceTitle = root.querySelector('[data-instagram-workspace-title]');
+    var saveButtons = root.querySelectorAll('[data-instagram-save]');
+    var saveMessages = root.querySelectorAll('[data-instagram-save-status]');
+    var renew = root.querySelector('[data-instagram-renew]');
+    var busy = false;
+    var generating = false;
+    var historySequence = 0;
     var current = null;
     var savedCampaignID = '';
     var sourceCampaignID = '';
@@ -64,12 +73,47 @@
         campaignId: savedCampaignID,
         sourceCampaignId: sourceCampaignID,
         name: name.value,
+        prompt: generatePrompt.value,
+        modelId: model.value,
+        durationSeconds: Number(duration.value),
         mediaPath: mediaPath.value,
         caption: caption.value,
         mediaReviewed: mediaReviewed.checked
       };
     }
+    function savedMessage(message) {
+      saveMessages.forEach(function (item) { item.textContent = message; });
+    }
+
+    function privateMedia(path) {
+      var match = /^\/api\/instagram-media\/(veo-[a-f0-9]{24})\/([A-Za-z0-9_-]{40,60})\.mp4$/.exec(path);
+      if (!match) return null;
+      return { jobId: match[1], path: '/api/instagram-media/' + match[1] + '/' + match[2] + '.mp4' };
+    }
+
+    function privateJob() {
+      var media = privateMedia(mediaPath.value);
+      return media && media.jobId;
+    }
+
+    function setBusy(value) {
+      busy = value;
+      model.disabled = duration.disabled = busy || generating;
+      previewButton.disabled = value || duration.disabled;
+      [name, caption, mediaPath, mediaReviewed, generatePrompt, generateConfirm].forEach(function (field) { field.disabled = value; });
+      generateForm.querySelectorAll('[data-veo-context]').forEach(function (button) { button.disabled = value; });
+
+      generateButton.disabled = value || duration.disabled;
+      renew.disabled = value || generating;
+      newButton.disabled = value || duration.disabled;
+      saveButtons.forEach(function (button) { button.disabled = value || duration.disabled; });
+      historyList.querySelectorAll('button').forEach(function (button) { button.disabled = value || duration.disabled; });
+    }
+
     function invalidate() {
+      savedMessage('');
+      renew.hidden = !privateJob();
+      previewVideo.pause();
       current = null;
       preview.hidden = true;
       confirm.value = '';
@@ -80,7 +124,7 @@
     function updateCount() { count.textContent = caption.value.length; }
     caption.addEventListener('input', function () { updateCount(); invalidate(); });
     name.addEventListener('input', invalidate);
-    mediaPath.addEventListener('input', invalidate);
+    mediaPath.addEventListener('input', function () { mediaReviewed.checked = false; invalidate(); });
     mediaReviewed.addEventListener('change', invalidate);
     updateCount();
 
@@ -97,12 +141,37 @@
       return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
     }
 
+    function resetGeneration(campaign) {
+      generatePrompt.value = campaign.prompt || '';
+      model.value = campaign.modelId || model.options[0].value;
+      duration.value = String(campaign.durationSeconds || 8);
+      generateConfirm.value = '';
+      generateVideo.pause();
+      generateVideo.removeAttribute('src');
+      generateVideo.load();
+      generateResult.hidden = true;
+      generateStatus.textContent = 'No generation job is running.';
+      download.hidden = true;
+      download.removeAttribute('href');
+      var media = privateMedia(campaign.mediaPath);
+      if (media) {
+        generateResult.hidden = false;
+        generateJobID.textContent = media.jobId;
+        generateVideo.src = media.path;
+        generateVideo.hidden = false;
+        download.href = media.path;
+        download.hidden = false;
+        generateStatus.textContent = 'If the link has expired, renew it in Step 2.';
+      }
+    }
+
     function openCampaign(campaign, clone) {
       savedCampaignID = clone ? '' : campaign.campaignId;
       sourceCampaignID = clone ? campaign.campaignId : (campaign.sourceCampaignId || '');
       name.value = clone ? campaign.name + ' repost' : campaign.name;
       mediaPath.value = campaign.mediaPath;
       caption.value = campaign.caption;
+      resetGeneration(campaign);
       mediaReviewed.checked = false;
       workspaceTitle.textContent = clone ? 'Edit and repost “' + campaign.name + '”' : 'Edit “' + campaign.name + '”';
       updateCount();
@@ -113,7 +182,9 @@
 
     function renderHistory(history) {
       historyList.replaceChildren();
-      var campaigns = history.campaigns || [];
+      var campaigns = (history.campaigns || []).slice().sort(function (a, b) {
+        return Number(b.status === 'draft') - Number(a.status === 'draft');
+      });
       if (!campaigns.length) {
         var empty = document.createElement('p');
         empty.textContent = 'No Instagram campaigns have been saved yet.';
@@ -138,6 +209,7 @@
         }
         var action = document.createElement('button');
         action.type = 'button';
+        action.disabled = busy || duration.disabled;
         action.className = 'btn btn--secondary';
         action.textContent = campaign.status === 'draft' ? 'Edit draft' : 'Edit and repost';
         action.addEventListener('click', function () { openCampaign(campaign, campaign.status !== 'draft'); });
@@ -148,11 +220,15 @@
     }
 
     async function loadHistory() {
+      var sequence = ++historySequence;
       historyRefresh.disabled = true;
       historyStatus.textContent = 'Loading Instagram campaign history…';
       try {
-        renderHistory(await request(root.getAttribute('data-history-endpoint'), {}));
+        var history = await request(root.getAttribute('data-history-endpoint'), {});
+        if (sequence !== historySequence) return;
+        renderHistory(history);
       } catch (error) {
+        if (sequence !== historySequence) return;
         historyStatus.textContent = error.message;
       }
       historyRefresh.disabled = false;
@@ -164,6 +240,9 @@
       current = null;
       name.value = '';
       mediaPath.value = defaultMediaPath;
+      caption.value = '';
+      resetGeneration({});
+      updateCount();
       mediaReviewed.checked = false;
       workspaceTitle.textContent = 'Create an Instagram campaign';
       invalidate();
@@ -174,10 +253,71 @@
     historyRefresh.addEventListener('click', loadHistory);
     newButton.addEventListener('click', createNew);
 
+    saveButtons.forEach(function (button) {
+      button.addEventListener('click', async function () {
+        if (busy || duration.disabled) return;
+        invalidate();
+        setBusy(true);
+        mediaReviewed.checked = false;
+        generateConfirm.value = '';
+        var input = draft();
+        savedMessage('Saving…');
+        try {
+          var saved = await request(root.getAttribute('data-preview-endpoint'), Object.assign({ saveOnly: true }, input));
+          savedCampaignID = saved.campaignId;
+          if (!name.value.trim()) name.value = saved.name;
+          workspaceTitle.textContent = 'Edit “' + saved.name + '”';
+          savedMessage('Draft saved.');
+          status.textContent = 'Preview again before publishing.';
+          loadHistory();
+        } catch (error) {
+          savedMessage(error.message);
+        } finally {
+          setBusy(false);
+        }
+      });
+    });
+
+    renew.addEventListener('click', async function () {
+      var jobId = privateJob();
+      if (!jobId || busy || duration.disabled) return;
+      invalidate();
+      setBusy(true);
+      try {
+        var result = await request(root.getAttribute('data-generation-status-endpoint'), { jobId: jobId, restoreOnly: true });
+        if (privateJob() === jobId) {
+          renderGeneration(result);
+          savedMessage('Link renewed. Save the draft to keep it.');
+        }
+      } catch (error) { savedMessage(error.message); }
+      finally { setBusy(false); }
+    });
+
     function requestID() {
       if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
       return String(Date.now()) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
     }
+
+    generateForm.querySelectorAll('[data-veo-context]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var detail = button.getAttribute('data-veo-context');
+        var text = generatePrompt.value;
+        if (!text.includes(detail)) {
+          var next = text ? text + '\n\n' + detail : detail;
+          if (next.length > generatePrompt.maxLength) {
+            generateStatus.textContent = 'Shorten the prompt before adding these details.';
+            return;
+          }
+          generatePrompt.value = next;
+          invalidate();
+          generateConfirm.value = '';
+        }
+        generatePrompt.focus();
+      });
+    });
+    model.addEventListener('change', function () { generateConfirm.value = ''; invalidate(); });
+    duration.addEventListener('change', function () { generateConfirm.value = ''; invalidate(); });
+    generatePrompt.addEventListener('input', function () { generateConfirm.value = ''; invalidate(); });
 
     function rememberJob(jobID) {
       try { window.localStorage.setItem(generationStorageKey, jobID); } catch { /* storage is optional */ }
@@ -187,7 +327,18 @@
       try { window.localStorage.removeItem(generationStorageKey); } catch { /* storage is optional */ }
     }
 
+    function lockGenerationOptions(locked) {
+      generating = locked;
+      setBusy(busy);
+    }
+
     function renderGeneration(result) {
+      generateVideo.hidden = true;
+      download.hidden = true;
+      download.removeAttribute('href');
+      if (generating && result.durationSeconds) duration.value = String(result.durationSeconds);
+      if (generating && result.modelId) model.value = result.modelId;
+      lockGenerationOptions(result.status !== 'completed' && result.status !== 'failed');
       generateJobID.textContent = result.jobId;
       generateResult.hidden = false;
       generateStatus.textContent = result.message;
@@ -197,6 +348,8 @@
         generationTimer = null;
         generateVideo.src = result.mediaPath;
         generateVideo.hidden = false;
+        download.href = result.mediaPath;
+        download.hidden = false;
         mediaPath.value = result.mediaPath;
         mediaReviewed.checked = false;
         invalidate();
@@ -205,6 +358,7 @@
         return;
       }
       if (result.status === 'failed') {
+        generateStatus.textContent += ' The selected video has not changed.';
         generateButton.disabled = false;
         forgetJob();
         return;
@@ -223,18 +377,26 @@
 
     generateForm.addEventListener('submit', async function (event) {
       event.preventDefault();
-      generateButton.disabled = true;
+      if (busy || generating) return;
+      invalidate();
+      mediaReviewed.checked = false;
+      lockGenerationOptions(true);
+      generateResult.hidden = true;
+      generateVideo.pause();
       generateStatus.textContent = 'Submitting the billable Veo generation job…';
       try {
         var result = await request(root.getAttribute('data-generate-endpoint'), {
           requestId: requestID(),
           prompt: generatePrompt.value,
+          modelId: model.value,
+          durationSeconds: Number(duration.value),
           confirmation: generateConfirm.value
         });
         generateConfirm.value = '';
         renderGeneration(result);
       } catch (error) {
         generateStatus.textContent = error.message;
+        lockGenerationOptions(false);
         generateButton.disabled = false;
       }
     });
@@ -243,6 +405,7 @@
       var rememberedJob = window.localStorage.getItem(generationStorageKey);
       if (rememberedJob) {
         generateButton.disabled = true;
+        lockGenerationOptions(true);
         generateStatus.textContent = 'Restoring the previous Veo generation job…';
         pollGeneration(rememberedJob);
       }
@@ -250,10 +413,13 @@
 
     draftForm.addEventListener('submit', async function (event) {
       event.preventDefault();
-      previewButton.disabled = true;
+      if (busy || duration.disabled) return;
+      invalidate();
+      setBusy(true);
+      var input = draft();
       status.textContent = 'Validating the draft…';
       try {
-        current = await request(root.getAttribute('data-preview-endpoint'), draft());
+        current = await request(root.getAttribute('data-preview-endpoint'), input);
         savedCampaignID = current.campaignId;
         sourceCampaignID = current.sourceCampaignId || sourceCampaignID;
         previewVideo.src = current.mediaPath;
@@ -269,12 +435,13 @@
         invalidate();
         status.textContent = error.message;
       }
-      previewButton.disabled = false;
+      setBusy(false);
     });
 
     publishForm.addEventListener('submit', async function (event) {
       event.preventDefault();
-      if (!current) return;
+      if (!current || busy || duration.disabled) return;
+      setBusy(true);
       publishButton.disabled = true;
       status.textContent = 'Uploading, processing and publishing the Reel…';
       try {
@@ -288,15 +455,22 @@
         });
         confirm.value = '';
         confirm.disabled = true;
+        sourceCampaignID = savedCampaignID;
+        savedCampaignID = '';
+        invalidate();
+        mediaReviewed.checked = false;
+        workspaceTitle.textContent = 'Create a repost';
         status.textContent = 'Published successfully as Instagram media ' + result.mediaId + '.';
         loadHistory();
       } catch (error) {
         status.textContent = error.message;
         publishButton.disabled = !current.configured;
       }
+      setBusy(false);
     });
 
-    loadHistory();
+    document.addEventListener('admin:data', loadHistory);
+    if (window.firebase && window.firebase.auth().currentUser) loadHistory();
   }
 
   document.querySelectorAll('[data-instagram-campaign]').forEach(initialise);

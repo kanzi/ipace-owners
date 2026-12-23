@@ -26,6 +26,10 @@ import (
 const instagramCaptionLimit = 2200
 
 type instagramDraftRequest struct {
+	SaveOnly         bool   `json:"saveOnly"`
+	Prompt           string `json:"prompt"`
+	ModelID          string `json:"modelId"`
+	DurationSeconds  int    `json:"durationSeconds"`
 	CampaignID       string `json:"campaignId"`
 	SourceCampaignID string `json:"sourceCampaignId"`
 	Name             string `json:"name"`
@@ -72,6 +76,10 @@ type instagramInsights struct {
 }
 
 type instagramCampaignRecord struct {
+	NeedsPreview     bool              `json:"-" firestore:"needsPreview,omitempty"`
+	Prompt           string            `json:"prompt,omitempty" firestore:"prompt,omitempty"`
+	ModelID          string            `json:"modelId,omitempty" firestore:"modelId,omitempty"`
+	DurationSeconds  int               `json:"durationSeconds,omitempty" firestore:"durationSeconds,omitempty"`
 	CampaignID       string            `json:"campaignId" firestore:"id"`
 	SourceCampaignID string            `json:"sourceCampaignId,omitempty" firestore:"sourceCampaignId,omitempty"`
 	Name             string            `json:"name" firestore:"name"`
@@ -116,6 +124,8 @@ func AdminInstagramPreview(w http.ResponseWriter, r *http.Request) {
 		writeAdminAuthorizationError(w, err)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	r.Body = http.MaxBytesReader(w, r.Body, 96*1024)
 	var input instagramDraftRequest
 	if err := decodeJSON(r, &input); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Invalid request body"})
@@ -131,6 +141,10 @@ func AdminInstagramPreview(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error()})
 		return
 	}
+	if input.SaveOnly {
+		writeJSON(w, http.StatusOK, record)
+		return
+	}
 	preview.CampaignID = record.CampaignID
 	preview.SourceCampaignID = record.SourceCampaignID
 	preview.Name = record.Name
@@ -141,6 +155,7 @@ func AdminInstagramCampaignHistory(w http.ResponseWriter, r *http.Request) {
 	if !adminCampaignRequestAllowed(w, r) {
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	history, err := instagramCampaignHistoryLoad(r.Context())
 	if err != nil {
 		logEvent("admin-instagram-campaign-history", "error", "history load failed", map[string]any{"error": err.Error()})
@@ -177,7 +192,7 @@ func AdminInstagramPublish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	record, err := instagramCampaignLoad(r.Context(), input.CampaignID)
-	if err != nil || record.Name != preview.Name || record.MediaPath != preview.MediaPath || record.Caption != preview.Caption {
+	if err != nil || record.NeedsPreview || record.Name != preview.Name || record.MediaPath != preview.MediaPath || record.Caption != preview.Caption {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "Saved campaign content changed; preview again. Nothing was published."})
 		return
 	}
@@ -232,7 +247,7 @@ func saveInstagramCampaignDraft(ctx context.Context, input instagramDraftRequest
 	}
 	if campaignID == "" {
 		campaignID = preview.CampaignID
-		if sourceID != "" {
+		if sourceID != "" && !input.SaveOnly {
 			campaignID = instagramCampaignNewID(campaignID)
 		}
 	}
@@ -247,6 +262,7 @@ func saveInstagramCampaignDraft(ctx context.Context, input instagramDraftRequest
 		snapshot, getErr := tx.Get(ref)
 		if status.Code(getErr) == codes.NotFound {
 			record = instagramCampaignRecord{
+				NeedsPreview: input.SaveOnly, Prompt: input.Prompt, ModelID: input.ModelID, DurationSeconds: input.DurationSeconds,
 				CampaignID: campaignID, SourceCampaignID: sourceID, Name: preview.Name,
 				Status: "draft", MediaPath: preview.MediaPath, Caption: preview.Caption,
 				CreatedAt: now, UpdatedAt: now,
@@ -270,6 +286,10 @@ func saveInstagramCampaignDraft(ctx context.Context, input instagramDraftRequest
 		record.Name = preview.Name
 		record.MediaPath = preview.MediaPath
 		record.Caption = preview.Caption
+		record.NeedsPreview = input.SaveOnly
+		record.Prompt = input.Prompt
+		record.ModelID = input.ModelID
+		record.DurationSeconds = input.DurationSeconds
 		record.UpdatedAt = now
 		return tx.Set(ref, record)
 	})
@@ -458,11 +478,12 @@ func reserveInstagramCampaign(ctx context.Context, preview instagramPreview) (st
 			return getErr
 		}
 		var record struct {
-			Status    string `firestore:"status"`
-			MediaID   string `firestore:"mediaId"`
-			Name      string `firestore:"name"`
-			MediaPath string `firestore:"mediaPath"`
-			Caption   string `firestore:"caption"`
+			NeedsPreview bool   `firestore:"needsPreview"`
+			Status       string `firestore:"status"`
+			MediaID      string `firestore:"mediaId"`
+			Name         string `firestore:"name"`
+			MediaPath    string `firestore:"mediaPath"`
+			Caption      string `firestore:"caption"`
 		}
 		if err := snapshot.DataTo(&record); err != nil {
 			return err
@@ -472,7 +493,7 @@ func reserveInstagramCampaign(ctx context.Context, preview instagramPreview) (st
 			return nil
 		}
 		if record.Status == "draft" {
-			if record.Name != preview.Name || record.MediaPath != preview.MediaPath || record.Caption != preview.Caption {
+			if record.NeedsPreview || record.Name != preview.Name || record.MediaPath != preview.MediaPath || record.Caption != preview.Caption {
 				return fmt.Errorf("saved campaign content changed; preview again")
 			}
 			return tx.Update(ref, []firestore.Update{
@@ -504,28 +525,46 @@ func completeInstagramCampaign(ctx context.Context, campaignID, mediaID string, 
 }
 
 func previewInstagramCampaign(input instagramDraftRequest) (instagramPreview, error) {
-	if !input.MediaReviewed {
+	if len([]rune(input.Prompt)) > veoPromptLimit || (input.DurationSeconds != 0 && input.DurationSeconds != 8 && input.DurationSeconds != 15) || (input.ModelID != "" && !validInstagramModel(input.ModelID)) {
+		return instagramPreview{}, fmt.Errorf("invalid video prompt, model or duration")
+	}
+	if !input.SaveOnly && !input.MediaReviewed {
 		return instagramPreview{}, fmt.Errorf("watch and approve the complete final video before previewing")
 	}
 	caption := strings.TrimSpace(input.Caption)
-	if caption == "" || len([]rune(caption)) > instagramCaptionLimit {
+	if (!input.SaveOnly && caption == "") || len([]rune(caption)) > instagramCaptionLimit {
 		return instagramPreview{}, fmt.Errorf("caption must contain between 1 and %d characters", instagramCaptionLimit)
 	}
 	mediaPath := strings.TrimSpace(input.MediaPath)
-	parsed, err := url.Parse(mediaPath)
-	if err != nil || !strings.HasPrefix(mediaPath, "/") || strings.HasPrefix(mediaPath, "//") || parsed.IsAbs() || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return instagramPreview{}, fmt.Errorf("media path must be a site-relative URL without a query or fragment")
-	}
-	ext := strings.ToLower(path.Ext(parsed.Path))
-	if ext != ".mp4" && ext != ".mov" {
-		return instagramPreview{}, fmt.Errorf("media must be an MP4 or MOV file")
+	if !input.SaveOnly || mediaPath != "" {
+		if len(mediaPath) > 2048 || strings.Contains(mediaPath, "\\") {
+			return instagramPreview{}, fmt.Errorf("invalid media path")
+		}
+		parsed, err := url.Parse(mediaPath)
+		if err != nil || !strings.HasPrefix(mediaPath, "/") || strings.HasPrefix(mediaPath, "//") || parsed.IsAbs() || parsed.RawQuery != "" || parsed.Fragment != "" {
+			return instagramPreview{}, fmt.Errorf("media path must be a site-relative URL without a query or fragment")
+		}
+		ext := strings.ToLower(path.Ext(parsed.Path))
+		if ext != ".mp4" && ext != ".mov" {
+			return instagramPreview{}, fmt.Errorf("media must be an MP4 or MOV file")
+		}
 	}
 	name := strings.TrimSpace(input.Name)
+	if input.SaveOnly && name == "" {
+		if strings.TrimSpace(input.Prompt) != "" {
+			name = instagramCampaignNameFromCaption(input.Prompt)
+		} else if caption == "" && mediaPath == "" {
+			return instagramPreview{}, fmt.Errorf("add a campaign name or some content first")
+		}
+	}
 	if name == "" {
 		name = instagramCampaignNameFromCaption(caption)
 	}
 	if len([]rune(name)) > 100 {
 		return instagramPreview{}, fmt.Errorf("campaign name must contain at most 100 characters")
+	}
+	if input.SaveOnly {
+		return instagramPreview{CampaignID: strings.Replace(submissionID("instagram-draft"), "_", "-", 1), Name: name, Caption: caption, MediaPath: mediaPath}, nil
 	}
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv("INSTAGRAM_MEDIA_BASE_URL")), "/")
 	if base == "" {

@@ -341,7 +341,7 @@ vehicle creation and vehicle editing. Keep United Kingdom as the default.
 | `POST /api/member/survey-response` | Member | Save one validated replaceable response while live and atomically update the private count-only aggregate. Audit creation, amendment and safe rejection reason, but never selections, free text or identity. |
 | `POST /api/admin/instagram-publish` | Admin claim | Revalidate the unchanged preview and exact confirmation, then create, process and publish one organic Reel through Meta. |
 | `POST /api/admin/instagram-generate` | Admin claim | Reserve an idempotent job and start one billable eight-second 9:16 Veo operation after exact `GENERATE VIDEO` confirmation. |
-| `POST /api/admin/instagram-generation-status` | Admin claim | Poll the Vertex operation, start the supported seven-second video continuation, promote the resulting 15-second master, and return an expiring delivery path. |
+| `POST /api/admin/instagram-generation-status` | Admin claim | Poll the Vertex operation, extend only for 15-second jobs, promote the 8- or 15-second master, and return an expiring delivery path. |
 | `GET/HEAD /api/instagram-media/**` | Expiring bearer path | Validate a constant-time token hash and expiry, then range-stream the private master without exposing its GCS URI. |
 | `GET /api/public-stats` | Public | Return the anonymised aggregate schema below with five-minute public caching and last-valid-snapshot fallback. |
 | `GET /api/survey-participation` | Public | Return `{responses, generatedAt}` for the fixed published September survey only, with 60-second caching; errors are generic 503/no-store and query parameters cannot select another survey. |
@@ -477,6 +477,13 @@ OpenTofu executes it. It must never store a value or fingerprint in OpenTofu sta
 exists, `instagram_publishing_enabled` exposes only
 its non-secret account ID/version to the deployment workflow; the Function deployment mounts the
 fixed secret name.
+The Instagram video prompt starts blank. Optional vehicle and UK road details are editable
+  in the same field. All requested Veo stages receive the same trimmed text, no hidden creative directions
+  or negative prompt, and `personGeneration: allow_adult`. Keep review campaign-specific.
+Offer Veo 3.1 Standard, Fast and Lite in quality-to-cost order with short comments and eight-second price estimates. Validate optional `modelId`, bind it to request reuse, and retain it for polling and extension.
+Persist and return `durationSeconds` (8 by default for new jobs or 15 for the optional billable
+extension and legacy stored jobs). Bind duration to request ID, clear confirmation on changes
+and allow download of completed masters. Keep local post-production separate from publishing.
 Asynchronous campaign-video generation uses non-secret `CAMPAIGN_MEDIA_BUCKET`, `VEO_LOCATION`,
 and `VEO_MODEL_ID`, with `VEO_LOCATION` defaulting to the explicit Veo 3.1 processing region
 `us-central1`. OpenTofu must enable `aiplatform.googleapis.com`, explicitly provision the managed
@@ -586,6 +593,9 @@ the repository or an artifact archive:
   `public/images/ipace-owners-card-front-hero.png`;
 - `public/images/ipace-owners-card-back-hero.svg` and
   `public/images/ipace-owners-card-back-hero.png`;
+
+Preserve `assets/instagram/christmas-letter.png` and `assets/instagram/dramatisation.png`
+for `scripts/finish-christmas-reel.sh`. Follow prompt 20 for the 8+4 second local edit and QR target.
 
 Do not preserve or reconstruct the rejected key-frame-composite launch Reel as an approved
 asset. A native temporal Veo result becomes preservation-critical only after a human has watched
@@ -794,3 +804,15 @@ Keep the staging deploy job serialised. For both Hosting passes use a staging-on
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
 
 On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
+
+## Instagram drafts
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.

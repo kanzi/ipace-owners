@@ -546,9 +546,40 @@ email-sending domain and does not serve Hosting assets.
 content to a human-controlled generation and publishing tool. `POST /api/admin/instagram-generate`
 starts one idempotent, billable Veo job only after the exact
 `GENERATE VIDEO` confirmation. `POST /api/admin/instagram-generation-status` advances the
-long-running operation from an eight-second native-audio opening into Veo 3.1's seven-second
-video extension, then promotes the resulting 15-second candidate from `work/` to the versioned
+job to a private master. The default is one eight-second generation. Choosing 15 seconds
+adds a billable seven-second extension. Only the selected result moves from `work/` to the versioned
 `masters/` prefix. Generation never invokes Meta.
+
+The model selector lists Veo 3.1 Standard (quality), Fast (value) and Lite (lowest cost).
+Prices estimate the first eight seconds at 1080p with sound in USD. Check Google Cloud
+pricing when updating the options. Model changes clear the billing confirmation.
+The server validates `modelId` and keeps the selected model for polling and extension.
+Clients omitting it use `VEO_MODEL_ID`.
+
+The prompt starts blank. Optional I-PACE and UK road details insert editable text.
+All requested stages receive the same trimmed prompt, with no hidden scene, sound or negative prompt.
+Veo can depict adults. Its own safety filters still apply. Editing the prompt or duration clears the
+billing confirmation. A filtered job does not change the selected video or publish anything.
+Check the selected path before review, especially after a failed generation.
+
+For the Christmas letter, download the completed **8-second** MP4 using the admin link.
+With FFmpeg (libx264) and ffprobe installed, run
+`bash scripts/finish-christmas-reel.sh input.mp4 finished.mp4`.
+This local step labels the scene as a dramatisation and appends four seconds of the
+Christmas QR card, giving a 12-second MP4. It refuses a different duration or an existing
+output. Watch the result and scan the code. The editor does not replace the private source
+in the admin form. To publish the edit, use the approved site-relative export workflow
+below and preview the finished file.
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.
 
 Completed jobs receive a short-lived, unguessable `/api/instagram-media/**` delivery URL. The
 Function validates its hashed token and expiry before range-streaming the private master for

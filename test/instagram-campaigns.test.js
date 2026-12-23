@@ -12,7 +12,7 @@ const makefile = fs.readFileSync(path.join(root, 'Makefile'), 'utf8');
 test('Instagram campaign follows the gated preview and exact-confirmation pattern', function () {
   assert.match(page, /data-admin-container/);
   assert.match(page, /Previewing never posts/i);
-  assert.match(page, /normal, controlled stop/i);
+  assert.match(page, /I watched the complete final video.*match this campaign/i);
   assert.match(page, /data-instagram-publish-button disabled/);
   assert.match(page, /\/api\/admin\/instagram-preview/);
   assert.match(page, /\/api\/admin\/instagram-publish/);
@@ -22,7 +22,10 @@ test('Instagram campaign follows the gated preview and exact-confirmation patter
   assert.match(page, /Previous Instagram campaigns/);
   assert.match(page, /data-instagram-name/);
   assert.match(page, /GENERATE VIDEO/);
-  assert.match(page, /exactly two crisp vehicle-lock confirmation chirps/i);
+  assert.match(page, /data-veo-prompt[^>]*><\/textarea>/);
+  assert.equal((page.match(/data-veo-context=/g) || []).length, 2);
+  assert.doesNotMatch(page, /lock chirps|normal, controlled stop|no people|no dialogue/i);
+  assert.match(script, /prompt: generatePrompt.value/);
   assert.match(layout, /instagramCampaigns[\s\S]*instagram-campaigns\.js/);
 });
 

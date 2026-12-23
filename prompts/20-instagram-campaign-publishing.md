@@ -27,7 +27,7 @@ commenting or direct messaging. Scheduling and paid promotion are future work an
 implied by the initial publish-now interface. Reserve the deterministic campaign ID in the
 `instagramCampaigns` Firestore ledger before contacting Meta; completed IDs return the existing
 media ID, while processing or failed IDs require operator verification rather than a blind retry.
-List drafts and previous publications newest-first. Reopen drafts in place. “Edit and repost”
+List drafts first, then previous publications, newest first in each group. Reopen drafts in place. “Edit and repost”
 must create a new record with `sourceCampaignId`, never mutate a published record. For published
 media, retrieve supported Reel insights (`views`, `reach`, `likes`, `comments`, `saved`, `shares`,
 and `total_interactions`) server-side and cache them for 15 minutes. Insight failure must not hide
@@ -35,7 +35,36 @@ local history or permit publishing. The Admin home aggregates local email delive
 Instagram publication/insight totals; Facebook is shown as manual/unconnected until a separate
 Page OAuth and Insights implementation exists.
 
+## Generator behaviour
+
+Start with a blank required prompt. Only offer optional, visible, editable context for the
+I-PACE (electric SUV, short bonnet, cab-forward shape, sloping roof and flush handles) and
+country-specific roads. For the UK describe a right-hand-drive car keeping left, overtaking
+on the right, white lane markings and single/double yellow kerbside waiting restrictions.
+Insert each chosen description into the prompt once. Clear billable confirmation on edits.
+Pass the same trimmed prompt to all requested stages, with no background directions or negative prompt.
+Set `personGeneration` to `allow_adult` for each request. Keep provider safety checks.
+The old `dont_allow` setting filtered a driver scene before the opening clip was saved.
+Report filtering in safe language and distinguish it from publishing errors. On failure,
+hide the empty player and explain that the prior media selection remains unchanged.
+Review the actual campaign for accurate visuals, sound, caption and labelled dramatisations.
+Check blank, edited and filtered states on desktop and mobile using mocked endpoints.
+
+Offer 8 seconds by default (one generation) or 15 seconds (one extra billable extension).
+Clear confirmation when the duration changes. Show a download link only for a finished master.
+For the Christmas cockpit scene, plan the countdown, controlled stop and spoken line within
+eight seconds. Use `scripts/finish-christmas-reel.sh` locally to overlay
+`assets/instagram/dramatisation.png` and append `assets/instagram/christmas-letter.png`
+for four seconds. Encode 1080×1920 H.264 at 24 fps with AAC when audio is present.
+Use a high-contrast QR code linking to
+`https://ipace-owners.org/updates/xmas-wishes-an-open-letter-to-jlr/` on a navy winter card
+with the group name and “Five questions for JLR.” Verify it after encoding. Keep this
+12-second edit separate from the generated master until approved for export.
+
 ## Launch Reel creative contract
+
+The following launch brief and copy-ready example are historical creative references only.
+Never preload them, append them to requests or require their scene in media review.
 
 Generate the final Reel in Google Flow with Veo 3.1 in its highest-quality mode and native audio.
 Veo is preferred because this campaign needs physically coherent automotive motion, strong prompt
@@ -152,10 +181,19 @@ Generation routes are `POST /api/admin/instagram-generate` and
 `POST /api/admin/instagram-generation-status`. Both require a server-verified Firebase admin claim and
 origin checks. Starting generation requires a stable browser request ID and exact `GENERATE
 VIDEO` confirmation. Reserve the request before calling Vertex, generate an eight-second 9:16
-1080p native-audio opening, and use that MP4 as Veo 3.1 video-extension input for the supported
-seven-second continuation. Transactionally claim the extension phase before the second billable
+1080p native-audio opening and promote it directly by default. Persist and return
+`durationSeconds` (8 by default, or 15). Reject changed durations on request ID reuse.
+Accept optional `modelId` and use `VEO_MODEL_ID` when omitted. Allow only
+`veo-3.1-generate-001`, `veo-3.1-fast-generate-001` and `veo-3.1-lite-generate-001`
+in the selector, in that order. Label Standard for quality, Fast for value and Lite for
+cheap drafts. Show estimated USD for eight seconds of 1080p with audio in each option,
+link to Google pricing and explain that continuation costs extra. Changing the model clears
+billing confirmation. Lock and restore model and duration for active jobs. Reject a
+model change on request ID reuse and poll and extend with the persisted model.
+Jobs stored before the field existed retain their 15-second contract. Only a 15-second
+job uses the opening MP4 for the seven-second continuation. Transactionally claim the extension phase before the second billable
 provider call so concurrent status polls cannot duplicate it; fail closed if a provider call or
-subsequent ledger write is indeterminate. Promote the completed 15-second result into `masters/`;
+subsequent ledger write is indeterminate. Promote the completed result into `masters/`;
 never invoke publishing from generation. Store job state in `instagramGenerationJobs`.
 
 Return completed private media through a short-lived `/api/instagram-media/**` bearer path. Store
@@ -205,3 +243,15 @@ Add Go tests for admin authorization, strict request decoding, media-path allowl
 caption limits, review confirmation, exact publish confirmation, configuration failure and
 provider failure. Add browser contract tests for token use, preview invalidation and disabled
 publish controls. Run `make test` and `make build`.
+
+## Instagram drafts
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.
