@@ -194,6 +194,13 @@ the same hero, links the update and October results, and offers My Data, feature
 vehicle registration and service/fault or Executive Office experience actions,
 and must remain source controlled.
 
+Preserve the 23 December 2026 Christmas open letter to JLR at
+`/updates/christmas-open-letter-to-jlr/` as public Markdown using the update layout.
+Keep the Christmas wish, the return journey example and the three questions on
+replacement packs, H576 data and reported diagnostic fees. Link the interview,
+recall filing and parts listing. Ask about compatibility and telematics scope
+without assuming either. Keep this page separate from email campaigns.
+
 Write `src/updates/member-progress-december-2026.md` in Markdown with the shared update layout.
 Preserve the `#how-to-help` target for email links. Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
 `member-progress-december-2026` Mass Mailing for the full eligible audience, respecting opt-outs.
