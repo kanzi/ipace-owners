@@ -136,6 +136,7 @@ p, h1, h2, h3, h4, h5, h6 {
 
   /* Layout */
   --container-max: 72rem;
+  --reading-width: 78ch;
   --container-narrow: 48rem;
   --container-padding: var(--space-4);
 
@@ -172,7 +173,7 @@ h6 { font-size: var(--text-base); }
 p {
   margin-top: 0;
   margin-bottom: var(--space-4);
-  max-width: 70ch;
+  max-width: var(--reading-width);
 }
 
 a {
@@ -3636,7 +3637,7 @@ canvas.admin-timeline {
 .page-header__subtitle {
   color: var(--color-text-muted);
   font-size: var(--text-lg);
-  max-width: 60ch;
+  max-width: 70ch;
   margin-bottom: 0;
 }
 
@@ -3681,7 +3682,7 @@ canvas.admin-timeline {
   line-height: 1.6;
   margin-bottom: 0;
   margin-top: var(--space-5);
-  max-width: 62ch;
+  max-width: 70ch;
 }
 
 .update-page {
@@ -3710,9 +3711,12 @@ canvas.admin-timeline {
   width: 100%;
 }
 
-.update-article__body {
+.update-article__body.prose {
+  --article-padding: clamp(var(--space-6), 5vw, var(--space-10));
+
   margin-inline: auto;
-  padding: clamp(var(--space-6), 5vw, var(--space-10));
+  max-width: calc(var(--reading-width) + 2 * var(--article-padding));
+  padding: var(--article-padding);
 }
 
 .update-article__body > :first-child {
@@ -3730,7 +3734,7 @@ canvas.admin-timeline {
 
 /* Content prose area */
 .prose {
-  max-width: 70ch;
+  max-width: var(--reading-width);
 }
 
 .prose h2 {
