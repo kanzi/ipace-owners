@@ -571,7 +571,6 @@ output. Watch the result and scan the code. The editor does not replace the priv
 in the admin form. To publish the edit, use the approved site-relative export workflow
 below and preview the finished file.
 
-
 Save unfinished work using **Save draft** in either step. The admin-only
 `POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
 Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore

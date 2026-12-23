@@ -446,7 +446,7 @@
         });
         confirm.value = '';
         confirm.disabled = true;
-        sourceCampaignID = current ? current.campaignId : savedCampaignID;
+        sourceCampaignID = savedCampaignID;
         savedCampaignID = '';
         invalidate();
         mediaReviewed.checked = false;
@@ -455,8 +455,9 @@
         loadHistory();
       } catch (error) {
         status.textContent = error.message;
-        publishButton.disabled = !current || !current.configured;
-      } finally { setBusy(false); }
+        publishButton.disabled = !current.configured;
+      }
+      setBusy(false);
     });
 
     document.addEventListener('admin:data', loadHistory);
