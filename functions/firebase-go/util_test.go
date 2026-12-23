@@ -573,14 +573,14 @@ func TestResendMagicLinkPayloadUsesTextMastheadHeroAndReplyTo(t *testing.T) {
 		"https://ipace-owners.org/member/account/",
 	)
 
-	if payload["from"] != "I-PACE Owners <members@ipace-owners.org>" {
-		t.Fatalf("from = %v", payload["from"])
+	if payload.From != "I-PACE Owners <members@ipace-owners.org>" {
+		t.Fatalf("from = %v", payload.From)
 	}
-	if payload["reply_to"] != "contact@ipace-owners.org" {
-		t.Fatalf("reply_to = %v", payload["reply_to"])
+	if payload.ReplyTo != "contact@ipace-owners.org" {
+		t.Fatalf("reply_to = %v", payload.ReplyTo)
 	}
-	htmlBody, ok := payload["html"].(string)
-	if !ok {
+	htmlBody := payload.Html
+	if htmlBody == "" {
 		t.Fatal("html payload missing")
 	}
 	if !strings.Contains(htmlBody, "https://ipace-owners.org/images/ipace-hero.png") {
@@ -592,8 +592,8 @@ func TestResendMagicLinkPayloadUsesTextMastheadHeroAndReplyTo(t *testing.T) {
 	if !strings.Contains(htmlBody, "Sign in securely") {
 		t.Fatalf("html does not include CTA")
 	}
-	textBody, ok := payload["text"].(string)
-	if !ok {
+	textBody := payload.Text
+	if textBody == "" {
 		t.Fatal("text payload missing")
 	}
 	if !strings.Contains(textBody, "https://ipace-owners.org/__/auth/action") {

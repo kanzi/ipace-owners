@@ -1,24 +1,22 @@
 package ipace
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"html"
-	"io"
-	"net/http"
 	"net/url"
 	"os"
 	"strings"
 
 	"firebase.google.com/go/v4/auth"
 	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/authlink"
+	"github.com/resend/resend-go/v4"
 )
 
 var (
 	generateFirebaseEmailSignInLink = generateFirebaseEmailSignInLinkRequest
 	sendResendMagicLinkEmail        = sendResendMagicLinkEmailRequest
+	newResendEmailClient            = resend.NewClient
 )
 
 func resendEmailConfigured() bool {
@@ -54,47 +52,20 @@ func sendResendMagicLinkEmailRequest(ctx context.Context, email string, actionLi
 		return fmt.Errorf("RESEND_API_KEY is not configured")
 	}
 	payload := resendMagicLinkPayload(email, actionLink, continueURL)
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.resend.com/emails", bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Authorization", "Bearer "+apiKey)
-	req.Header.Set("Content-Type", "application/json")
-
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return err
-	}
-	defer res.Body.Close()
-	responseBody, readErr := io.ReadAll(io.LimitReader(res.Body, 4096))
-	if readErr != nil {
-		return fmt.Errorf("resend response read failed: %w", readErr)
-	}
-	if res.StatusCode < 200 || res.StatusCode > 299 {
-		return fmt.Errorf("resend returned %d with %d response bytes", res.StatusCode, len(responseBody))
-	}
-	return nil
+	_, err := newResendEmailClient(apiKey).Emails.SendWithContext(ctx, payload)
+	return err
 }
 
-func resendMagicLinkPayload(email string, actionLink string, continueURL string) map[string]any {
-	payload := map[string]any{
-		"from":    strings.TrimSpace(os.Getenv("RESEND_FROM")),
-		"to":      []string{email},
-		"subject": "Your secure sign-in link for I-PACE Owners",
-		"html":    magicLinkEmailHTML(actionLink, emailAssetBaseURL(continueURL)),
-		"text":    magicLinkEmailText(actionLink),
-		"tags": []map[string]string{
-			{"name": "category", "value": "magic-link"},
-		},
+func resendMagicLinkPayload(email, actionLink, continueURL string) *resend.SendEmailRequest {
+	return &resend.SendEmailRequest{
+		From:    strings.TrimSpace(os.Getenv("RESEND_FROM")),
+		To:      []string{email},
+		ReplyTo: strings.TrimSpace(os.Getenv("RESEND_REPLY_TO")),
+		Subject: "Your secure sign-in link for I-PACE Owners",
+		Html:    magicLinkEmailHTML(actionLink, emailAssetBaseURL(continueURL)),
+		Text:    magicLinkEmailText(actionLink),
+		Tags:    []resend.Tag{{Name: "category", Value: "magic-link"}},
 	}
-	if replyTo := strings.TrimSpace(os.Getenv("RESEND_REPLY_TO")); replyTo != "" {
-		payload["reply_to"] = replyTo
-	}
-	return payload
 }
 
 func emailAssetBaseURL(continueURL string) string {

@@ -7,6 +7,7 @@ require (
 	cloud.google.com/go/storage v1.72.0
 	firebase.google.com/go/v4 v4.23.0
 	github.com/GoogleCloudPlatform/functions-framework-go v1.9.3
+	github.com/resend/resend-go/v4 v4.20.1
 	github.com/xuri/excelize/v2 v2.11.1
 	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
