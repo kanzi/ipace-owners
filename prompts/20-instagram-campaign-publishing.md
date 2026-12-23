@@ -183,6 +183,13 @@ origin checks. Starting generation requires a stable browser request ID and exac
 VIDEO` confirmation. Reserve the request before calling Vertex, generate an eight-second 9:16
 1080p native-audio opening and promote it directly by default. Persist and return
 `durationSeconds` (8 by default, or 15). Reject changed durations on request ID reuse.
+Accept optional `modelId` and use `VEO_MODEL_ID` when omitted. Allow only
+`veo-3.1-generate-001`, `veo-3.1-fast-generate-001` and `veo-3.1-lite-generate-001`
+in the selector, in that order. Label Standard for quality, Fast for value and Lite for
+cheap drafts. Show estimated USD for eight seconds of 1080p with audio in each option,
+link to Google pricing and explain that continuation costs extra. Changing the model clears
+billing confirmation. Lock and restore model and duration for active jobs. Reject a
+model change on request ID reuse and poll and extend with the persisted model.
 Jobs stored before the field existed retain their 15-second contract. Only a 15-second
 job uses the opening MP4 for the seven-second continuation. Transactionally claim the extension phase before the second billable
 provider call so concurrent status polls cannot duplicate it; fail closed if a provider call or

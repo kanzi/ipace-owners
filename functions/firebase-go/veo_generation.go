@@ -33,6 +33,7 @@ const (
 var veoRequestIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,100}$`)
 
 type veoGenerateRequest struct {
+	ModelID         string `json:"modelId"`
 	DurationSeconds int    `json:"durationSeconds"`
 	RequestID       string `json:"requestId"`
 	Prompt          string `json:"prompt"`
@@ -148,6 +149,14 @@ func AdminInstagramGenerate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "Veo generation is not configured"})
 		return
 	}
+	switch input.ModelID {
+	case "": // Older clients use the deployment default.
+	case "veo-3.1-generate-001", "veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001":
+		config.ModelID = input.ModelID
+	default:
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Choose a supported Veo model"})
+		return
+	}
 	if input.DurationSeconds != 8 && input.DurationSeconds != 15 {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Choose an 8 or 15 second Reel"})
 		return
@@ -237,6 +246,10 @@ func progressVeoGeneration(ctx context.Context, job veoGenerationJob) (veoGenera
 	config, err := currentVeoConfig()
 	if err != nil {
 		return job, err
+	}
+	// Poll and extend the model that started this job, even after a default change.
+	if job.ModelID != "" {
+		config.ModelID = job.ModelID
 	}
 	operation, err := veoFetchOperation(ctx, config, job.OperationName)
 	if err != nil || !operation.Done {
@@ -427,8 +440,8 @@ func reserveVeoGenerationJob(ctx context.Context, requestID, prompt string, dura
 		if err := snapshot.DataTo(&job); err != nil {
 			return err
 		}
-		if job.PromptHash != hex.EncodeToString(promptHash[:]) || job.duration() != duration {
-			return fmt.Errorf("request ID was already used for a different prompt or duration")
+		if job.PromptHash != hex.EncodeToString(promptHash[:]) || job.duration() != duration || job.ModelID != config.ModelID {
+			return fmt.Errorf("request ID was already used for a different prompt, duration or model")
 		}
 		return nil
 	})

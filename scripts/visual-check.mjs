@@ -686,6 +686,11 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
   const prompt = page.locator('[data-veo-prompt]');
   const confirmation = page.locator('[data-veo-confirm]');
+  const model = page.locator('[data-veo-model]');
+  await expect(model.locator('option')).toHaveText([
+    'Standard · Best quality · $3.20', 'Fast · Best value · $0.96', 'Lite · Cheapest drafts · $0.64'
+  ]);
+  await expect(model).toHaveValue('veo-3.1-generate-001');
   const duration = page.locator('[data-veo-duration]');
   await expect(duration).toHaveValue('8');
   await expect(prompt).toHaveValue('');
@@ -708,6 +713,9 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
     style: '.site-header { position: static !important; }'
   });
   await captureForm('context');
+  await confirmation.fill('GENERATE VIDEO');
+  await model.selectOption('veo-3.1-fast-generate-001');
+  await expect(confirmation).toHaveValue('');
 
   // Intercept the billable endpoint before confirming anything.
   let submitted;
@@ -726,17 +734,21 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   await page.locator('[data-veo-generate-button]').click();
   await expect(page.locator('[data-veo-status]')).toContainText('The selected video has not changed.');
   assert.equal(submitted.prompt, brief);
+  assert.equal(submitted.modelId, 'veo-3.1-fast-generate-001');
   assert.equal(submitted.durationSeconds, 8);
   await expect(page.locator('[data-veo-download]')).toBeHidden();
   await expect(page.locator('[data-veo-video]')).toBeHidden();
   await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
   await captureForm('filtered');
   await confirmation.fill('GENERATE VIDEO');
+  await model.selectOption('veo-3.1-lite-generate-001');
+  await confirmation.fill('GENERATE VIDEO');
   await duration.selectOption('15');
   await expect(confirmation).toHaveValue('');
   await confirmation.fill('GENERATE VIDEO');
   await page.locator('[data-veo-generate-button]').click();
   await expect(page.locator('[data-veo-download]')).toHaveAttribute('href', '/i-pace-owners-insta-launch.mp4');
+  assert.equal(submitted.modelId, 'veo-3.1-lite-generate-001');
   assert.equal(submitted.durationSeconds, 15);
   await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
   await page.close();

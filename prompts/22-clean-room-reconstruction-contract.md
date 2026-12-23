@@ -480,6 +480,7 @@ fixed secret name.
 The Instagram video prompt starts blank. Optional vehicle and UK road details are editable
   in the same field. All requested Veo stages receive the same trimmed text, no hidden creative directions
   or negative prompt, and `personGeneration: allow_adult`. Keep review campaign-specific.
+Offer Veo 3.1 Standard, Fast and Lite in quality-to-cost order with short comments and eight-second price estimates. Validate optional `modelId`, bind it to request reuse, and retain it for polling and extension.
 Persist and return `durationSeconds` (8 by default for new jobs or 15 for the optional billable
 extension and legacy stored jobs). Bind duration to request ID, clear confirmation on changes
 and allow download of completed masters. Keep local post-production separate from publishing.

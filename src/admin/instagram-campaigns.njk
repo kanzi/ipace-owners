@@ -35,6 +35,15 @@ date: Last Modified
           <p>Describe the action and sound for a vertical (9:16) video. Your scene can include adults.</p>
         </div>
         <div class="form-group stack stack--sm">
+          <label for="veo-model">Veo 3.1 model</label>
+          <select id="veo-model" data-veo-model aria-describedby="veo-model-hint">
+            <option value="veo-3.1-generate-001" selected>Standard · Best quality · $3.20</option>
+            <option value="veo-3.1-fast-generate-001">Fast · Best value · $0.96</option>
+            <option value="veo-3.1-lite-generate-001">Lite · Cheapest drafts · $0.64</option>
+          </select>
+          <p class="form-hint" id="veo-model-hint">Estimated USD for the first 8 seconds at 1080p with sound. Extensions cost extra. <a href="https://cloud.google.com/model-garden/pricing#veo">Check Google pricing</a></p>
+        </div>
+        <div class="form-group stack stack--sm">
           <label for="veo-duration">Reel length</label>
           <select id="veo-duration" data-veo-duration aria-describedby="veo-duration-hint">
             <option value="8" selected>8 seconds · Single clip</option>

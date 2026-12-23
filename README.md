@@ -550,6 +550,12 @@ job to a private master. The default is one eight-second generation. Choosing 15
 adds a billable seven-second extension. Only the selected result moves from `work/` to the versioned
 `masters/` prefix. Generation never invokes Meta.
 
+The model selector lists Veo 3.1 Standard (quality), Fast (value) and Lite (lowest cost).
+Prices estimate the first eight seconds at 1080p with sound in USD. Check Google Cloud
+pricing when updating the options. Model changes clear the billing confirmation.
+The server validates `modelId` and keeps the selected model for polling and extension.
+Clients omitting it use `VEO_MODEL_ID`.
+
 The prompt starts blank. Optional I-PACE and UK road details insert editable text.
 All requested stages receive the same trimmed prompt, with no hidden scene, sound or negative prompt.
 Veo can depict adults. Its own safety filters still apply. Editing the prompt or duration clears the

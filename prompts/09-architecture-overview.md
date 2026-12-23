@@ -253,7 +253,7 @@ sheet and chart format without exposing member data.
   in the same field. All requested Veo stages receive the same trimmed text, no hidden creative directions
   or negative prompt, and `personGeneration: allow_adult`. Keep review campaign-specific.
 - Store Veo generation state in `instagramGenerationJobs`, keyed by a hash of the browser request
-  ID. Keep generation and publication ledgers separate. Persist and return `durationSeconds`.
+  ID. Keep generation and publication ledgers separate. Validate the selected Veo 3.1 `modelId` (Standard, Fast or Lite) and use the saved model throughout the job. Persist and return `durationSeconds`.
   Default new jobs to 8 and promote directly. Only 15 (including legacy jobs without that
   field) uses a transactionally claimed seven-second extension. Reject other values and
   duration changes on replay. Concurrent status polls must not duplicate either billable provider operation, and

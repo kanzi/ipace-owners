@@ -25,6 +25,7 @@
   function initialise(root) {
     var generateForm = root.querySelector('[data-veo-generate]');
     var generatePrompt = root.querySelector('[data-veo-prompt]');
+    var model = root.querySelector('[data-veo-model]');
     var duration = root.querySelector('[data-veo-duration]');
     var download = root.querySelector('[data-veo-download]');
     var generateConfirm = root.querySelector('[data-veo-confirm]');
@@ -197,6 +198,7 @@
         generatePrompt.focus();
       });
     });
+    model.addEventListener('change', function () { generateConfirm.value = ''; });
     duration.addEventListener('change', function () { generateConfirm.value = ''; });
     generatePrompt.addEventListener('input', function () { generateConfirm.value = ''; });
 
@@ -208,12 +210,18 @@
       try { window.localStorage.removeItem(generationStorageKey); } catch { /* storage is optional */ }
     }
 
+    function lockGenerationOptions(locked) {
+      model.disabled = locked;
+      duration.disabled = locked;
+    }
+
     function renderGeneration(result) {
       generateVideo.hidden = true;
       download.hidden = true;
       download.removeAttribute('href');
       if (duration.disabled && result.durationSeconds) duration.value = String(result.durationSeconds);
-      duration.disabled = result.status !== 'completed' && result.status !== 'failed';
+      if (model.disabled && result.modelId) model.value = result.modelId;
+      lockGenerationOptions(result.status !== 'completed' && result.status !== 'failed');
       generateJobID.textContent = result.jobId;
       generateResult.hidden = false;
       generateStatus.textContent = result.message;
@@ -253,7 +261,7 @@
     generateForm.addEventListener('submit', async function (event) {
       event.preventDefault();
       generateButton.disabled = true;
-      duration.disabled = true;
+      lockGenerationOptions(true);
       generateResult.hidden = true;
       generateVideo.pause();
       generateStatus.textContent = 'Submitting the billable Veo generation job…';
@@ -261,6 +269,7 @@
         var result = await request(root.getAttribute('data-generate-endpoint'), {
           requestId: requestID(),
           prompt: generatePrompt.value,
+          modelId: model.value,
           durationSeconds: Number(duration.value),
           confirmation: generateConfirm.value
         });
@@ -268,7 +277,7 @@
         renderGeneration(result);
       } catch (error) {
         generateStatus.textContent = error.message;
-        duration.disabled = false;
+        lockGenerationOptions(false);
         generateButton.disabled = false;
       }
     });
@@ -277,7 +286,7 @@
       var rememberedJob = window.localStorage.getItem(generationStorageKey);
       if (rememberedJob) {
         generateButton.disabled = true;
-        duration.disabled = true;
+        lockGenerationOptions(true);
         generateStatus.textContent = 'Restoring the previous Veo generation job…';
         pollGeneration(rememberedJob);
       }
