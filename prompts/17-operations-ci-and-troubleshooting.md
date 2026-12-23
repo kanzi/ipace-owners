@@ -189,7 +189,9 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   full npm audit where a compatible fix exists, and exercise the affected build or deployment CLI before pushing.
 - The December 2026 refresh cleared the advisory baseline, including picomatch. Keep
   scoped overrides for glob in archiver-utils and exegesis, KaTeX in micromark-extension-math
-  and image-size in pptxgenjs while those consumers require vulnerable versions. Verify
+  and image-size in pptxgenjs while those consumers require vulnerable versions.
+  Pin domutils 4.1.0 under htmlparser2 7.2.0 for Eleventy’s PostHTML dependency.
+  Remove this override once upstream resolves both December domutils advisories. Verify
   with `npm ci`, `npm ls --all`, the Firebase Hosting CLI preload and a full npm audit.
   If npm retains invalid nested versions, regenerate the lock in an empty directory
   containing just package.json and repeat the checks. Review any temporary exception
