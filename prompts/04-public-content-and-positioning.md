@@ -525,3 +525,13 @@ Link In the press alongside Stories in navigation and the footer. Use the story 
 In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
 
 On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
+
+## Charge limit worked example
+
+Publish the 25 December 2026 Markdown update at `/updates/90-percent-charge-limit/` with
+the Brighton seafront hero, descriptive alt text and a link to the Christmas recall chronology.
+Explain H570, H571 and H572 as one 90% comparison. Offer the fictional InControl CSV in
+`public/downloads/winchester-brighton.csv`. Link two 80-mile legs at 38 and 42 kWh/100 miles.
+For 80 usable kWh when new and 95% health, show 64 kWh used, 30 versus 11 miles left
+and 3.6 kWh needed to keep a 20-mile reserve. Explain why neither a 10-mile nor a
+40-mile reserve flags a new top-up. Distinguish estimates from recorded charging stops.

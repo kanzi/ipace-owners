@@ -576,6 +576,7 @@ the repository or an artifact archive:
 - `public/images/ipace-hero.png`;
 - `public/images/jlr-client-care-september-hero.png`;
 - `public/images/christmas-journey-2026.jpg`;
+- `public/images/winchester-brighton.jpg` and `public/downloads/winchester-brighton.csv` for the public `/updates/90-percent-charge-limit/` article in prompt 04;
 - `public/images/september-survey-2026-hero.jpg`;
 - `public/images/jlr-next-steps-2026-hero.jpg` and
   `public/images/jlr-next-steps-2026-email.jpg`;
