@@ -4,6 +4,8 @@ An independent advocacy group for Jaguar I-PACE owners affected by traction batt
 H441/H448 and H57x recall or customer-notice work, battery degradation, and warranty
 uncertainty.
 
+See the [data map and Mermaid diagrams](doc/README.md) for collected fields, access, sharing and deletion.
+
 **Website:** [ipace-owners.org](https://ipace-owners.org) (live since 17 July 2026)
 
 **Source code** · [kanzi/ipace-owners](https://github.com/kanzi/ipace-owners)
@@ -54,6 +56,24 @@ make install
 Node-backed Make targets verify that the active Node major matches `.nvmrc` and stop with a
 clear error if another runtime is selected. GitHub Actions also reads `.nvmrc`, keeping local,
 CI and deployment work on Node 26 LTS.
+
+### Try the H572 calculator locally
+
+Run `make dev-impact` and open [the calculator](http://127.0.0.1:8090/member/dashboard/#h572)
+or start from the [sample account](http://127.0.0.1:8090/member/account/).
+This builds the site once. Restart after edits. Set `IMPACT_PORT` to change the port.
+
+1. Download the sample CSV from the widget and select it in the file picker.
+   You can also choose your own InControl CSV batches or portal JSON.
+2. For the sample, enter 200 miles and 50 mph. Choose **See my results**.
+   The 90% range is 180 miles. One of two driving days falls between the two ranges.
+3. Save, refresh and expand the saved summary. Remove it to reset the test.
+
+The member, feature approval and EXAMPLE car are simulated. The actual dashboard,
+parser and calculator run in your browser. Saved records and any summary use tab session
+storage. The preview has no Firebase sign-in, Go API, group contribution or other
+account editing. Use staging to check those services. With the preview running,
+`node scripts/test-dev-impact.mjs` exercises the flow at mobile and desktop widths.
 
 ### Development server
 
@@ -1212,6 +1232,83 @@ charts and frozen headers are preserved; the security audit remains enabled.
 The mocked story upload browser test runs with `npm run test:e2e:stories` after installing the Playwright Chromium browser. It exercises the editor and upload API handoff without using a member account.
 
 Members can soft-delete an experience after typing DELETE. Deleted experiences are hidden from member lists, exports and public output; administrators can inspect them with the deleted status filter and can soft-delete stories after confirmation.
+
+My Account (`/member/account/`) keeps contact details, membership preferences and both
+export formats. Its Vehicles button and the signed-in desktop and mobile navigation
+link to My I-PACE Data (`/member/dashboard/`). This page groups vehicle details, editing,
+deletion, journeys, battery health and history under each vehicle tab. Neither page
+shows a survey notice unless a survey is open or upcoming.
+
+## InControl journey impact
+
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+
+Under My I-PACE Data, choose a vehicle and expand the 90% comparison. `journey-analysis.js`
+combines app CSV batches (up to 300 records each), previously downloaded InControl
+JSON arrays and the seven-column InControl format (ID, start date/time, end date/time, two addresses)
+locally. That format has no distance or energy measurements. Average speed is optional.
+Without it, exclude days with missing distances from range comparisons while retaining
+private records and complete returns. Consumption can estimate missing kWh.
+Use the selected car’s latest SoH or an editable 97% assumption. Scale range when new
+by SoH once. A real current range already reflects wear. SoH adjustments stay local. Headered
+exports can provide Start Date, Start Time, End Date, End Time, Distance (km) or
+Distance (miles), and Energy Used (kWh). Dates are day first or ISO. Use 24-hour times.
+Pick or drop files in stages. The browser shows time coverage and counts for each
+file, merges matching start/end pairs and fills missing readings from overlaps.
+Saved journeys are included automatically. Reimport older summary-only exports
+once to seed the history. No Jaguar credentials or API access are needed.
+The app’s Efficiency field and the portal’s averageEnergyConsumption represent
+kWh per 100 miles or km. Multiply by distance in the matching unit and divide by
+100. Report regeneration separately. Summaries include recorded trip speed counts
+below 20, from 20 to below 45 and at least 45 mph, with equivalent metric labels.
+
+The browser matches consecutive legs back to the most frequent departure area across
+files and midnight. It uses city or address labels locally and ignores coordinates.
+A gap in area continuity breaks a chain. This heuristic can miss local trips, split a
+return early or join unrelated legs. Unmatched legs are excluded when returns exist.
+Otherwise label comparisons as individual legs. Reimport overlapping files together
+to link older ungrouped records. A linked return uses one full start and no charging
+between legs. Exclude a return if a distance is missing and no speed was provided.
+
+Use 20 miles by default, 40, 10 or a custom distance including zero. Convert presets
+to equivalent km. Show arrival bands of 40+, 20 to under 40, over 10 to under 20,
+zero through 10 and insufficient energy. These are planning thresholds, independent
+of vehicle warnings. Multiply original usable kWh (editable example 84) by current
+SoH and starting charge (100%, 90%, 80% or 72%). Add reserve distance times the
+return’s total kWh divided by distance to energy demand. If energy is incomplete,
+use entered consumption or capacity at current SoH divided by current full range.
+Count only crossings from sufficient at 100% to insufficient at the selected limit
+as new top-ups. Compare shortfalls in kWh including increased existing deficits.
+
+`journey-widget.js` compares each trip and each start day's total against the original
+range and 90% of that same range, even for cars already limited. Days between the two
+thresholds might need extra charging under a full-start, no-top-up scenario. These are
+estimates. The file cannot establish actual charge levels or stops. Trip durations use
+the exported local clock times and can be affected by clock changes.
+
+Only explicit saving sends selected fields to `POST /api/member/journeys?history=1`.
+GET and DELETE take `vehicleId`. All methods check feature access and ownership.
+Private saving keeps up to 30,000 journeys per vehicle and withdraws any previous
+contribution. Contributing also replaces the per-car summary. No file, GPS, address,
+raw date, time of day or time offset is submitted. Keyed day and journey hashes
+match repeat imports. Treat the resulting records as personal data.
+The admin dashboard reads aggregate summaries via `GET /api/admin/journeys`.
+See prompt 16 for the data contract and [data map](doc/README.md#incontrol-preview).
+
+Optional row field `outing` points to the one-based import index of the first leg
+of a linked return. Require a self-referencing first leg and at least two rows.
+A contribution may include `returns`, five integers comprising matched comparable
+returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge.
+Each count is independent and bounded by the matched total. Aggregate by distance
+source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
+
+Group recurring returns by distance rounded to the nearest 10 miles or km.
+Cost uses additional kWh times public minus home price. Charging time is a lower bound.
+
+Show the H572 journey calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#h572` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
 
 ## In the press
 

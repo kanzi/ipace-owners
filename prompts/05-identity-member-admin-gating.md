@@ -19,6 +19,9 @@ unset country, and page through results. Feature-testing interest and approved a
 explicit approval or revocation is available for opted-in members. Its
 admin-only `POST /api/admin/feature-testers` action grants or revokes only the
 `member-experiences-preview` Firebase custom role, preserving every unrelated claim and role.
+This approved cohort can also use the InControl comparison. Keep the legacy role name
+so existing approvals work. Require feature access server-side on all journey operations.
+
 Join records can lack a Firebase UID; keep opted-in records visible and resolve their email to
 an existing Firebase account server-side when approving, reporting a missing account as an error.
 An approved member must refresh their sign-in token (usually by signing out and in) before the
@@ -78,13 +81,13 @@ preview becomes visible; an opt-in alone never grants feature access.
   section crumb back to `/admin/` from tool pages, render it as text on the dashboard,
   emphasise the current crumb, and remove the redundant `Admin` page eyebrow.
 - Keep the mobile drawer's labelled Member section visible and colour-contrast compliant:
-  guests see Sign in; authenticated members see My Data, Add Vehicle and Sign out. Administrators
+  guests see Sign in; authenticated members see My Account, My I-PACE Data, Add Vehicle and Sign out. Administrators
   additionally see one claim-gated Admin action.
 - The signed-out mobile header Sign in control must be visible only below the mobile
   breakpoint. Its hiding rule must outrank the shared button display rule so desktop never
   renders both the desktop and mobile Sign in actions.
 - Show public `Join` CTA only to guests. Signed-in users must have exactly one obvious
-  `My Data` route to the `/member/account/` homepage in desktop and mobile navigation.
+  `My Account` route to the `/member/account/` homepage in desktop and mobile navigation.
   Do not expose the signed-in email address as a separate header action.
 - Keep authenticated account and vehicle-registration templates within `src/member/`, at
   `/member/account/` and `/member/submit-vehicle-data/`. Permanently redirect their former
@@ -121,7 +124,7 @@ preview becomes visible; an opt-in alone never grants feature access.
   the session support code in that error. Retain the distinct access-restricted UI for an
   administrator receiving 403.
 - On 403 for admin: show access-restricted gate.
-- Populate vehicle lists, join info, account preferences, admin stats, join table, and
+- Populate the dashboard vehicle tabs, account preferences, admin stats, join table, and
   vehicle table from the API response.
 - Account preferences must display the latest saved Join consent and membership state from
   the member snapshot, including contact permission, anonymised aggregate-analysis consent,

@@ -96,6 +96,7 @@ test('clean-room API and Firestore inventories match implemented handlers', func
     'members',
     'vehicles',
     'batteryReadings',
+    'journeySummaries',
     'serviceEvents',
     'memberSnapshots',
     'emailCampaigns',

@@ -126,9 +126,15 @@ action must stay hidden at desktop widths even after the shared `.btn` display r
 On member and admin routes, use compact one-line `Member › current page` and
 `Admin › current page` secondary breadcrumb rows with the current crumb visibly emphasised.
 Admin tool breadcrumbs link their section crumb to `/admin/`; dashboard and page headings do
-not repeat a redundant Admin eyebrow. The mobile drawer exposes My Data and Add Vehicle. The
-primary `My Data` action links to `/member/account/`, and the member email is not shown in the
+not repeat a redundant Admin eyebrow. The mobile drawer exposes My Account, My I-PACE Data and Add Vehicle. Include My I-PACE Data in signed-in desktop navigation too. The
+primary `My Account` action links to `/member/account/`, and the member email is not shown in the
 header.
+
+My Account (`/member/account/`) keeps contact details, membership preferences and both
+export formats. Its Vehicles button and the signed-in desktop and mobile navigation
+link to My I-PACE Data (`/member/dashboard/`). This page groups vehicle details, editing,
+deletion, journeys, battery health and history under each vehicle tab. Neither page
+shows a survey notice unless a survey is open or upcoming.
 
 ## Implemented API contracts
 
@@ -138,6 +144,8 @@ header.
 | `POST /api/auth-diagnostics` | `AuthDiagnostics` | No, same-origin | Record bounded, PII-free passwordless lifecycle events under the opaque browser-session support code. |
 | `POST /api/submit-join` | `SubmitJoin` | Optional | Save Join submission; send email link for guests. |
 | `POST /api/submit-vehicle-basics` | `SubmitVehicleBasics` | Member | Create or edit one owned vehicle basics record; creation may include an initial SoH reading. |
+| `GET POST DELETE /api/member/journeys` | `MemberJourneys` | Feature enabled and vehicle owner | Load, save privately, contribute or delete per-car records and totals. |
+| `GET /api/admin/journeys` | `AdminJourneys` | Feature enabled and admin | Numeric totals by distance source, limit period and distance band. |
 | `POST /api/submit-soh` | `SubmitSOH` | Member | Create or edit an owned SoH reading after verifying vehicle ownership. |
 | `POST /api/upsert-service-event` | `UpsertServiceEvent` | Member | Add or edit an owned vehicle's service/fault timeline record. |
 | `POST /api/update-member-preferences` | `UpdateMemberPreferences` | Member | Update country, the non-unique display name, volunteering choices, contact consent and anonymised-analysis consent for all Join records of the signed-in email. |
@@ -470,6 +478,24 @@ redaction and analysis contract. No extra infrastructure or stored export object
   `/auth/action`, single Firebase sign-in parameters and its account continuation before navigation,
   then verify the final URL remains on that preview origin. Never retain or print authentication
   links, inbox addresses, screenshots, traces or video.
+
+## InControl summary boundary
+
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+
+Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dashboards.
+Keep optional `journeySummaries` and their `privateJourneys` pages keyed by vehicle ID
+outside public and member snapshots. Only explicit save sends keyed day and trip
+hashes, optional numeric return links and selected measurements. Contributions can include the four fixed reserve counts and matched total from prompt 16. Private saves exclude this car from totals.
+Follow prompts 15 and 16 for ownership, hashing, records and totals. Explicit save
+replaces a contribution. Vehicle deletion removes it in the same batch. No new bucket,
+index, secret, external service, file upload or public aggregate endpoint is required.
+
+App CSVs and portal JSON are local inputs only. Persist non-geographic speed bands
+and recovered energy totals. Exclude personal scenario settings, prices and custom reserve from the API.
 
 ## In the press
 

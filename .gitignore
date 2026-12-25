@@ -2,6 +2,12 @@
 _site/
 visual-artifacts/
 
+# Personal InControl exports in the repository root
+/Trips.csv
+/Trips-exported-in-control.csv
+/jaguar_journeys_*.json
+/jaguar_journeys_*.csv
+
 # Dependencies
 node_modules/
 

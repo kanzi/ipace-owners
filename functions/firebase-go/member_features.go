@@ -7,7 +7,9 @@ import (
 	"strings"
 )
 
-var memberFeatureNames = []string{"owners-stories"}
+const journeyFeature = "incontrol-journeys"
+
+var memberFeatureNames = []string{"owners-stories", journeyFeature}
 var memberFeaturesRequireUser = requireUser
 
 func featureEnabledForUser(name string, user *firebaseUser) bool {

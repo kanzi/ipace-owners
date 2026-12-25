@@ -381,6 +381,18 @@
     }).join('') + '</div>';
   }
 
+  var journeyLinkPending = window.location.hash === '#h572';
+  function openJourneyLink() {
+    if (!journeyLinkPending) return;
+    var panel = workspace.querySelector('[data-journey-root]:not([hidden]) details');
+    if (!panel) return;
+    journeyLinkPending = false;
+    panel.open = true;
+    panel.querySelector('summary').focus({preventScroll: true});
+    panel.scrollIntoView({block: 'center'});
+  }
+  document.addEventListener('member:features', openJourneyLink);
+
   function renderActiveVehicle(record) {
     var target = workspace.querySelector('[data-active-vehicle]');
     var vehicle = record.vehicle || {};
@@ -390,13 +402,32 @@
     if (vehicle.modelYear) meta.push('Model year ' + vehicle.modelYear);
     if (vehicle.country) meta.push(vehicle.country);
     if (vehicle.mileage != null) meta.push(Number(vehicle.mileage).toLocaleString() + ' miles');
-    target.innerHTML = '<div class="vehicle-workspace-panel" role="tabpanel" tabindex="0" aria-labelledby="vehicle-tab-' + escapeHtml(record.id) + '">' +
-      '<header class="vehicle-workspace-header"><div><p class="page-header__eyebrow">Selected vehicle</p><h2>' + escapeHtml(vehicleName(record)) + '</h2><p class="vehicle-workspace-meta">' + escapeHtml(meta.join(' · ')) + '</p></div></header>' +
+    if (vehicle.ownedSince) meta.push('Owned since ' + formatDate(vehicle.ownedSince));
+    if (vehicle.firstRegistrationDate) meta.push('First registered ' + formatDate(vehicle.firstRegistrationDate));
+    var details = [];
+    if (record.createdAt) details.push('Submitted ' + formatDate(record.createdAt));
+    if (record.updatedAt && record.updatedAt !== record.createdAt) details.push('Updated ' + formatDate(record.updatedAt));
+    var latest = readings.length ? readings[readings.length - 1].battery : null;
+    if (record.battery && record.battery.stateOfHealth != null &&
+        (!latest || record.battery.measuredAt > latest.measuredAt)) latest = record.battery;
+    if (latest) details.push('Latest SoH ' + latest.stateOfHealth + '%' +
+      (latest.measuredAt ? ' · ' + formatDate(latest.measuredAt) : ''));
+    details.push(readings.length + (readings.length === 1 ? ' SoH reading' : ' SoH readings'));
+    target.innerHTML = '<div data-vehicle-container class="vehicle-workspace-panel" role="tabpanel" tabindex="0" aria-labelledby="vehicle-tab-' + escapeHtml(record.id) + '">' +
+      '<header class="vehicle-workspace-header"><div><p class="page-header__eyebrow">Selected vehicle</p><h2>' + escapeHtml(vehicleName(record)) + '</h2><p class="vehicle-workspace-meta">' + escapeHtml(meta.join(' · ')) + '</p>' +
+      '<p class="vehicle-workspace-meta">' + escapeHtml(details.join(' · ')) + '</p></div>' +
+      '<div class="cluster cluster--sm"><button class="btn btn--secondary btn--sm" type="button" data-toggle-edit-vehicle="' + escapeHtml(record.id) + '">Edit vehicle</button>' +
+      '<button class="btn btn--secondary btn--sm" type="button" data-toggle-delete data-delete-id="' + escapeHtml(record.id) +
+      '" data-delete-label="' + escapeHtml(vehicleName(record)) + '">Delete vehicle</button></div></header>' +
+      '<div data-journey-root data-member-feature="incontrol-journeys" hidden></div>' +
       '<section class="vehicle-data-section" aria-labelledby="soh-history-title"><div class="vehicle-section-header"><div><h2 id="soh-history-title">State of Health history</h2><p>Track battery health readings over time.</p></div><button class="btn btn--primary" type="button" data-open-panel="soh">Add reading</button></div>' +
       sohFormMarkup(record.id) + chartMarkup(readings) + readingsMarkup(readings) + '</section>' +
       '<section class="vehicle-data-section" aria-labelledby="service-events-title"><div class="vehicle-section-header"><div><h2 id="service-events-title">Vehicle history</h2><p>Keep a dated record of servicing, recalls, faults, repairs and JLR contacts.</p></div><div class="cluster cluster--sm"><a class="btn btn--secondary" href="/member/stories/" data-member-feature="owners-stories" hidden>Share your experience</a><button class="btn btn--primary" type="button" data-open-panel="event">Add record</button></div></div>' +
       serviceEventFormMarkup(record.id) + serviceEventsMarkup(events) + '</section></div>';
+    target.querySelector('.vehicle-workspace-header').after(document.getElementById('vehicle-management').content.cloneNode(true));
+    if (window.ipaceJourneyWidget) window.ipaceJourneyWidget(target.querySelector('[data-journey-root]'), record.id, latest);
     if (window.ipaceRefreshMemberFeatures) window.ipaceRefreshMemberFeatures();
+    openJourneyLink();
   }
 
   function render() {
@@ -409,7 +440,8 @@
     content.hidden = false;
     if (!vehicles.length) {
       tabs.innerHTML = '<h2>Your vehicles</h2>';
-      target.innerHTML = '<div class="vehicle-empty-state vehicle-empty-state--large"><h2>Add your first vehicle</h2><p>Register the basics to start recording battery health and service history.</p><a class="btn btn--primary" href="/member/submit-vehicle-data/">Add vehicle</a></div>';
+      target.innerHTML = '<div class="vehicle-empty-state vehicle-empty-state--large"><h2>Add your first vehicle</h2><p>Register the basics to start recording battery health and service history.</p><p data-member-feature="incontrol-journeys" hidden>Add your vehicle to use the H572 journey calculator.</p><a class="btn btn--primary" href="/member/submit-vehicle-data/">Add vehicle</a></div>';
+      if (window.ipaceRefreshMemberFeatures) window.ipaceRefreshMemberFeatures();
       return;
     }
     if (!vehicles.some(function (vehicle) { return vehicle.id === activeVehicleId; })) activeVehicleId = vehicles[0].id;
@@ -698,6 +730,14 @@
     memberData = event.detail.data;
     render();
   });
+
+  // A fast member response can arrive before this deferred script runs.
+  // Reuse the verified snapshot that member-auth sets before dispatching.
+  var authContainer = workspace.closest('[data-auth-container]');
+  if (authContainer && authContainer.dataset.memberData) {
+    memberData = JSON.parse(authContainer.dataset.memberData);
+    render();
+  }
 
   fetch('/assets/data/jaguar-uk-service-providers.json', { headers: { Accept: 'application/json' } })
     .then(function (response) {

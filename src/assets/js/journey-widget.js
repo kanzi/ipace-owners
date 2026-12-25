@@ -1,0 +1,442 @@
+(function () {
+  'use strict';
+
+  var engine = window.ipaceJourneys;
+  var periods = {before: 'Before the limit', after: 'Already limited', unknown: 'Limit status unknown'};
+  function fmt(value) {
+    return Number(value).toLocaleString('en-GB', {maximumFractionDigits: 1});
+  }
+  function count(n, word) { return fmt(n) + ' ' + word + (n === 1 ? '' : 's'); }
+  function duration(seconds) {
+    var minutes = Math.round(seconds / 60);
+    return Math.floor(minutes / 60) + 'h ' + minutes % 60 + 'm';
+  }
+  function speedUnit(unit) { return unit === 'mi' ? 'mph' : 'km/h'; }
+  function sum(g, key) {
+    return g.bands.reduce(function (n, b) { return n + b[key]; }, 0);
+  }
+  function energy(b) {
+    var parts = [];
+    if (b.energyCount) parts.push(fmt(b.energyWh / 1000) + ' kWh' + (b.energyCount === b.count ? '' : ' over ' + fmt(b.energyCount) + ' trips'));
+    if (b.modelWh) parts.push(fmt(b.modelWh / 1000) + ' kWh estimated');
+    return parts.join(' + ') || 'No energy data';
+  }
+  function groupReport(g, unit) {
+    var trips = sum(g, 'count');
+    var divisor = unit === 'mi' ? engine.mile : 1;
+    var edges = [0].concat(engine.limits.map(function (n) { return fmt(n * engine.mile / divisor); }));
+    var totalMetres = sum(g, 'metres');
+    var totalSeconds = sum(g, 'seconds');
+    var energyTotal = energy({count:trips, energyCount:sum(g, 'energyCount'), energyWh:sum(g, 'energyWh'), modelWh:sum(g, 'modelWh')});
+    var speeds = g.slow + g.middle + g.fast;
+    var slow = fmt(20 * engine.mile / divisor), fast = fmt(45 * engine.mile / divisor);
+    var speedContext = speeds ? '<h5>Recorded average trip speeds</h5><p>' + fmt(g.slow) + ' below ' + slow + ' · ' +
+      fmt(g.middle) + ' from ' + slow + ' to under ' + fast + ' · ' + fmt(g.fast) + ' at least ' + fast + ' ' + speedUnit(unit) + '</p>' : '';
+    var regenCount = sum(g, 'regenCount');
+    var regen = regenCount ? '<p>' + fmt(sum(g, 'regenWh') / 1000) + ' kWh regenerated across ' + fmt(regenCount) + ' trips. Shown separately.</p>' : '';
+    var bands = g.bands.map(function (b, i) {
+      var label = edges[i] + (i === 4 ? '+' : '–' + edges[i+1]) + ' ' + unit;
+      var distance = b.metres / 1000 / divisor;
+      return '<li><div class="journey-distribution"><strong>' + label + '</strong><meter aria-label="' + label + '" min="0" max="' + trips + '" value="' + b.count + '"></meter><b>' +
+        fmt(b.count) + '</b></div>' + (b.count ? '<p>' + fmt(distance) + ' ' + unit + ' · ' + duration(b.seconds) + ' · ' +
+          fmt(distance * 3600 / b.seconds) + ' ' + speedUnit(unit) + ' avg · ' + energy(b) + (b.regenCount ? ' · ' + fmt(b.regenWh / 1000) + ' kWh recovered' : '') + '</p>' : '') + '</li>';
+    }).join('');
+    return '<section class="journey-group"><h4>' + periods[g.period] + '</h4>' +
+      '<div class="journey-numbers"><div><strong>' + fmt(g.extraDays) + ' of ' + fmt(g.days) + '</strong>driving days newly over range</div>' +
+      '<div><strong>' + fmt(g.extraTrips) + ' of ' + fmt(trips) + '</strong>individual trips newly over range</div></div>' +
+      '<p>' + count(g.longDays, 'day') + ' and ' + count(g.longTrips, 'trip') + ' exceeded even the original range.</p>' +
+      (g.period === 'after' ? '<p>These trips already reflect the limit. No further 10% reduction is applied.</p>' : '') +
+      '<h5>Trips by distance</h5><p>' + fmt(totalMetres / 1000 / divisor) + ' ' + unit + ' in ' + duration(totalSeconds) +
+      ' · ' + fmt(totalMetres * 3.6 / totalSeconds / divisor) + ' ' + speedUnit(unit) + ' avg · ' + energyTotal + '</p>' + regen +
+      '<ul class="journey-bands">' + bands + '</ul>' + speedContext + '</section>';
+  }
+  function arrivals(full,capped,unit) {
+    var factor = unit === 'mi' ? 1 : engine.mile;
+    var ten = fmt(10*factor), twenty = fmt(20*factor), forty = fmt(40*factor);
+    var labels = ['Comfortable · ' + forty + '+', 'Reduced · ' + twenty + ' to under ' + forty,
+      'Low · over ' + ten + ' to under ' + twenty, 'Critical · ' + ten + ' or less', 'Charging required'];
+    return '<table class="journey-arrivals"><caption>Estimated range on arrival (' + unit + ')</caption>' +
+      '<thead><tr><th scope="col">Reserve</th><th scope="col">100%</th><th scope="col">90%</th></tr></thead><tbody>' +
+      labels.map(function (label,i) {
+        return '<tr><th scope="row">' + label + '</th><td>' + fmt(full.arrivals[i]) + '</td><td>' +
+          fmt(capped.arrivals[i]) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function returnReport(values,unit) {
+    if (!values || !values[0]) return '';
+    return '<div class="journey-numbers journey-thresholds">' + [40,20,10,0].map(function (miles,i) {
+      var label = miles ? fmt(unit === 'mi' ? miles : miles * engine.mile) + ' ' + unit : 'No reserve';
+      return '<div>' + label + '<strong>' + fmt(values[i+1]) + ' of ' + fmt(values[0]) + '</strong></div>';
+    }).join('') + '</div><p class="journey-note">Each reserve is a separate comparison. Don’t add the counts together.</p>';
+  }
+
+  function report(summary) {
+    var unit = summary.unit === 'mi' ? 'mi' : 'km';
+    var range = summary.range;
+    var days = summary.groups.reduce(function (n,g) { return n + g.days; }, 0);
+    var affected = summary.groups.reduce(function (n,g) { return n + g.extraDays; }, 0);
+    return '<div class="journey-range"><h3>Distance alone flags ' + fmt(affected) + ' of ' + count(days, 'driving day') + '</h3>' +
+      '<p>Using a fixed range without an arrival reserve. ' + fmt(range / 10) + ' ' + unit + ' less range per full charge</p>' +
+      '<p>Original range <strong>' + fmt(range) + ' ' + unit + '</strong></p><div class="journey-track"></div>' +
+      '<p>At 90% <strong>' + fmt(range * 0.9) + ' ' + unit + '</strong></p><div class="journey-track journey-track--limited"></div></div>' +
+      '<p class="journey-note">' + (summary.consumptionTenths ? 'Energy estimates use ' + fmt(summary.consumptionTenths / 10) + ' kWh per 100 ' + unit + '. ' : '') + (summary.speed ? 'Estimate using ' + fmt(summary.speed) + ' ' + speedUnit(unit) + ' for trips without distance. Short and long trips may have very different speeds.' : 'Distances from your export.') +
+      ' We add up trips starting on the same calendar day. A day between the two ranges might need a top-up. We assume a full start and no charging during the day. These are scenarios, not recorded stops. Energy totals use exported kWh or distance × reported consumption. Regeneration is not deducted again.</p>' +
+      summary.groups.map(function (g) { return groupReport(g, unit); }).join('');
+  }
+
+  async function request(path, method, body) {
+    var token = await window.ipaceGetIdentityToken();
+    if (!token) throw new Error('Sign in again to continue.');
+    var headers = { Authorization: 'Bearer ' + token };
+    if (body) headers['Content-Type'] = 'application/json';
+    var response = await fetch(path, {method: method, headers: headers, cache: 'no-store', body: body && JSON.stringify(body)});
+    if (response.status === 409) throw new Error('Saved journeys changed. Refresh and add your files again.');
+    if (!response.ok) throw new Error('Check your connection and sign-in, then try again.');
+    return response.json();
+  }
+
+  window.ipaceJourneyWidget = function (root, id, battery) {
+    root.append(document.getElementById('journey-template').content.cloneNode(true));
+    function get(selector) { return root.querySelector(selector); }
+    var form = get('.journey-form'), fields = {}, files = get('#journey-files'), status = get('[data-status]');
+    form.querySelectorAll('[data-setting]').forEach(function (field) { fields[field.dataset.setting] = field; });
+    var saved = get('[data-saved]'), preview = get('[data-preview]'), result = get('[data-result]');
+    var endpoint = '/api/member/journeys', path = endpoint + '?vehicleId=' + encodeURIComponent(id);
+    var data, summary, options, loaded = false, busy = false;
+    var rows = [], batches = [], revision = '', secret, queue = Promise.resolve();
+    var drop = get('[data-drop]'), list = get('[data-batches]'), warning = get('[data-import-error]');
+    var dateFormat = new Intl.DateTimeFormat('en-GB', {dateStyle:'medium', timeStyle:'short', timeZone:'UTC'});
+    var explorer = get('[data-scenarios]');
+    var healthInput = get('#j-health'), basis = get('#j-basis');
+    var latest = battery && battery.stateOfHealth != null ? Number(battery.stateOfHealth) : NaN;
+    if (latest >= 0 && latest <= 100) {
+      healthInput.defaultValue = String(latest);
+      var measured = battery.measuredAt ? ' on ' + battery.measuredAt : '';
+      get('#j-health-source').textContent = 'Latest reading: ' + fmt(latest) + '%' + measured + '. Adjusting this won’t change your record.';
+    } else {
+      get('#j-health-source').textContent = 'No SoH reading saved. We’ve assumed 97%. Adjust this to match your battery.';
+    }
+    function effectiveRange() {
+      return engine.fullRange(+fields.range.value, +healthInput.value, basis.value);
+    }
+    function showHealth() {
+      var health = +healthInput.value;
+      healthInput.previousElementSibling.querySelector('output').textContent = fmt(health) + '%';
+      var range = effectiveRange();
+      get('[data-health-report]').textContent = 'At ' + fmt(health) + '% SoH, a 90% charge gives you ' +
+        fmt(health * 0.9) + '% of the original usable capacity.' +
+        (range && fields.range.validity.valid ? ' Estimated range: ' + fmt(range) + ' ' + fields.unit.value +
+          ' at full charge and ' + fmt(range * 0.9) + ' ' + fields.unit.value + ' at 90%.' : '');
+      get('#journey-range-note').textContent = basis.value === 'new' ?
+        'We scale your range when new by SoH once, then apply the charge limit.' :
+        'Use actual range before the charge cap. Today’s range already reflects battery wear.';
+    }
+    function compareLimits() {
+      var capacity = get('#j-capacity'), reserve = get('#j-reserve'), custom = get('#j-custom');
+      var home = get('#j-home'), away = get('#j-away'), output = get('[data-energy-report]');
+      var energyHeadline = get('[data-energy-headline]'), repeat = get('[data-repeat]');
+      var power = get('#j-power'), limit = +get('#j-limit').value;
+      var bespoke = reserve.value === 'custom';
+      get('[data-custom-reserve]').hidden = !bespoke;
+      if (!summary) return;
+      delete summary.returns;
+      repeat.replaceChildren();
+      output.replaceChildren();
+      if (!capacity.value || !capacity.validity.valid || (bespoke && !custom.validity.valid)) {
+        energyHeadline.textContent = 'Enter a valid capacity and arrival reserve to compare journeys.';
+        get('[data-save]').disabled = true;
+        return;
+      }
+      get('[data-save]').disabled = !loaded || !secret || data.trips.length > 30000;
+      var factor = options.unit === 'mi' ? engine.mile : 1;
+      var km = bespoke ? +custom.value * factor : +reserve.value * engine.mile;
+      var label = fmt(km / factor) + ' ' + options.unit;
+      var model = engine.compareReturns(data,options,+capacity.value,+healthInput.value,km);
+      var scenarios = model.scenarios, full = scenarios[0], capped = scenarios[1];
+      var noun = model.linked ? 'return journey' : 'individual leg';
+      var total = model.counts[0];
+      if (!total) {
+        energyHeadline.textContent = 'No complete distances. Enter an average speed to estimate missing legs.';
+        return;
+      }
+      if (model.linked) summary.returns = model.counts;
+      energyHeadline.innerHTML = '<div class="journey-range"><h3>New top-ups at 90% · ' + fmt(capped.extra) + ' of ' + count(total,noun) +
+        '</h3><p>To arrive with ' + label + ' left, ' + fmt(full.over) +
+        ' would need a top-up from a full charge and ' + fmt(capped.over) + ' from 90%.</p></div>' +
+        (model.linked ? '<p>We linked consecutive legs back to your most frequent starting area, including stops across midnight. ' +
+          count(model.unmatched,'unmatched leg') + ' left out.</p>' :
+          '<p><strong>Individual legs only.</strong> We couldn’t match a return journey. Add overlapping exports with start and end locations to include both legs.</p>') +
+        '<p>' + count(model.omitted,'incomplete journey') + ' excluded. ' + fmt(model.estimated) +
+        ' estimates use your speed, consumption or range to fill gaps. We use each journey’s energy per mile or kilometre for the reserve, ' +
+        fmt(+healthInput.value) + '% SoH throughout and no charging between legs. Actual charging stops are unknown.</p>' +
+        arrivals(full,capped,options.unit) + '<h4>New top-ups at 90% by arrival reserve</h4>' + returnReport(model.counts,options.unit);
+      var priced = home.value && away.value && home.validity.valid && away.validity.valid;
+      var selected = scenarios.find(function (s) { return s.limit === limit; });
+      repeat.innerHTML = '<h4>Regular ' + noun + 's at ' + limit + '%</h4>' +
+        (selected.groups.length ? selected.groups.map(function (g) {
+          var costs = ' About ' + fmt(g.extra) + ' extra kWh away from home.';
+          if (away.value && away.validity.valid) costs += ' Extra public charging ' + (g.extra * +away.value).toFixed(2) +
+            (priced ? ' (' + (g.extra * (+away.value - +home.value)).toFixed(2) + ' difference vs home)' : '') + '.';
+          if (power.value && power.validity.valid) costs += ' At least ' + Math.ceil(g.extra * 60 / +power.value) + ' minutes at that rate.';
+          return '<p><strong>' + fmt(g.min) + (g.min === g.max ? '' : '–' + fmt(g.max)) + ' ' + options.unit + '</strong> · ' +
+            fmt(g.affected + g.already) + ' of ' + count(g.total,'similar ' + noun) + ' below your reserve (' +
+            fmt(g.affected) + ' newly affected, ' + fmt(g.already) + ' below it at full charge).' + costs + '</p>';
+        }).join('') : '<p>No repeated distance group needs a top-up at this setting.</p>') +
+        '<p class="journey-note">We group distances to the nearest 10 ' + options.unit + '. Similar distances may be different routes.</p>';
+      output.innerHTML = '<div class="journey-numbers">' + scenarios.map(function (s) {
+        var cost = s.added * (+away.value - +home.value);
+        return '<div><strong>' + s.limit + '% · ' + fmt(s.budget) + ' kWh</strong>' + count(s.over,noun) + ' needing a top-up' +
+          (s.limit === 100 ? '<p>Original battery limit</p>' : '<p>' + fmt(s.extra) + ' newly affected · ' + fmt(s.added) +
+            ' extra kWh away from home</p>' + (priced ? '<p>Cost difference vs 100% in your currency <b>' + cost.toFixed(2) + '</b></p>' : '')) + '</div>';
+      }).join('') + '</div>';
+    }
+    preview.addEventListener('input', compareLimits);
+    function invalidate() {
+      summary = null;
+      preview.hidden = true;
+      result.textContent = '';
+      get('[data-energy-headline]').replaceChildren();
+      status.textContent = '';
+    }
+    function reset() {
+      batches = [];
+      warning.textContent = '';
+      data = null;
+      files.value = '';
+      root.querySelectorAll('input:not([type=file]), select').forEach(function (field) {
+        if (field.tagName === 'SELECT') field.selectedIndex = field.id === 'j-reserve' ? 1 : 0;
+        else field.value = field.defaultValue;
+      });
+      explorer.open = false;
+      get('[data-energy-report]').textContent = '';
+      invalidate();
+      refresh();
+    }
+    function settings() {
+      var mi = fields.unit.value === 'mi';
+      get('[data-reserve-unit]').textContent = fields.unit.value;
+      [40,20,10].forEach(function (miles,i) {
+        get('#j-reserve').options[i].textContent = fmt(mi ? miles : miles * engine.mile) + ' ' + fields.unit.value +
+          ' · ' + ['Comfortable','Reduced reserve','Minimum'][i];
+      });
+      get('[data-units]').textContent = fields.unit.value;
+      get('[data-speed-unit]').textContent = speedUnit(fields.unit.value);
+      get('[data-energy-unit]').textContent = fields.unit.value;
+      fields.consumption.max = mi ? 160 : 100;
+      fields.consumption.disabled = get('[data-consumption]').hidden = !(data && data.trips.some(function (t) { return !isFinite(t.energy); }));
+      fields.range.max = mi ? 621 : 1000;
+      fields.speed.max = mi ? 124 : 200;
+      fields.speed.disabled = get('[data-speed]').hidden = !(data && data.needsSpeed);
+      showHealth();
+      fields.change.disabled = get('[data-change]').hidden = fields.period.value !== 'split';
+      fields.change.required = !fields.change.disabled;
+    }
+    function showSaved(value) {
+      saved.innerHTML = value ? '<details><summary>Saved summary · ' + fmt(value.range * 0.9) + ' ' + (value.unit === 'mi' ? 'mi' : 'km') +
+        ' at 90%</summary>' + (value.returns ? '<h4>New top-ups at 90% by arrival reserve</h4>' + returnReport(value.returns,value.unit) : '') + report(value) + '<button type="button" class="btn btn--secondary" data-remove>Remove saved journeys and summary</button></details>' : '';
+    }
+    function refresh() {
+      invalidate();
+      data = engine.mergeBatches(rows, batches);
+      list.replaceChildren();
+      batches.forEach(function (batch, i) {
+        var item = document.createElement('li'), info = document.createElement('div');
+        var title = document.createElement('strong'), button = document.createElement('button');
+        title.textContent = batch.name;
+        info.append(title, dateFormat.format(batch.first) + ' – ' + dateFormat.format(batch.last),
+          document.createElement('br'), count(batch.trips.length + batch.duplicates, 'journey') + ' · ' +
+          fmt(data.overlap[i]) + ' overlapping' + (batch.skipped ? ' · ' + fmt(batch.skipped) + ' skipped' : ''));
+        button.type = 'button';
+        button.className = 'btn btn--secondary btn--sm';
+        button.textContent = 'Remove';
+        button.setAttribute('aria-label', 'Remove ' + batch.name);
+        button.addEventListener('click', function () {
+          if (busy) return;
+          batches.splice(i,1);
+          refresh();
+          files.focus();
+        });
+        item.append(info,button);
+        list.append(item);
+      });
+      var days = new Set(data.trips.map(function (trip) { return trip.day; })).size;
+      var time = data.trips.reduce(function (n,t) { return n + t.seconds; }, 0);
+      get('[data-read]').textContent = !days ? '' : count(data.trips.length, 'unique journey') + ' across ' +
+        count(days, 'driving day') + ' · ' + duration(time) + ' recorded. ' +
+        (rows.length ? fmt(rows.length) + ' saved · ' + fmt(data.trips.length - rows.length) + ' new. ' : '') +
+        (data.duplicates ? count(data.duplicates, 'duplicate journey') + ' counted once. ' : '') +
+        (data.needsSpeed ? 'Average speed is optional for missing distances. ' : '') +
+        (days && !data.trips.some(function (t) { return isFinite(t.energy); }) ? 'No usable energy readings.' : '');
+      get('[data-settings]').hidden = !days;
+      fields.period.closest('.form-group').hidden = !batches.length;
+      if (!batches.length) fields.period.value = 'unknown';
+      settings();
+      get('[data-private-save]').disabled = get('[data-save]').disabled = !loaded || !secret || data.trips.length > 30000;
+      if (data.trips.length <= 30000 && warning.dataset.limit) {
+        delete warning.dataset.limit;
+        warning.textContent = '';
+      }
+      if (data.trips.length > 30000) warning.dataset.limit = 'true';
+      if (data.trips.length > 30000) warning.textContent = 'You can preview these journeys, but can only save up to 30,000 per car.';
+    }
+    function restore(response) {
+      rows = response.rows || [];
+      revision = response.revision || '';
+      secret = response.tagKey;
+      loaded = true;
+      showSaved(response.summary);
+      if (rows.length && !response.summary) saved.innerHTML = '<p>Saved privately. Enter your range to analyse your journeys.</p><button class="btn btn--secondary btn--sm" data-remove type="button">Delete saved journeys</button>';
+      reset();
+      if (response.summary) {
+        var value = response.summary;
+        fields.unit.value = value.unit;
+        fields.range.value = value.range;
+        fields.speed.value = value.speed || '';
+        fields.consumption.value = value.consumptionTenths / 10 || '';
+        settings();
+        if (!rows.length) warning.textContent = 'Your older summary has no individual journeys. Include all earlier exports before replacing it.';
+      }
+    }
+    get('details').addEventListener('toggle', function () {
+      if (loaded || busy || !this.open) return;
+      busy = true;
+      queue = request(path, 'GET').then(restore).catch(function () {
+        warning.textContent = 'Saved results unavailable. You can preview files here. Refresh to retry before saving.';
+      }).finally(function () { busy = false; });
+    });
+    async function addFiles(incoming) {
+      if (!incoming.length) return;
+      var size = batches.concat(incoming).reduce(function (n, file) { return n + file.size; }, 0);
+      if (size > 20000000 || batches.length + incoming.length > 30) {
+        warning.textContent = 'Choose up to 30 files totalling 20 MB or less. Save a batch before adding more.';
+        return;
+      }
+      busy = true;
+      invalidate();
+      get('[data-settings]').hidden = true;
+      get('[data-read]').textContent = 'Reading on this device…';
+      var errors = [];
+      var total = batches.reduce(function (n,b) { return n + b.trips.length + b.duplicates + b.skipped; },0);
+      for (var file of incoming) {
+        try {
+          var batch = engine.parse([await file.text()]);
+          var length = batch.trips.length + batch.duplicates + batch.skipped;
+          if (total + length > 100000) throw new Error('Add up to 100,000 rows at once.');
+          total += length;
+          if (secret) await engine.tagTrips(batch.trips, secret);
+          else batch.trips.forEach(function (t) { t.key = t.start + '/' + t.end; t.dayKey = t.day; });
+          batch.name = file.name;
+          batch.size = file.size;
+          batch.first = batch.trips.reduce(function (min,t) { return Math.min(min,t.start); }, Infinity);
+          batch.last = batch.trips.reduce(function (max,t) { return Math.max(max,t.end); }, 0);
+          batches.push(batch);
+        } catch (error) {
+          errors.push(file.name + ': ' + (error instanceof DOMException ? 'Could not read the file. Try again.' : error.message));
+        }
+      }
+      warning.textContent = errors.join(' ') + (!secret ? ' Preview only. Refresh before saving.' : '');
+      busy = false;
+      refresh();
+    }
+    function enqueue(incoming) {
+      queue = queue.then(function () { return addFiles(incoming); });
+    }
+    files.addEventListener('change', function () {
+      enqueue(Array.from(files.files));
+      files.value = '';
+    });
+    drop.addEventListener('dragover', function (event) {
+      event.preventDefault();
+      drop.classList.add('is-dragging');
+    });
+    drop.addEventListener('dragleave', function () { drop.classList.remove('is-dragging'); });
+    drop.addEventListener('drop', function (event) {
+      event.preventDefault();
+      drop.classList.remove('is-dragging');
+      enqueue(Array.from(event.dataTransfer.files));
+    });
+    form.addEventListener('input', function () {
+      invalidate();
+      showHealth();
+    });
+    form.addEventListener('change', function (event) {
+      if (event.target !== files) invalidate();
+      if (event.target === fields.unit) {
+        var multiple = fields.unit.value === 'mi' ? 1 / engine.mile : engine.mile;
+        var custom = get('#j-custom');
+        if (custom.value) custom.value = Math.round(custom.value * multiple * 100) / 100;
+        if (fields.consumption.value) fields.consumption.value = Math.round(fields.consumption.value * 10 / multiple) / 10;
+        [fields.range, fields.speed].forEach(function (field) { if (field.value) field.value = Math.round(field.value * multiple); });
+      }
+      settings();
+    });
+    form.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && event.target.type === 'number') get('[data-calculate]').click();
+    });
+    get('[data-calculate]').addEventListener('click', function () {
+      if (!data || !Object.values(fields).every(function (input) { return input.reportValidity(); })) return;
+      try {
+        options = {consumption: fields.consumption.disabled ? 0 : +fields.consumption.value, range: effectiveRange(), speed: +fields.speed.value, unit: fields.unit.value,
+          period: fields.period.value, change: fields.change.value};
+        if (options.range < 10) throw new Error('Check the range and SoH. The adjusted range must be at least 10 ' + options.unit + '.');
+        summary = engine.analyse(data, options);
+        var comparable = summary.groups.reduce(function (n,g) { return n + g.days; },0);
+        var omitted = new Set(data.trips.map(function (t) { return t.day; })).size - comparable;
+        result.innerHTML = comparable ? report(summary) :
+          '<div class="journey-range"><h3>Range at 90%: ' + fmt(summary.range * 0.9) + ' ' + summary.unit +
+          '</h3><p>We can’t tell which days would need a top-up without distances. You can still save these journeys privately.</p></div>';
+        if (omitted) result.querySelector('.journey-range').insertAdjacentHTML('beforeend',
+          '<p>' + count(omitted,'day') + ' excluded from range comparisons because distance is missing. Add average speed for an estimate.</p>');
+        get('[data-save]').hidden = get('[data-contribution-note]').hidden = !comparable;
+        result.innerHTML = '<details><summary>Distance and calendar-day statistics</summary>' + result.innerHTML + '</details>';
+        explorer.hidden = !comparable && !data.trips.some(function (t) { return isFinite(t.energy); });
+        get('[data-energy-settings]').hidden = explorer.hidden;
+        if (!explorer.hidden) compareLimits();
+        preview.hidden = false;
+        result.focus({preventScroll:true});
+        preview.scrollIntoView({block:'start'});
+      } catch (error) { status.textContent = error.message; }
+    });
+    get('[data-clear]').addEventListener('click', function () { reset(); files.focus(); });
+    root.addEventListener('click', async function (event) {
+      var remove = event.target.closest('[data-remove]');
+      var privateSave = event.target.closest('[data-private-save]');
+      if (!remove && !privateSave && !event.target.closest('[data-save]')) return;
+      if (privateSave && !fields.change.reportValidity()) return;
+      if (busy) { status.textContent = 'Please wait for the current request to finish.'; return; }
+      if (remove && !window.confirm('Delete all saved journeys and the summary for this car?')) return;
+      if (!remove && ((!privateSave && (!summary || !summary.groups.length)) || !secret || !loaded)) return;
+      if (privateSave && saved.querySelector('details') && !window.confirm('Save journeys privately and remove your previous contribution from group totals?')) return;
+      busy = true;
+      form.inert = true;
+      status.textContent = remove ? 'Removing…' : 'Saving…';
+      try {
+        var response = remove ? await request(path, 'DELETE') : await request(endpoint + '?history=1', 'POST', {
+          vehicleId:id, summary:privateSave ? null : summary,
+          rows:engine.project(data, privateSave ? {period:fields.period.value, change:fields.change.value} : options), revision:revision
+        });
+        if (remove) response.tagKey = secret;
+        restore(response);
+        status.textContent = remove ? 'Summary removed. Saved journeys deleted.' : privateSave ? 'Journeys saved privately.' : 'Summary saved. Journeys saved for this car.';
+        if (!remove && saved.querySelector('details')) saved.firstChild.open = true;
+      } catch (error) { status.textContent = error.message; }
+      finally { busy = false; form.inert = false; }
+    });
+  };
+
+  var totals = document.querySelector('[data-journey-totals]');
+  if (totals) totals.addEventListener('click', async function () {
+    var output = document.querySelector('[data-journey-report]');
+    output.textContent = 'Loading…';
+    try {
+      var response = await request('/api/admin/journeys', 'GET');
+      output.innerHTML = ['measured', 'estimated'].map(function (key) {
+        var source = response[key];
+        if (!source) return '';
+        return '<h3>' + (key === 'measured' ? 'Recorded distances' : 'Includes estimated distances') + ' · ' + fmt(source.vehicles) +
+          (source.vehicles === 1 ? ' vehicle</h3>' : ' vehicles</h3>') + (source.returns ? '<h4>Return journeys newly needing a top-up at 90%</h4>' + returnReport(source.returns,'mi') : '') + source.groups.map(function (g) { return groupReport(g, 'mi'); }).join('');
+      }).join('') || 'No summaries contributed yet.';
+    } catch { output.textContent = 'Group totals unavailable. Check your admin sign-in and try again.'; }
+  });
+}());

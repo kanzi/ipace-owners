@@ -21,7 +21,7 @@ Firestore is the source of truth for:
   reference, server-derived fix duration, courtesy vehicle, parts-delay range, goodwill
   payment received, miles driven whilst faulty, warranty-cover, and dispute fields;
 - future payment amount, expense, evidence-upload, responsibility-publication, and review data;
-- admin review state, verification levels, and audit events.
+- admin review state, verification levels, and verification decisions.
 - email campaign parent records and hashed per-recipient delivery ledgers.
 
 Use Go Cloud Functions with the Firebase Admin SDK and Firestore client. Do not make
@@ -97,6 +97,8 @@ refresh fails, serve the last valid aggregate snapshot rather than failing the p
 
 ## Collection Inventory
 
+Keep [the data map](../doc/README.md) in sync with document keys, links, stored copies, publication boundaries, external transfers and deletion. Maintain renderable Mermaid diagrams with synthetic labels.
+
 Implemented collections:
 
 - `members`
@@ -106,6 +108,13 @@ Implemented collections:
   reading for compatibility
 - `serviceEvents` as member-editable vehicle history with ownership and review metadata
 - `memberSnapshots`
+- `memberProfiles` with `representationChoices` history
+- `memberVerification` and `memberAddressLookupQuota`
+- `memberNotificationDismissals/{uid}/items`
+- `memberStories` and `storyImpactEvents`
+- `surveys` with `responses`, `metadata` and `insightAnalyses` containing `decks`
+- `communicationsConsents`, `campaignMetadata`, `instagramCampaigns` and `instagramGenerationJobs`
+- `journeySummaries` for the gated InControl preview
 - `emailCampaigns`; parent documents store campaign kind, name, subject, Markdown, optional
   source campaign ID, status, eligible/sent/failed/remaining totals, batch count, and timestamps.
   A `deliveries` subcollection uses only non-reversible email fingerprints as document IDs.
@@ -163,6 +172,22 @@ Update or add tests for:
 - Run `make build`.
 - Run `GOCACHE=/tmp/ipace-owners-go-build make test-go` or `go test ./...` in `functions/firebase-go`.
 - Confirm no private member/account JSON appears under `_site/`.
+
+## Journey summaries
+
+Use `journeySummaries/{vehicleId}` for revision, key identifier, page count, private-only
+flag and optional validated group contribution. Store ordered JSON bytes under
+`privateJourneys/{page}` in at most ten pages of 3,000 rows. Check feature access and
+vehicle ownership, and compare the prior revision and row key prefix transactionally.
+No owner keys, files, GPS, addresses or precise journey times in storage. Keep pages out
+of snapshots and group queries. Remove them with the summary or car. Include only
+band-level regeneration, broad speed counts and fixed return comparisons as extra driving context.
+Optional row field `outing` points to the one-based import index of the first leg
+of a linked return. Require a self-referencing first leg and at least two rows.
+A contribution may include `returns`, five integers comprising matched comparable
+returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge.
+Each count is independent and bounded by the matched total. Aggregate by distance
+source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
 
 ## In the press
 

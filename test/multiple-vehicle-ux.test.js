@@ -7,29 +7,31 @@ var test = require('node:test');
 
 var repoRoot = path.join(__dirname, '..');
 
-test('member/account UI treats vehicle records as a list', function () {
+test('account retains exports and the dashboard manages the selected car', function () {
   var account = fs.readFileSync(path.join(repoRoot, 'src/member/account.njk'), 'utf8');
   var dashboard = fs.readFileSync(path.join(repoRoot, 'src/member/dashboard.njk'), 'utf8');
   var memberAuth = fs.readFileSync(path.join(repoRoot, 'src/assets/js/member-auth.js'), 'utf8');
 
-  assert.match(account, /Your vehicles/);
-  assert.match(account, /Add another vehicle/);
-  assert.match(account, /href="\/member\/dashboard\/"[\s\S]*Vehicle Data/);
+  var workspace = fs.readFileSync(path.join(repoRoot, 'src/assets/js/member-dashboard.js'), 'utf8');
+  assert.doesNotMatch(account, /Your vehicles|data-vehicle-container|Add another vehicle/);
+  assert.match(account, /Export your data/);
+  assert.match(dashboard, /memberBreadcrumb: My I-PACE Data/);
+  assert.match(workspace, /data-toggle-edit-vehicle/);
+  assert.match(workspace, /data-toggle-delete/);
+  assert.match(account, /href="\/member\/dashboard\/"[\s\S]*Vehicles/);
   assert.match(account, /account-layout__wide/);
-  assert.match(memberAuth, /account-vehicle-grid/);
-  assert.match(memberAuth, /Manage history/);
-  assert.match(memberAuth, /data-vehicle-edit-form/);
-  assert.match(memberAuth, /data-vehicle-edit-panel hidden/);
-  assert.match(memberAuth, /data-delete-panel hidden/);
-  assert.match(memberAuth, /Save vehicle changes/);
-  assert.match(memberAuth, /\/api\/delete-vehicle/);
+  assert.match(dashboard, /data-vehicle-edit-form/);
+  assert.match(dashboard, /data-vehicle-edit-panel hidden/);
+  assert.match(dashboard, /data-delete-panel hidden/);
+  assert.match(dashboard, /Save vehicle changes/);
+  assert.match(dashboard, /\/api\/delete-vehicle/);
   assert.match(memberAuth, /Type <strong>DELETE<\/strong> to confirm/);
   assert.match(memberAuth, /data-toggle-preferences>Edit preferences/);
   assert.match(memberAuth, /data-preferences-form hidden/);
   assert.match(memberAuth, /data-close-preferences/);
   assert.match(dashboard, /Your vehicles/);
   assert.match(dashboard, /Add vehicle/);
-  assert.match(memberAuth, /Add your first vehicle/);
+  assert.match(workspace, /Add your first vehicle/);
 });
 
 test('vehicle basics form invites adding each I-PACE separately', function () {
@@ -46,7 +48,7 @@ test('vehicle basics form invites adding each I-PACE separately', function () {
     vehicleForm.indexOf('name="vehicle-basics"') < vehicleForm.indexOf('Vehicle data starts here'),
     'Vehicle informational callout should appear below the form'
   );
-  assert.match(vehicleForm, /use My Data to add further SoH readings/);
+  assert.match(vehicleForm, /use My I-PACE Data to add further SoH readings/);
   assert.doesNotMatch(vehicleForm, /It does not yet collect recall, repair, loan car, payment/);
   assert.match(vehicleForm, /data-require-one="vin registration"/);
   assert.match(vehicleForm, /Provide either the VIN or registration before continuing/);
@@ -73,5 +75,5 @@ test('vehicle basics form invites adding each I-PACE separately', function () {
   assert.match(identity, /showDatabaseError\(result, err && err\.message/);
   assert.doesNotMatch(css, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(18rem,\s*23rem\)/);
   assert.doesNotMatch(css, /position:\s*sticky;\s*\n\s*top:\s*calc\(4\.5rem \+ var\(--space-6\)\)/);
-  assert.match(css, /\.account-vehicle-editor/);
+  assert.match(css, /\.vehicle-editor/);
 });
