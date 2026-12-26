@@ -1127,6 +1127,11 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
     return;
   }
   if (url.startsWith('/updates/90-percent-charge-limit/')) {
+    await expect(page.locator('.update-header__title')).toHaveText('What does a 90% charge limit mean for a regular journey?');
+    const title = await page.locator('.update-header__title').textContent();
+    assert.ok(title.includes('90%\u00a0charge\u00a0limit'), 'the charge-limit phrase must stay together');
+    await expect(page.locator('.update-article__hero img')).toHaveAttribute('src', '/images/seaside-journey.jpg');
+    await page.locator('.update-article__hero img').evaluate((img) => img.decode());
     await expect(page.locator('[data-public-stat="medianReportedSoh"]')).toHaveText('89.5%');
     await expect(page.locator('[data-public-stat="modalReportedSoh"]')).toHaveText('90%, 92%');
     await expect(page.locator('[data-public-stat="sohModeCount"]')).toHaveText('11');

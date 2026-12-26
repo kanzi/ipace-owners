@@ -87,6 +87,9 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.match(dayOut.content, /64\.8 kWh[\s\S]*76\.5%/);
   assert.ok(dayOut.content.includes('href="/evidence-dashboard/"'));
   assert.ok(dayOut.content.includes('href="/downloads/oxford-littlehampton.csv"'));
+  assert.ok(dayOut.content.includes('src="/images/seaside-journey.jpg"'));
+  assert.match(dayOut.content, /What does a 90%\u00a0charge\u00a0limit mean for a regular journey\?/);
+  assert.ok(fs.existsSync(path.resolve(__dirname, '../public/images/seaside-journey.jpg')));
   assert.match(dayOut.content, /70\.4 kWh over 176 miles[\s\S]*78\.4 kWh/);
   assert.doesNotMatch(dayOut.content, /Winchester|Brighton|care home/i);
   assert.ok(dayOut.content.includes('data-public-stat="medianReportedSoh"'));

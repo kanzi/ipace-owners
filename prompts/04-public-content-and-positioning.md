@@ -529,15 +529,20 @@ On both homepages illustrate the effect of battery ageing separately from the H5
 ## Charge limit worked example
 
 Publish the 25 December 2026 Markdown update at `/updates/90-percent-charge-limit/` with
-the existing generic I-PACE countryside hero, descriptive alt text and a link to the Christmas
-recall chronology. Use a wholly fictional Oxford–Littlehampton day trip to visit a retired
+the existing nostalgic seaside travel-poster illustration at `public/images/seaside-journey.jpg`
+(illustrative, not a depiction of the route), descriptive alt text, and a link to the Christmas
+recall chronology. Title it “What does a 90% charge limit mean for a regular journey?” with
+nonbreaking spaces in “90% charge limit” to keep the phrase together responsively.
+Use a wholly fictional recurring Oxford–Littlehampton journey to visit a retired
 relative who lives there; no personal journey or actual relative’s identity. Explain H570,
 H571 and H572 as one 90% comparison. Offer the fictional InControl CSV at
 `public/downloads/oxford-littlehampton.csv` with two 88-mile legs at 38 and 42 kWh/100 miles.
 Link the approximate road distance source. Cite Jaguar’s official 90 kWh gross / 84.7 kWh
 usable-new specification. Use an explicitly optimistic 95% SoH worked example: 70.4 kWh used
 across 176 miles, about 25 versus 5 miles left and 6.0 kWh additional battery energy needed
-for a 20-mile reserve. At 90% SoH the capped estimate falls 4.5 miles short of the drive itself;
+for a 20-mile reserve. Explain that a one-way journey previously consuming 45% of unrestricted
+usable charge leaves zero reserve on a same-energy round trip under a 90% cap; any higher
+return energy requires charging. At 90% SoH the capped estimate falls 4.5 miles short of the drive itself;
 at 88.5% SoH it falls 7.3 miles short and 10.9 kWh short of the reserve. Include sensitivity
 at 100%, 95%, 90%, 88.5% and 85% SoH; an 85% SoH capped battery has estimated usable energy
 of 64.8 kWh, 76.5% of original usable energy, and falls about 14 miles short of the drive.

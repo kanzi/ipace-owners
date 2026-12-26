@@ -1,16 +1,16 @@
 ---
-title: "What does a 90% charge limit mean for a day out?"
+title: "What does a 90% charge limit mean for a regular journey?"
 date: 2026-12-25
-summary: "Would you need to stop for a charge on the way home from visiting a retired relative in Littlehampton? We use two sample InControl journeys to show how our H570, H571 and H572 impact calculator works."
+summary: "Would you now need to stop for a charge on a regular visit to a retired relative in Littlehampton? We use two sample InControl journeys to show how our H570, H571 and H572 impact calculator works."
 description: "Follow a fictional Oxford to Littlehampton return journey through the I-PACE impact calculator and download the sample InControl CSV."
 layout: update.njk
 eyebrow: H570 · H571 · H572
 seoType: article
-heroImage: /images/ipace-hero.png
-heroImageAlt: "A dark blue Jaguar I-PACE on a road overlooking the countryside."
+heroImage: /images/seaside-journey.jpg
+heroImageAlt: "Vintage travel-poster-style illustration of an orange Jaguar I-PACE beside a seaside pier."
 ---
 
-Imagine you live in Oxford and are driving to visit a relative who has retired to Littlehampton, on the Sussex coast. You want to get home with at least 20 miles left. Do you now need to spend some of that visit finding a charger?
+Imagine you live in Oxford and regularly drive to visit a relative who has retired to Littlehampton, on the Sussex coast. You want to get home with at least 20 miles left. Do you now need to spend some of that visit finding a charger?
 
 Even with a relatively healthy battery at 95% State of Health, our example leaves **about 25 miles on an unrestricted full charge, but only 5 miles with the 90% limit**. At 90% State of Health, the capped estimate falls short of home by about 4.5 miles. Either way, you need to plan a charging stop with the cap.
 
@@ -37,6 +37,8 @@ Jaguar’s [technical specification](https://www.jaguar.com/content/dam/jdx/pdfs
 - **With the 90% limit:** 80.465 × 0.90 = 72.4185 kWh. After the drive, just over 2 kWh remains, equivalent to **about 5 miles left** on paper.
 
 To maintain our 20-mile reserve, we’d need to add **about 6.0 kWh** to the battery along the way (78.4 − 72.4185), before allowing for charging losses.
+
+The same principle applies to any regular journey: if the outward leg used 45% of the unrestricted usable charge, it now uses half the capped energy. The same energy on the way back leaves **zero reserve**. If the return needs more energy, you cannot complete it without charging.
 
 ## Battery ageing and the recall limit are separate
 
