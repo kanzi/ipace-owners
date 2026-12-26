@@ -40,12 +40,26 @@ To get home with our 20-mile reserve, we’d need to add **about 3.4 kWh** to th
 
 ## Battery ageing and the recall limit are separate
 
+Our [Evidence Dashboard](/evidence-dashboard/) gives us a better starting point than a guess. At 14:28 UTC on 26 December 2026, it recorded 314 eligible State of Health readings from 300 of the 1,735 registered cars. Using the latest reading per car, the mean was **88.5%**.
+
+| Latest reported SoH | Cars | Share of cars with readings |
+| --- | ---: | ---: |
+| 90–100% | 201 | 67% |
+| 80–89.9% | 72 | 24% |
+| 70–79.9% | 20 | 6.7% |
+| Below 70% | 7 | 2.3% |
+
+Two thirds of the cars with readings are at 90% or above, but the average is pulled below 90%. We use 90% as a rounded, illustrative case close to the reported mean, rather than assume 95%. These are voluntary, consented, potentially self-reported measurements across model years, not a representative sample of the affected recall population; the exact median is not available from these grouped figures. The dashboard continues to update.
+
 | State of Health | Estimated unrestricted usable energy | Estimated energy at 90% limit |
 | ---: | ---: | ---: |
 | 100% | 84.7 kWh | 76.2 kWh |
 | 95% | 80.5 kWh | 72.4 kWh |
 | 90% | 76.2 kWh | 68.6 kWh |
+| 88.5% (reported mean) | 75.0 kWh | 67.5 kWh |
 | 85% | 72.0 kWh | 64.8 kWh |
+
+At 95% SoH, the capped estimate leaves approximately 21 miles after our round trip: only just enough for the 20-mile reserve, with little margin above that reserve for additional consumption. At the reported mean of 88.5% SoH, it leaves about 9 miles, or around 4.5 kWh short of our target reserve.
 
 At 85% SoH, for instance, the combination leaves about 76.5% of the original usable energy, of which the cap accounts for another 7.2 kWh. With our 64 kWh trip, the capped estimate would leave barely 2 miles at the example consumption. That is not a sensible reserve.
 

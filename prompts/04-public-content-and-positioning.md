@@ -536,6 +536,12 @@ Cite Jaguar’s official 90 kWh gross / 84.7 kWh usable-new specification. Use 9
 worked example: 64 kWh used, approximately 31 versus 12 miles left, and 3.4 kWh needed to
 keep a 20-mile reserve. Include sensitivity at 100%, 95%, 90% and 85% SoH; an 85% SoH
 battery with the cap has estimated usable energy of 64.8 kWh, 76.5% of original usable energy.
+Include the dated 26 December 14:28 UTC snapshot from the public Evidence Dashboard:
+314 eligible readings for 300 of 1,735 cars, latest-per-car mean 88.5%, and four bands
+(201 at 90–100%, 72 at 80–89.9%, 20 at 70–79.9%, seven below 70%). State the voluntary,
+self-reported, consented and across-model-year sample limitations; 90% is a rounded illustrative
+case, not the mean. Include 88.5% sensitivity (75.0/67.5 kWh; about nine miles capped and 4.5 kWh
+short of reserve), and the 95% comparison (about 21 miles capped, narrowly meets reserve).
 Label the calculation as illustrative and never apply the degradation or cap twice. Explain
 why neither a 10-mile nor a 40-mile reserve flags a new top-up. Distinguish estimates from
 recorded charging stops and guaranteed usable distance. Explain the handbook-documented

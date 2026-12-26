@@ -768,8 +768,9 @@ Reconstruct the Markdown update at `/updates/xmas-wishes-an-open-letter-to-jlr/`
 
 Preserve the December member update’s dated 26 December additions and the Brighton day-out
 example at `/updates/90-percent-charge-limit/`: 90 kWh gross, 84.7 kWh original usable,
-separate illustrative SoH and recall-cap assumptions, corrected reserve calculation and
-caveats about low-charge feature limitations. Preserve the new
+separate illustrative SoH and recall-cap assumptions, corrected reserve calculation,
+the dated aggregate SoH distribution and 88.5% mean from the public Evidence Dashboard,
+and caveats about low-charge feature limitations. Preserve the new
 `/updates/jlr-hv-filings-around-the-globe/` article, its existing motorway convoy hero,
 cross-links and evidence-first regional comparison from prompt 04. These are editorial
 changes only; no member data, calculator runtime, or external integrations change.
