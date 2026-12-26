@@ -35,3 +35,18 @@ test('about page describes aligned advocacy rather than an open forum', function
   assert.match(about, /not building an open comment board/);
   assert.match(about, /recording overseas interest separately/);
 });
+
+test('UK company details are consistent across the public pages', function () {
+  const terms = fs.readFileSync(path.join(repoRoot, 'src', 'terms.md'), 'utf8');
+  const privacy = fs.readFileSync(path.join(repoRoot, 'src', 'privacy.md'), 'utf8');
+  for (const page of [about, terms]) {
+    assert.ok(page.includes('[I-PACE Owners Advocacy Group Limited](https://find-and-update.company-information.service.gov.uk/company/17637439)'));
+    assert.match(page, /limited by guarantee,? with no share capital/);
+    assert.match(page, /not-for-profit basis/);
+  }
+  assert.match(about, /15 December 2026/);
+  assert.match(terms, /We speak for members, guided by surveys and shared evidence/);
+  assert.match(terms, /does not authorise us to act as your legal representative/);
+  assert.match(terms, /start proceedings\s+or incur costs on your behalf/);
+  assert.doesNotMatch([about, terms, faq, privacy].join(' '), /informal|not (?:formally |currently )?incorporated/i);
+});

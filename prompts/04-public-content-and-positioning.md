@@ -203,7 +203,7 @@ Preserve the 23 December 2026 Christmas open letter to JLR at
 Distinguish the worldwide interim H570 count from UK reporting on the permanent
 limit. Explain why early buyers consider the different treatment of 2019–2021
 and 2022-onwards models unfair. Preserve the replacement-pack exclusions.
-Keep the Christmas wish, the return journey example and five questions on
+Use “All we want for Christmas is the car we paid for” as the title and opening wish. Keep the collective voice, the return journey example and five questions on
 unaffected replacement packs and JLR's work with LGES, alternative remedies (including Volvo, Mercedes-Benz, Porsche, Audi's LGES module monitoring and targeted replacements, the earlier UK H484 pack-replacement/buyback offer and the US MY2019 buyback), H576 data, diagnostic fees, and repair costs separately, with Audi's out-of-warranty reimbursement plan and Ford Kuga's issue-specific one-time warranty extension as comparators. Distinguish suppliers (Ford's related filing names Samsung SDI); do not infer identical defects. Quote the LGES March 2026 offering circular in paraphrase: KRW 78.7bn payment in Dec 2025 connected with Jaguar recall and KRW 103.6bn provision Nov 2024, remaining cost-allocation discussions ongoing as of circular. Distinguish payment from provision and don't assume the payee, use or subsequent settlement. Note Hyundai and GM cost-sharing precedents from the circular and LGES's September 2026 group-wide warranty provisions without implying a dedicated I-PACE fund. Link JLR's own and Britcar's indicative retail parts prices, clearly distinguishing these from actual procurement or recall costs, stock and fitted prices. Link the H484 chronology about LGES's 2024 full-pack request for the specific early-cell cohort and ask JLR how funding is allocated. Use “over 3,300 members” in the summary and opening. Attribute member numbers to group membership, not individual endorsement. Attribute fees to member reports and avoid claiming a newer part number establishes cell origin or fitment. Link the interview, recall filing and parts listing. Ask about compatibility and telematics scope without assuming either. Explain H572's reduced display maximum and high-mileage taper as described in the US filing. Ask about fair alternatives, including buyback or compensation, without asserting legal equivalence across markets. Highlight the reported Stuttgart EQA first-instance judgments 53 O 3/26 and 53 O 27/26, with AutoNext and the buyers' lawyers as sources; do not assert finality or applicability to individual I-PACE cases. Explain the broad parallel between EU Directive 2019/771 Articles 13–14 and UK CRA sections 23–24, distinguishing claims against sellers from recalls. After the sign-off, list dated recent international press coverage and related AutoNext and EV Compared comparisons with article links and link the press archive and December journey calculator update. Use the Christmas journey hero showing a right-hand-drive car travelling on the
 left, a female driver and a South Asian passenger holding gifts. Preserve the low-power
 warning, 28 mph, 42 miles of range and 43 miles to Mum. Identify the dashboard as an
@@ -422,8 +422,15 @@ the live notice as a draft or placeholder; update it when implementation changes
 a recommendation for human legal/privacy review before materially expanding collection or
 changing the group's legal structure.
 
-Terms / Participation Statement should say the group is informal unless a formal organisation
-is created, the site does not provide legal advice, submitting data does not create a client
+About Us and the Participation Statement should link to the Companies House record for
+I-PACE Owners Advocacy Group Limited (17637439), incorporated on 15 December 2026.
+Describe the UK company as private, limited by guarantee without share capital. State the
+group’s not-for-profit purpose separately. Remove outdated informal status from FAQ and privacy.
+Say “We speak for members, guided by surveys and shared evidence.” Acting as an individual’s
+legal representative, starting proceedings or incurring costs requires separate agreement.
+
+The Participation Statement should explain that the site does not provide legal advice,
+submitting data does not create a client
 relationship with any lawyer, owners should submit accurate information to the best of their
 knowledge, and data may be used in anonymised aggregate reporting if consent is given. It
 should also explain that authenticated personal exports contain private information and that
@@ -518,3 +525,13 @@ Link In the press alongside Stories in navigation and the footer. Use the story 
 In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
 
 On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
+
+## Charge limit worked example
+
+Publish the 25 December 2026 Markdown update at `/updates/90-percent-charge-limit/` with
+the Brighton seafront hero, descriptive alt text and a link to the Christmas recall chronology.
+Explain H570, H571 and H572 as one 90% comparison. Offer the fictional InControl CSV in
+`public/downloads/winchester-brighton.csv`. Link two 80-mile legs at 38 and 42 kWh/100 miles.
+For 80 usable kWh when new and 95% health, show 64 kWh used, 30 versus 11 miles left
+and 3.6 kWh needed to keep a 20-mile reserve. Explain why neither a 10-mile nor a
+40-mile reserve flags a new top-up. Distinguish estimates from recorded charging stops.

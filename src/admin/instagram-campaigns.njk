@@ -21,38 +21,63 @@ date: Last Modified
   <div class="auth-content" data-admin-content hidden>
     <div class="stack instagram-campaigns" data-instagram-campaign data-preview-endpoint="/api/admin/instagram-preview" data-publish-endpoint="/api/admin/instagram-publish" data-history-endpoint="/api/admin/instagram-campaign-history" data-generate-endpoint="/api/admin/instagram-generate" data-generation-status-endpoint="/api/admin/instagram-generation-status">
     <section class="dashboard-panel" id="instagram-history" aria-labelledby="instagram-history-title">
-      <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Campaign history</p><h2 class="dashboard-panel__title" id="instagram-history-title">Previous Instagram campaigns</h2><p>Reopen a draft or create an editable repost without changing the original published record.</p></div><div class="cluster"><button type="button" class="btn btn--primary" data-instagram-new>Create new campaign</button><button type="button" class="btn btn--secondary" data-instagram-history-refresh>Refresh history</button></div></div>
+      <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Campaign history</p><h2 class="dashboard-panel__title" id="instagram-history-title">Previous Instagram campaigns</h2><p>Drafts appear first. Edit a draft or make a copy of a published post.</p></div><div class="cluster"><button type="button" class="btn btn--primary" data-instagram-new>Create new campaign</button><button type="button" class="btn btn--secondary" data-instagram-history-refresh>Refresh history</button></div></div>
       <p data-instagram-history-status role="status" aria-live="polite">Loading Instagram campaign history…</p>
       <div class="email-campaign-history" data-instagram-history-list></div>
     </section>
 
     <section class="dashboard-panel" id="instagram-workspace">
-      <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Campaign workspace</p><h2 class="dashboard-panel__title" data-instagram-workspace-title>Create an Instagram campaign</h2><p>Previewing never posts: it saves the draft and returns the exact server confirmation required to publish.</p></div></div>
+      <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Campaign workspace</p><h2 class="dashboard-panel__title" data-instagram-workspace-title>Create an Instagram campaign</h2><p>Save a draft at any stage. Previewing never posts. You’ll confirm the final Reel separately.</p></div></div>
+        <div class="form-group"><label for="instagram-campaign-name">Campaign name</label><input id="instagram-campaign-name" data-instagram-name maxlength="100" placeholder="Christmas letter" required form="instagram-draft-form"><p class="form-hint">Used only in campaign history.</p></div>
       <form class="stack email-campaign-step" data-veo-generate>
-        <div><p class="dashboard-panel__eyebrow">Step 1 · Generate</p><h3>Create the 15-second master with Veo 3.1</h3><p>This starts one billable eight-second generation followed by Veo's seven-second continuation. It never publishes to Instagram. The site and private media bucket remain in London; Google currently processes Veo 3.1 generation in <code>us-central1</code>.</p></div>
-        <div class="form-group"><label for="veo-master-prompt">Video and sound prompt</label><textarea id="veo-master-prompt" data-veo-prompt rows="24" maxlength="12000" required>Create a single continuous 15-second cinematic vertical video for an Instagram Reel, 9:16, 1080p, photorealistic premium automotive-advertising quality, with synchronized native audio. This must be true temporal video with continuous physical motion, not animated still images, keyframe dissolves, a slideshow, a Ken Burns effect or a morph between poses.
-
-At blue hour on a quiet wet British country road, one dark Jaguar I-PACE drives purposefully toward the camera at a controlled, legal speed. Begin with a low front three-quarter tracking shot while the car is farther down the road. The camera moves smoothly backward as the vehicle approaches. Show natural rotating wheels, stable tyre contact, subtle suspension travel, accurate wet-road reflections, headlight reflections moving across the road, changing road perspective and real background parallax. Maintain exactly the same vehicle identity, body proportions, dark paint, wheel design, lighting and road environment for the entire shot.
-
-The vehicle progressively and visibly decelerates. The camera eases with it. At approximately eight seconds, the car comes to a precise, dramatic but completely normal and controlled stop in a front three-quarter hero position. There is no fault, breakdown, emergency, sudden power loss or loss of control. Hold the stationary hero composition for the remaining seconds, with generous dark negative space above the vehicle for later editable Instagram text overlays.
-
-Sound design synchronized to the action: begin with subdued wet-road tyre noise, restrained electric-drivetrain sound, light wind and distant road ambience. Build a modern premium low-frequency cinematic pulse as the car approaches, increasing energy without becoming aggressive. Rise into the deceleration, then resolve at the stop with one clean, confident low cinematic impact as the suspension settles. After a short quiet beat, play exactly two crisp vehicle-lock confirmation chirps — beep, beep — clearly separated. Synchronize the two chirps with two subtle amber indicator flashes. The chirps are friendly normal locking confirmation, not an alarm, warning, reversing alert or emergency signal. Let the road ambience fade naturally after the second chirp. No dialogue, voice-over, vocals, copyrighted song, siren, horn, alarm or warning tone.
-
-Visual mood: deep navy and restrained teal, wet asphalt reflections, credible British landscape, calm confidence, constructive purpose and premium editorial cinematography. Keep the car fully in its lane and under control. No people. No readable registration. No manufacturer badge or logo. No embedded text or watermark. No smoke, tyre smoke, skid marks, hard emergency braking, hazard lights, warning lights, collision, swerving, reckless speed, damaged bodywork, emergency services, distressed occupants, distorted wheels, body-panel changes, teleporting, vehicle swapping, unwanted camera cuts or identity drift.</textarea><p class="form-hint">The backend adds stage-specific directions for the opening and continuation while preserving this complete master prompt.</p></div>
-        <div class="form-group"><label for="veo-generate-confirm">Type <strong>GENERATE VIDEO</strong> to acknowledge the billable request</label><input id="veo-generate-confirm" data-veo-confirm autocomplete="off"></div>
+        <div>
+          <p class="dashboard-panel__eyebrow">Step 1 · Generate</p>
+          <h3>Create a Reel with Veo 3.1</h3>
+          <p>Describe the action and sound for a vertical (9:16) video. Your scene can include adults.</p>
+        </div>
+        <div class="form-group stack stack--sm">
+          <label for="veo-model">Veo 3.1 model</label>
+          <select id="veo-model" data-veo-model aria-describedby="veo-model-hint">
+            <option value="veo-3.1-generate-001" selected>Standard · Best quality · $3.20</option>
+            <option value="veo-3.1-fast-generate-001">Fast · Best value · $0.96</option>
+            <option value="veo-3.1-lite-generate-001">Lite · Cheapest drafts · $0.64</option>
+          </select>
+          <p class="form-hint" id="veo-model-hint">Estimated USD for the first 8 seconds at 1080p with sound. Extensions cost extra. <a href="https://cloud.google.com/model-garden/pricing#veo">Check Google pricing</a></p>
+        </div>
+        <div class="form-group stack stack--sm">
+          <label for="veo-duration">Reel length</label>
+          <select id="veo-duration" data-veo-duration aria-describedby="veo-duration-hint">
+            <option value="8" selected>8 seconds · Single clip</option>
+            <option value="15">15 seconds · Extended clip</option>
+          </select>
+          <p class="form-hint" id="veo-duration-hint">The 8-second clip uses one billable generation. Choosing 15 seconds adds a second billable request for a 7-second continuation using the same prompt.</p>
+        </div>
+        <div class="form-group stack stack--sm">
+          <label for="veo-master-prompt">Video and sound prompt</label>
+          <p class="form-hint" id="veo-context-hint">Optional details are added directly to your prompt. Edit or remove them before generating.</p>
+          <div class="cluster">
+            <button type="button" class="btn btn--secondary" data-veo-context="The Jaguar I-PACE is an electric SUV with a short bonnet, a cab-forward profile, a sloping roofline and flush door handles.">Add I-PACE details</button>
+            <button type="button" class="btn btn--secondary" data-veo-context="UK roads: the I-PACE is right-hand drive, with the steering wheel on the right. Traffic keeps left and overtakes on the right. Lane markings are white. Single or double yellow lines along the kerb indicate waiting restrictions.">Add UK road details</button>
+          </div>
+          <textarea id="veo-master-prompt" data-veo-prompt rows="10" maxlength="12000" required aria-describedby="veo-context-hint"></textarea>
+        </div>
+        <div class="cluster"><button type="button" class="btn btn--secondary" data-instagram-save>Save draft</button><span role="status" data-instagram-save-status></span></div>
+        <p class="form-hint">Generation is billable and never publishes to Instagram. Google processes the video in <code>us-central1</code>. The site and private media storage remain in London.</p>
+        <div class="form-group"><label for="veo-generate-confirm">Type <strong>GENERATE VIDEO</strong> to acknowledge the billable request</label><input type="text" id="veo-generate-confirm" data-veo-confirm autocomplete="off"></div>
         <button type="submit" class="btn btn--primary" data-veo-generate-button>Start Veo generation</button>
         <p data-veo-status role="status" aria-live="polite">No generation job is running.</p>
         <div data-veo-result hidden>
           <p><strong>Generation job:</strong> <span data-veo-job-id></span></p>
-          <video data-veo-video controls playsinline preload="metadata"></video>
+          <video data-veo-video hidden controls playsinline preload="metadata"></video>
+          <a data-veo-download download="ipace-reel.mp4" hidden>Download the MP4 for editing</a>
         </div>
       </form>
 
       <div><p class="dashboard-panel__eyebrow">Step 2 · Review and publish</p><h3>Review the generated master and prepare the post</h3></div>
-      <form class="stack" data-instagram-draft>
-        <div class="form-group"><label for="instagram-campaign-name">Campaign name</label><input id="instagram-campaign-name" data-instagram-name maxlength="100" placeholder="August owner update" required><p class="form-hint">Used in campaign history; it is not published to Instagram.</p></div>
+      <form class="stack" id="instagram-draft-form" data-instagram-draft>
         <div class="form-group"><label for="instagram-media-path">Public video path</label><input id="instagram-media-path" data-instagram-media-path value="/i-pace-owners-insta-launch-with-text.mp4" placeholder="Generate a Veo master or enter an approved site-relative MP4/MOV path" required><p class="form-hint">The approved launch Reel is selected by default. A completed Veo job replaces it with an expiring, unguessable delivery path backed by the private master.</p></div>
-        <figure class="instagram-approved-reel"><figcaption><strong>Approved launch Reel</strong><span>This is the local video selected for a new campaign.</span></figcaption><video controls playsinline preload="metadata" src="/i-pace-owners-insta-launch-with-text.mp4" data-instagram-approved-reel>Approved launch Reel</video></figure>
+        <button type="button" class="btn btn--secondary" data-instagram-renew hidden>Replace expired video link</button>
+        <figure class="instagram-approved-reel"><figcaption><strong>Approved launch Reel</strong><span>This is the default video. Check the selected path before previewing.</span></figcaption><video controls playsinline preload="metadata" src="/i-pace-owners-insta-launch-with-text.mp4" data-instagram-approved-reel>Approved launch Reel</video></figure>
         <div class="form-group"><label for="instagram-caption">Caption</label><textarea id="instagram-caption" data-instagram-caption rows="18" maxlength="2200" required>I-PACE owners are stronger when we speak together.
 
 Recalls, traction battery faults and inconsistent owner experiences need an organised response.
@@ -66,8 +91,12 @@ Free to join. It takes less than a minute.
 Join through the link in our bio, then share this with another I-PACE owner.
 
 #JaguarIPACE #IPACE #ElectricVehicles #EVOwners #OwnersTogether</textarea><p class="form-hint"><span data-instagram-caption-count>0</span>/2200 characters. Instagram captions do not provide a clickable website link, so keep the call to use the bio link.</p></div>
-        <label class="checkbox-row" for="instagram-media-reviewed"><input id="instagram-media-reviewed" type="checkbox" data-instagram-media-reviewed><span>I watched the complete final video and confirm that the car drives purposefully and makes a normal, controlled stop. It contains no fault, breakdown, emergency, unsafe-driving or misleading cues.</span></label>
-        <button type="submit" class="btn btn--primary" data-instagram-preview-button>Validate and preview</button>
+        <label class="checkbox-row" for="instagram-media-reviewed"><input id="instagram-media-reviewed" type="checkbox" data-instagram-media-reviewed><span>I watched the complete final video and checked that the picture, sound and caption match this campaign. Any dramatisation is clearly identified.</span></label>
+        <div class="cluster">
+          <button type="button" class="btn btn--secondary" data-instagram-save>Save draft</button>
+          <button type="submit" class="btn btn--primary" data-instagram-preview-button>Validate and preview</button>
+        </div>
+        <p role="status" data-instagram-save-status></p>
       </form>
 
       <section class="email-preview instagram-preview" data-instagram-preview hidden aria-labelledby="instagram-preview-title">

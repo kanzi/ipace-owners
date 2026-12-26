@@ -29,6 +29,9 @@ func TestSupportAccessAndTrace(t *testing.T) {
 		if trace.SpanContextFromContext(ctx).TraceID().String() != id {
 			t.Fatal("lost W3C context")
 		}
+		if in.Action == "create" && in.Kind != "Bug" && in.Kind != "Feature request" {
+			t.Fatal("invalid feedback kind reached storage")
+		}
 		if !admin && (in.ID == key || in.Key != "" || !supportKey.MatchString(in.ID)) {
 			t.Fatal("raw key reached storage")
 		}
@@ -40,6 +43,8 @@ func TestSupportAccessAndTrace(t *testing.T) {
 		want       int
 	}{
 		{"/api/support", create, 200},
+		{"/api/support", strings.Replace(create, `"area":"Sign-in"`, `"area":"Impact calculator","kind":"Feature request"`, 1), 200},
+		{"/api/support", strings.Replace(create, `"area":"Sign-in"`, `"area":"Impact calculator","kind":"anything else"`, 1), 400},
 		{"/api/support", `{"action":"read","key":"` + key + `"}`, 200},
 		{"/api/support", `{"action":"list"}`, 400},
 		{"/api/support", `{"action":"read","id":"` + key + `"}`, 400},

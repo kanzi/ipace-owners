@@ -11,14 +11,16 @@
 <dialog class="support-dialog" aria-labelledby="support-title" data-support-dialog>
   <div class="stack">
     <div class="support-heading">
-      <h2 id="support-title">Report a bug</h2>
+      <h2 id="support-title">Send feedback</h2>
       <button type="button" class="btn btn--secondary btn--sm" data-support-close>Close</button>
     </div>
-    <form class="stack" data-support-create>
+    <form class="stack" data-support-create method="post" action="/api/support">
       <div class="form-group stack stack--sm">
-        <label for="support-message">What went wrong?</label>
+        <label for="support-kind">Feedback type</label>
+        <select id="support-kind" name="kind"><option value="Bug">Report a bug</option><option value="Feature request">Suggest a feature</option></select>
+        <label for="support-message">What went wrong, or what would you like to see?</label>
         <textarea id="support-message" name="message" required maxlength="1000" rows="4" aria-describedby="support-hint"></textarea>
-        <p class="form-hint" id="support-hint">Leave out personal details and sign-in links.</p>
+        <p class="form-hint" id="support-hint">Leave out personal details, sign-in links, journey files and locations.</p>
         <input type="text" name="website" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
         <p class="form-hint support-ref" data-support-details></p>
       </div>

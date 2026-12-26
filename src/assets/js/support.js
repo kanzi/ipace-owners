@@ -11,6 +11,7 @@
   var details;
 
   function areaFor(target) {
+    if (target.closest('[data-journey-root]')) return 'Impact calculator';
     if (target.closest('[data-auth-pending], [data-auth-login-gate], [data-magic-link-form]')) return 'Sign-in';
     if (location.pathname.startsWith('/admin/instagram-campaigns/')) return 'Instagram';
     if (location.pathname.startsWith('/admin/')) return 'Admin';
@@ -65,6 +66,7 @@
       [details.area, trace, details.authTrace].filter(Boolean).join(' · ');
     feedback.textContent = '';
     create.hidden = false;
+    create.elements.kind.value = trigger.dataset.supportKind === 'Feature request' ? 'Feature request' : 'Bug';
     sent.hidden = true;
     dialog.querySelector('[data-copy-link]').textContent = 'Copy link';
     dialog.showModal();
@@ -84,7 +86,7 @@
       var key = Array.from(window.crypto.getRandomValues(new Uint8Array(32)), function (b) {
         return b.toString(16).padStart(2, '0');
       }).join('');
-      await request(Object.assign({ action: 'create', key: key, message: create.elements.message.value,
+      await request(Object.assign({ action: 'create', key: key, kind: create.elements.kind.value, message: create.elements.message.value,
         website: create.elements.website.value }, details));
       link.href = '/support/#' + key;
       create.reset();
@@ -119,7 +121,7 @@
     var card = document.createElement('details');
     card.className = 'dashboard-panel stack';
     card.open = !inbox;
-    append(card, 'summary', ticket.status + ' · ' + ticket.area + ' · ' + ticket.messages[0].text.slice(0, 72));
+    append(card, 'summary', ticket.status + ' · ' + (ticket.kind === 'Feature request' ? 'Feature request' : 'Bug') + ' · ' + ticket.area + ' · ' + ticket.messages[0].text.slice(0, 72));
     if (inbox) {
       var refs = append(card, 'div', '', 'support-ref');
       refs.textContent = [ticket.authTrace, ticket.traceId].filter(Boolean).join(' · ');

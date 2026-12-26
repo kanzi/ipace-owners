@@ -4,7 +4,7 @@ Use a shared Nunjucks error panel template and a single accessible report dialog
 Show a concise message, validated copyable reference and “Report a bug” on failed sign-in, member
 or administrator verification and Instagram requests. Provide a fallback in the sign-in gate and
 footer. Never depend on Firebase sign-in to report a problem. Display the area, auth support code
-and failed request trace ID before submission. Collect only a short description. Never attach
+and failed request trace ID before submission. Offer bug reports and feature requests in the same dialog with a validated feedback kind (legacy missing kind defaults to Bug); provide a contextual Impact calculator area for triggers inside the gated calculator. Collect only a short description. Never attach journey records or files. Never attach
 browser state, query strings, account details, screenshots or raw exception text. Send no email.
 
 Generate a random 32-byte hex key in the browser for each new report and give the reporter a
@@ -20,7 +20,7 @@ Add Support to the dashboard. At /admin/support/ use a fresh Firebase ID token a
 admin role server-side at POST /api/admin/support for list, reply, close and reopen. Page through
 20 most recently updated conversations at a time. Display reports as plain text with support
 references and an IAM-protected Cloud Trace link. Never treat a reporter as a verified member.
-Use private, no-store responses. Store supportTickets fields area, traceId, authTrace, updated,
+Use private, no-store responses. Store supportTickets fields area, kind, traceId, authTrace, updated,
 status, version, messages (author, text, at) in Firestore. Serialize updates with transactions and
 matching version. Reporter replies set Open, staff replies set Replied. Closed conversations
 stay read-only until reopened. Cap threads at 100 messages. No sending or publishing side effects.

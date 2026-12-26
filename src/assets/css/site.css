@@ -4461,6 +4461,10 @@ details .details-body p:last-child {
 }
 
 @media (max-width: 39.99em) {
+  [data-veo-context] {
+    width: 100%;
+  }
+
   #instagram-history,
   #instagram-workspace {
     scroll-margin-top: 6rem;
@@ -5228,6 +5232,7 @@ video.story-review-media {
 }
 .support-dialog::backdrop { background: rgb(18 50 74 / 60%); }
 .support-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.support-heading h2 { margin-bottom: 0; }
 .support-page { max-width: 48rem; margin-inline: auto; }
 .support-message { border-inline-start: 3px solid var(--color-primary); padding-inline-start: var(--space-3); }
 .support-message--reply { border-color: var(--color-accent); }

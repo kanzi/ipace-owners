@@ -12,15 +12,15 @@ website. We will update it when our services or data use materially change.
 
 ## Who is responsible for your data
 
-The I-PACE Owners' Advocacy Group is an informal, UK-led owners' initiative and is the
+The I-PACE Owners' Advocacy Group is the
 controller for personal data submitted through this website.
 
 For privacy questions or requests, email
 [contact@ipace-owners.org](mailto:contact@ipace-owners.org).
 
-## Bug reports
+## Bug reports and feature requests
 
-We store your description, replies, timestamps, site area and available sign-in and request
+We store your description, feedback type, replies, timestamps, site area and available sign-in and request
 references in a private support inbox. These help administrators investigate problems.
 Anyone with your private report link can read and reply, so keep it safe. Leave out personal
 details and sign-in links. Support does not send email.

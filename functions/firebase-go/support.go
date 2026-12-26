@@ -25,6 +25,7 @@ type supportInput struct {
 	TraceID   string `json:"traceId"`
 	AuthTrace string `json:"authTrace"`
 	Area      string `json:"area"`
+	Kind      string `json:"kind"`
 	Website   string `json:"website"`
 	Version   int    `json:"version"`
 }
@@ -38,6 +39,7 @@ type supportMessage struct {
 type supportTicket struct {
 	ID        string           `json:"id" firestore:"-"`
 	Area      string           `json:"area" firestore:"area"`
+	Kind      string           `json:"kind,omitempty" firestore:"kind"`
 	TraceID   string           `json:"traceId,omitempty" firestore:"traceId"`
 	AuthTrace string           `json:"authTrace,omitempty" firestore:"authTrace"`
 	Status    string           `json:"status" firestore:"status"`
@@ -80,8 +82,14 @@ func (in *supportInput) valid(admin bool) bool {
 		}
 		if in.Action == "create" {
 			switch in.Area {
-			case "Sign-in", "Member", "Admin", "Instagram", "Website":
+			case "Sign-in", "Member", "Admin", "Instagram", "Website", "Impact calculator":
 			default:
+				return false
+			}
+			if in.Kind == "" {
+				in.Kind = "Bug"
+			}
+			if in.Kind != "Bug" && in.Kind != "Feature request" {
 				return false
 			}
 			if in.TraceID != "" && (!cloudTraceRE.MatchString(in.TraceID) || in.TraceID == strings.Repeat("0", 32)) {
@@ -252,7 +260,7 @@ func storeSupport(ctx context.Context, in supportInput, admin bool) (any, error)
 				if e = tx.Set(bucket, counter); e != nil {
 					return e
 				}
-				t = supportTicket{Area: in.Area, TraceID: in.TraceID, AuthTrace: authTraceCode(in.AuthTrace), Updated: now, Status: "Open", Version: 1, Messages: []supportMessage{{"Reporter", in.Message, now}}}
+				t = supportTicket{Area: in.Area, Kind: in.Kind, TraceID: in.TraceID, AuthTrace: authTraceCode(in.AuthTrace), Updated: now, Status: "Open", Version: 1, Messages: []supportMessage{{"Reporter", in.Message, now}}}
 				return tx.Create(ref, t)
 			}
 			if e != nil {

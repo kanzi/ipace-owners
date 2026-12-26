@@ -33,45 +33,58 @@ const (
 var veoRequestIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,100}$`)
 
 type veoGenerateRequest struct {
-	RequestID    string `json:"requestId"`
-	Prompt       string `json:"prompt"`
-	Confirmation string `json:"confirmation"`
+	ModelID         string `json:"modelId"`
+	DurationSeconds int    `json:"durationSeconds"`
+	RequestID       string `json:"requestId"`
+	Prompt          string `json:"prompt"`
+	Confirmation    string `json:"confirmation"`
 }
 
 type veoStatusRequest struct {
-	JobID string `json:"jobId"`
+	RestoreOnly bool   `json:"restoreOnly"`
+	JobID       string `json:"jobId"`
 }
 
 type veoGenerationJob struct {
-	ID             string    `firestore:"id"`
-	RequestIDHash  string    `firestore:"requestIdHash"`
-	Prompt         string    `firestore:"prompt"`
-	PromptHash     string    `firestore:"promptHash"`
-	Status         string    `firestore:"status"`
-	Phase          string    `firestore:"phase"`
-	OperationName  string    `firestore:"operationName"`
-	InitialGCSURI  string    `firestore:"initialGcsUri,omitempty"`
-	MasterObject   string    `firestore:"masterObject,omitempty"`
-	ModelID        string    `firestore:"modelId"`
-	Location       string    `firestore:"location"`
-	FailureCode    string    `firestore:"failureCode,omitempty"`
-	FailureDetail  string    `firestore:"failureDetail,omitempty"`
-	ProviderCode   int       `firestore:"providerCode,omitempty"`
-	ProviderStatus string    `firestore:"providerStatus,omitempty"`
-	DeliveryHash   string    `firestore:"deliveryTokenHash,omitempty"`
-	DeliveryExpiry time.Time `firestore:"deliveryExpiresAt,omitempty"`
+	DurationSeconds int       `firestore:"durationSeconds"`
+	ID              string    `firestore:"id"`
+	RequestIDHash   string    `firestore:"requestIdHash"`
+	Prompt          string    `firestore:"prompt"`
+	PromptHash      string    `firestore:"promptHash"`
+	Status          string    `firestore:"status"`
+	Phase           string    `firestore:"phase"`
+	OperationName   string    `firestore:"operationName"`
+	InitialGCSURI   string    `firestore:"initialGcsUri,omitempty"`
+	MasterObject    string    `firestore:"masterObject,omitempty"`
+	ModelID         string    `firestore:"modelId"`
+	Location        string    `firestore:"location"`
+	FailureCode     string    `firestore:"failureCode,omitempty"`
+	FailureDetail   string    `firestore:"failureDetail,omitempty"`
+	ProviderCode    int       `firestore:"providerCode,omitempty"`
+	ProviderStatus  string    `firestore:"providerStatus,omitempty"`
+	DeliveryHash    string    `firestore:"deliveryTokenHash,omitempty"`
+	DeliveryExpiry  time.Time `firestore:"deliveryExpiresAt,omitempty"`
+}
+
+func (job veoGenerationJob) duration() int {
+	// Jobs reserved before duration selection always included an extension.
+	if job.DurationSeconds == 0 {
+		return 15
+	}
+	return job.DurationSeconds
 }
 
 type veoGenerationResponse struct {
-	JobID       string `json:"jobId"`
-	Status      string `json:"status"`
-	Phase       string `json:"phase"`
-	ModelID     string `json:"modelId"`
-	Location    string `json:"location"`
-	MediaPath   string `json:"mediaPath,omitempty"`
-	Message     string `json:"message"`
-	FailureCode string `json:"failureCode,omitempty"`
-	Configured  bool   `json:"configured"`
+	DurationSeconds int    `json:"durationSeconds"`
+	JobID           string `json:"jobId"`
+	Status          string `json:"status"`
+	Phase           string `json:"phase"`
+	ModelID         string `json:"modelId"`
+	Location        string `json:"location"`
+	MediaPath       string `json:"mediaPath,omitempty"`
+	Message         string `json:"message"`
+	FailureCode     string `json:"failureCode,omitempty"`
+	Configured      bool   `json:"configured"`
 }
 
 type veoOperationError struct {
@@ -114,6 +127,14 @@ var veoHTTPClient = func(ctx context.Context) (*http.Client, error) {
 	return google.DefaultClient(ctx, "https://www.googleapis.com/auth/cloud-platform")
 }
 
+func validInstagramModel(id string) bool {
+	switch id {
+	case "veo-3.1-generate-001", "veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001":
+		return true
+	}
+	return false
+}
+
 func AdminInstagramGenerate(w http.ResponseWriter, r *http.Request) {
 	if cors(w, r) || rejectDisallowedOrigin(w, r) {
 		return
@@ -127,7 +148,7 @@ func AdminInstagramGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 32*1024)
-	var input veoGenerateRequest
+	input := veoGenerateRequest{DurationSeconds: 8}
 	if err := decodeJSON(r, &input); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Invalid request body"})
 		return
@@ -135,6 +156,17 @@ func AdminInstagramGenerate(w http.ResponseWriter, r *http.Request) {
 	config, err := currentVeoConfig()
 	if err != nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "Veo generation is not configured"})
+		return
+	}
+	if input.ModelID != "" {
+		if !validInstagramModel(input.ModelID) {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Choose a supported Veo model"})
+			return
+		}
+		config.ModelID = input.ModelID
+	}
+	if input.DurationSeconds != 8 && input.DurationSeconds != 15 {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Choose an 8 or 15 second Reel"})
 		return
 	}
 	prompt := strings.TrimSpace(input.Prompt)
@@ -146,7 +178,7 @@ func AdminInstagramGenerate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "Type GENERATE VIDEO exactly before starting a billable job"})
 		return
 	}
-	job, created, err := veoReserveJob(r.Context(), input.RequestID, prompt, config)
+	job, created, err := veoReserveJob(r.Context(), input.RequestID, prompt, input.DurationSeconds, config)
 	if err != nil {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error()})
 		return
@@ -176,7 +208,7 @@ func AdminInstagramGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	logEvent("admin-instagram-generate", "info", "Veo generation started", map[string]any{"jobId": job.ID, "phase": job.Phase, "modelId": job.ModelID})
-	writeJSON(w, http.StatusAccepted, generationResponse(job, "Veo is generating the eight-second approach and controlled stop."))
+	writeJSON(w, http.StatusAccepted, generationResponse(job, "Veo is generating the eight-second clip."))
 }
 
 func AdminInstagramGenerationStatus(w http.ResponseWriter, r *http.Request) {
@@ -201,6 +233,10 @@ func AdminInstagramGenerationStatus(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Generation job not found"})
 		return
 	}
+	if input.RestoreOnly && job.Status != "completed" {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "Only a completed video can be restored"})
+		return
+	}
 	job, err = progressVeoGeneration(r.Context(), job)
 	if err != nil {
 		logEvent("admin-instagram-generation-status", "error", "Veo progress failed", map[string]any{"jobId": job.ID, "phase": job.Phase, "error": err.Error()})
@@ -223,6 +259,10 @@ func progressVeoGeneration(ctx context.Context, job veoGenerationJob) (veoGenera
 	if err != nil {
 		return job, err
 	}
+	// Poll and extend the model that started this job, even after a default change.
+	if job.ModelID != "" {
+		config.ModelID = job.ModelID
+	}
 	operation, err := veoFetchOperation(ctx, config, job.OperationName)
 	if err != nil || !operation.Done {
 		return job, err
@@ -244,6 +284,16 @@ func progressVeoGeneration(ctx context.Context, job veoGenerationJob) (veoGenera
 	if operation.Response.FilteredCount > 0 || len(operation.Response.Videos) != 1 {
 		job.Status = "failed"
 		job.FailureCode = "vertex_output_filtered"
+		job.FailureDetail = "Veo did not return a single usable clip. No finished Reel was created."
+		if operation.Response.FilteredCount > 0 {
+			job.FailureDetail = "Veo filtered the video. No finished Reel was created."
+			for _, reason := range operation.Response.FilteredReasons {
+				if strings.Contains(strings.ToLower(reason), "people/face generation") {
+					job.FailureDetail = "Veo filtered the clip because of its people or face settings. No finished Reel was created."
+					break
+				}
+			}
+		}
 		if err := veoUpdateJob(ctx, job); err != nil {
 			return job, err
 		}
@@ -253,7 +303,7 @@ func progressVeoGeneration(ctx context.Context, job veoGenerationJob) (veoGenera
 	if err := validateVeoOutputURI(config, job.ID, videoURI); err != nil {
 		return job, err
 	}
-	if job.Phase == "initial" {
+	if job.Phase == "initial" && job.duration() == 15 {
 		claimedJob, claimed, err := veoClaimExtension(ctx, job, videoURI)
 		if err != nil || !claimed {
 			return claimedJob, err
@@ -297,7 +347,7 @@ func progressVeoGeneration(ctx context.Context, job veoGenerationJob) (veoGenera
 func veoResponse(ctx context.Context, job veoGenerationJob) (veoGenerationResponse, error) {
 	message := "Veo is processing the generation job."
 	if job.Phase == "extension" && job.Status == "processing" {
-		message = "Veo is extending the shot by seven seconds for the hero hold and two synchronized lock chirps."
+		message = "Veo is generating the seven-second continuation."
 	}
 	if job.Status == "starting_extension" {
 		message = "The opening shot is complete and the continuation is being reserved."
@@ -315,14 +365,14 @@ func veoResponse(ctx context.Context, job veoGenerationJob) (veoGenerationRespon
 			return response, err
 		}
 		response.MediaPath = mediaPath
-		response.Message = "The private 15-second master is ready. Watch it completely before approving the Instagram preview."
+		response.Message = fmt.Sprintf("The private %d-second master is ready. Watch it completely before approving the Instagram preview.", job.duration())
 	}
 	return response, nil
 }
 
 func generationResponse(job veoGenerationJob, message string) veoGenerationResponse {
 	return veoGenerationResponse{
-		JobID: job.ID, Status: job.Status, Phase: job.Phase, ModelID: job.ModelID,
+		DurationSeconds: job.duration(), JobID: job.ID, Status: job.Status, Phase: job.Phase, ModelID: job.ModelID,
 		Location: job.Location, Message: message, FailureCode: job.FailureCode,
 		Configured: veoConfigurationValid(),
 	}
@@ -368,12 +418,12 @@ func veoConfigurationValid() bool {
 	return err == nil
 }
 
-func reserveVeoGenerationJob(ctx context.Context, requestID, prompt string, config veoConfig) (veoGenerationJob, bool, error) {
+func reserveVeoGenerationJob(ctx context.Context, requestID, prompt string, duration int, config veoConfig) (veoGenerationJob, bool, error) {
 	requestHash := sha256.Sum256([]byte(requestID))
 	promptHash := sha256.Sum256([]byte(prompt))
 	jobID := "veo-" + hex.EncodeToString(requestHash[:])[:24]
 	job := veoGenerationJob{
-		ID: jobID, RequestIDHash: hex.EncodeToString(requestHash[:]), Prompt: prompt,
+		DurationSeconds: duration, ID: jobID, RequestIDHash: hex.EncodeToString(requestHash[:]), Prompt: prompt,
 		PromptHash: hex.EncodeToString(promptHash[:]), Status: "starting", Phase: "initial",
 		ModelID: config.ModelID, Location: config.Location,
 	}
@@ -384,11 +434,12 @@ func reserveVeoGenerationJob(ctx context.Context, requestID, prompt string, conf
 	ref := db.Collection("instagramGenerationJobs").Doc(jobID)
 	created := false
 	err = db.RunTransaction(ctx, func(ctx context.Context, tx *firestore.Transaction) error {
+		created = false
 		snapshot, getErr := tx.Get(ref)
 		if status.Code(getErr) == codes.NotFound {
 			created = true
 			return tx.Create(ref, map[string]any{
-				"id": job.ID, "requestIdHash": job.RequestIDHash, "prompt": job.Prompt,
+				"durationSeconds": job.DurationSeconds, "id": job.ID, "requestIdHash": job.RequestIDHash, "prompt": job.Prompt,
 				"promptHash": job.PromptHash, "status": job.Status, "phase": job.Phase,
 				"modelId": job.ModelID, "location": job.Location,
 				"createdAt": firestore.ServerTimestamp, "updatedAt": firestore.ServerTimestamp,
@@ -397,11 +448,12 @@ func reserveVeoGenerationJob(ctx context.Context, requestID, prompt string, conf
 		if getErr != nil {
 			return getErr
 		}
+		job = veoGenerationJob{}
 		if err := snapshot.DataTo(&job); err != nil {
 			return err
 		}
-		if job.PromptHash != hex.EncodeToString(promptHash[:]) {
-			return fmt.Errorf("request ID was already used for a different prompt")
+		if job.PromptHash != hex.EncodeToString(promptHash[:]) || job.duration() != duration || job.ModelID != config.ModelID {
+			return fmt.Errorf("request ID was already used for a different prompt, duration or model")
 		}
 		return nil
 	})
@@ -448,6 +500,7 @@ func claimVeoExtension(ctx context.Context, observed veoGenerationJob, initialGC
 	current := observed
 	claimed := false
 	err = db.RunTransaction(ctx, func(ctx context.Context, tx *firestore.Transaction) error {
+		claimed = false
 		snapshot, err := tx.Get(ref)
 		if err != nil {
 			return err
@@ -455,7 +508,7 @@ func claimVeoExtension(ctx context.Context, observed veoGenerationJob, initialGC
 		if err := snapshot.DataTo(&current); err != nil {
 			return err
 		}
-		if current.Status != "processing" || current.Phase != "initial" || current.OperationName != observed.OperationName {
+		if current.duration() != 15 || current.Status != "processing" || current.Phase != "initial" || current.OperationName != observed.OperationName {
 			return nil
 		}
 		claimed = true
@@ -471,17 +524,14 @@ func claimVeoExtension(ctx context.Context, observed veoGenerationJob, initialGC
 }
 
 func startVeoOperation(ctx context.Context, config veoConfig, jobID, masterPrompt, inputVideoURI, phase string) (string, error) {
-	prompt := masterPrompt + "\n\nStage direction: Generate the opening eight seconds only. The car approaches with continuous physical motion, decelerates naturally, and completes its normal controlled stop by the end of this clip. Build the dynamic road and electric-drivetrain sound, but do not play the two lock chirps yet."
-	instance := map[string]any{"prompt": prompt}
+	instance := map[string]any{"prompt": masterPrompt}
 	parameters := map[string]any{
 		"storageUri":  "gs://" + config.Bucket + "/work/" + jobID + "/initial/",
 		"sampleCount": 1, "aspectRatio": "9:16", "durationSeconds": 8,
-		"resolution": "1080p", "generateAudio": true, "personGeneration": "dont_allow",
-		"negativePrompt": "breakdown, power loss, emergency braking, warning lights, hazard lights, smoke, skid marks, collision, swerving, reckless speed, damage, emergency services, people, distressed occupants, readable registration, logos, watermarks, generated text, distorted wheels, changing body panels, siren, horn, alarm, warning tone",
+		"resolution": "1080p", "generateAudio": true, "personGeneration": "allow_adult",
 	}
 	if phase == "extension" {
-		prompt = masterPrompt + "\n\nStage direction: Continue this exact shot for seven seconds with the same car, road, camera, lighting, reflections and audio perspective. The car remains safely stopped for a composed hero hold. After a short quiet beat, play exactly two crisp normal vehicle-lock confirmation chirps—beep, beep—clearly separated and synchronized with two subtle amber indicator flashes. Let the ambience fade naturally after the second chirp."
-		instance = map[string]any{"prompt": prompt, "video": map[string]any{"gcsUri": inputVideoURI, "mimeType": "video/mp4"}}
+		instance["video"] = map[string]any{"gcsUri": inputVideoURI, "mimeType": "video/mp4"}
 		parameters["storageUri"] = "gs://" + config.Bucket + "/work/" + jobID + "/extension/"
 		delete(parameters, "durationSeconds")
 	}
@@ -561,7 +611,7 @@ func promoteVeoMaster(ctx context.Context, config veoConfig, jobID, gcsURI strin
 		return "", err
 	}
 	_, sourceObject, _ := parseGCSURI(gcsURI)
-	destination := "masters/" + jobID + "/instagram-launch-reel.mp4"
+	destination := "masters/" + jobID + "/instagram-reel.mp4"
 	client, err := gcsClient(ctx)
 	if err != nil {
 		return "", err
