@@ -766,6 +766,14 @@ In All coverage, group matching reports from newest to oldest. Each group includ
 
 Reconstruct the Markdown update at `/updates/xmas-wishes-an-open-letter-to-jlr/` using the shared update layout. Preserve the seasonal headline and five evidence-backed questions in prompt 04, including the specifically disclosed Jaguar recall funding, illustrative parts-only retail pricing and the scope of LGES's H484 request, separate diagnostic and repair costs with comparison to Audi's reimbursement and Ford's issue-specific warranty extension, attribute the Stuttgart EQA judgments to published reports and distinguish the EU and UK consumer-law routes from manufacturer recalls, and place dated independent press and comparative recall article links after the group sign-off. Keep the existing Christmas image and AI illustration disclosure. No email or production publication is implied by editing the draft.
 
+Preserve the December member update’s dated 26 December additions and the Brighton day-out
+example at `/updates/90-percent-charge-limit/`: 90 kWh gross, 84.7 kWh original usable,
+separate illustrative SoH and recall-cap assumptions, corrected reserve calculation and
+caveats about low-charge feature limitations. Preserve the new
+`/updates/jlr-hv-filings-around-the-globe/` article, its existing motorway convoy hero,
+cross-links and evidence-first regional comparison from prompt 04. These are editorial
+changes only; no member data, calculator runtime, or external integrations change.
+
 ## UK company
 
 On About Us and the Participation Statement link to the Companies House entry for I-PACE

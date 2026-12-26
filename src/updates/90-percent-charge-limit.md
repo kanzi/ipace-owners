@@ -12,7 +12,7 @@ heroImageAlt: "An orange Jaguar I-PACE on the seafront with Brighton Palace Pier
 
 You live in Winchester and you’re taking the family to Brighton for the day. You like to get home with at least 20 miles left. Do you need to find a charger while you’re there?
 
-In our example, you’d get home with **30 miles left on a full charge, or 11 miles if you started at 90%**. You can still make the trip either way. What changes is whether you can keep those 20 miles in hand.
+In our example, you’d get home with **about 31 miles left on an unrestricted full charge, or 12 miles with the 90% limit**. On these assumptions, both cover the distance. Only the unrestricted case leaves the 20 miles we wanted in hand.
 
 That’s the question we built the impact calculator to answer. We compare the same journey at 100% and 90% for owners affected by [H570, H571 or H572](/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls). We apply the limit once, even if your car has had more than one of these campaigns.
 
@@ -31,18 +31,45 @@ The calculator looks for consecutive trips that take you back to your most frequ
 
 We allow for the 20 miles we want left at home just once, at the end of the round trip. At 0.4 kWh per mile, that’s another 8 kWh. So we need **72 kWh** for the drive and our reserve.
 
-Suppose the battery had 80 kWh of usable capacity when new and its state of health is now 95%. A full charge today gives us 80 × 0.95 = **76 kWh**. We use the same battery health in both cases.
+Jaguar’s [technical specification](https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2) distinguishes 90 kWh gross battery capacity from 84.7 kWh usable when new. That is before accounting for battery ageing or a recall restriction. In this example, assume 90% State of Health (SoH) and the same consumption and battery health in both cases.
 
-- **Starting at 100%** gives us 76 kWh. After the drive, 76 − 64 = 12 kWh remains. Divide by 0.4 and we have **30 miles left**.
-- **Starting at 90%** gives us 76 × 0.90 = 68.4 kWh. After the drive, 68.4 − 64 = 4.4 kWh remains. Divide by 0.4 and we have **11 miles left**.
+- **Unrestricted full charge:** 84.7 × 0.90 = 76.23 kWh. After the drive, 12.23 kWh remains, equivalent to **about 31 miles left** at our example consumption.
+- **With the 90% limit:** 76.23 × 0.90 = 68.607 kWh. After the drive, 4.607 kWh remains, equivalent to **about 12 miles left**.
 
-To get home with our 20-mile reserve, we’d need to add **3.6 kWh** to the battery along the way (72 − 68.4).
+To get home with our 20-mile reserve, we’d need to add **about 3.4 kWh** to the battery along the way (72 − 68.607).
+
+## Battery ageing and the recall limit are separate
+
+| State of Health | Estimated unrestricted usable energy | Estimated energy at 90% limit |
+| ---: | ---: | ---: |
+| 100% | 84.7 kWh | 76.2 kWh |
+| 95% | 80.5 kWh | 72.4 kWh |
+| 90% | 76.2 kWh | 68.6 kWh |
+| 85% | 72.0 kWh | 64.8 kWh |
+
+At 85% SoH, for instance, the combination leaves about 76.5% of the original usable energy, of which the cap accounts for another 7.2 kWh. With our 64 kWh trip, the capped estimate would leave barely 2 miles at the example consumption. That is not a sensible reserve.
+
+This is an illustrative model, not a BMS measurement. It assumes that SoH scales original usable capacity and that the recall limit applies to that estimated capacity. Actual buffers, temperature, charging calibration and battery condition may differ. Do not deduct degradation or the cap again from a capacity figure that already reflects them. [JLR’s H572 filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=5) says the car and InControl will label the revised maximum as 100%; that does not restore the lost energy.
+
+## Why the last few miles matter
+
+A range prediction is not a promise of distance. Jaguar’s [range FAQ](https://www.jaguar.com/en-us/jdx/all-models/i-pace/electric-vehicles/faqs.html) explains that temperature, climate control and speed affect consumption, and describes an initial low-charge alert at 10% battery charge, not 10 miles. The predicted range can change more quickly than the miles driven, for example when joining a motorway or encountering cold weather.
+
+This is not just a theoretical concern. In February 2021, Jaguar issued [service action H293](https://static.nhtsa.gov/odi/tsbs/2021/MC-10187964-0001.pdf#page=1) for a small set of MY2019 cars in North America: rapid loss of indicated range during driving was one possible symptom, and the action provided for battery diagnostics and replacement of cells found to be out of balance, free of charge. That was a specific service action, not the H572 recall.
+
+A [PistonHeads owner account from January 2024](https://www.pistonheads.com/gassing/topic.asp?f=47&h=0&i=20&opo=True&t=2025985) describes starting a 21-mile drive with 28 miles displayed, entering Low Power Mode, and eventually stopping at the charger. A [2019 Green Car Reports road test](https://www.greencarreports.com/news/1122209_2019-jaguar-i-pace-electric-car-range-why-the-short-circuit) also reported unexpectedly rapid reductions in displayed range and charge. These are individual experiences before H572, not a measured fleet-wide failure rate or evidence that the new recall caused them.
+
+The [I-PACE handbook’s Low Power Mode section (2023 handbook extract)](https://blownfuse.co/jaguar/i-pace/2023-jaguar-i-pace-my-electric-vehicle-guide-owners-manual/) also describes automatic activation at very low charge. It can turn off cabin heating and cooling, heated seats and steering wheel, audio, touchscreen and head-up display, while limiting acceleration and adjusting suspension settings. Ventilation and demisting remain available. Check the [Jaguar iGuide for your own model year and specification](https://www.ownerinfo.jaguar.com/).
+
+We would also like to hear from owners who have experienced cruise control or adaptive Matrix LED lighting becoming unavailable at low charge, or a rapid loss of indicated range. We have not established a universal mileage threshold or whether these particular features are disabled by Low Power Mode. If you have already experienced this, please record the warning, indicated charge and range, model year and software campaign in your [member vehicle history](/member/dashboard/). Do not deliberately run the battery down to reproduce it.
+
+This is why our calculator lets you choose a reserve rather than assuming every last mile is usable. A lower reserve can make a journey look possible on paper while leaving little room for changing conditions, unavailable features or a diversion to a working charger. Plan conservatively and follow vehicle-specific safety guidance and recall instructions.
 
 ## When does the calculator count a new top-up?
 
 We count a journey only when a full charge covers the drive and your chosen reserve, but a 90% charge falls short. So the result here is **1 of 1 return journeys** with a 20-mile reserve.
 
-Choose 10 miles and the result drops to zero. Choose 40 miles and it’s also zero, because even a full charge would have left us 10 miles short of that target. Each reserve answers a separate question.
+Choose 10 miles and the result drops to zero. Choose 40 miles and it’s also zero, because even an unrestricted full charge would leave us about 9 miles short of that target. Neither result is a recommendation to drive with such a low reserve. Each reserve answers a separate question.
 
 The calculator assumes no charging between legs. It uses recorded energy where available, or works it out from consumption as we did here. If data is missing, it can estimate distance from time and speed, or energy from your consumption or range settings. If it can’t match any returns, it shows individual legs instead.
 

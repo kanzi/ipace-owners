@@ -226,7 +226,7 @@ know where members travel or when. Ask them to keep GPS data and journey files p
 Sharing is voluntary and the privacy details remain open. Avoid promising a final data
 schema or describing the prototype’s storage choices as policy. Invite readers to review
 and improve the code via the public GitHub repository in the article.
-Explain that H570 or H571 does not incur a second reduction. Avoid implying general availability.
+Explain that H570 or H571 does not incur a second reduction. Avoid implying general availability. Preserve the dated 26 December update linking JLR’s US H572 filing, pre-MY2022 cell-manufacturing changes, and the affected-pack exclusion after an unaffected replacement; ask why owners cannot choose a suitable replacement and who funds subsequent diagnosis and repair. Link the day-out worked example and global recall comparison, illustrating 84.7 kWh new usable capacity and the separate effects of battery health and the charge limit.
 Link the dated public figures (2,857 joins, 1,412 contributors, 1,438 cars, 1,126 MY19–21)
 and distinguish the goals of 7,000 members and 5,000 cars from InsideEVs’ mid-2024 sales count of 66,750.
 Both pieces ask owners to check country, legal name and volunteering in My Data, register
@@ -532,6 +532,41 @@ Publish the 25 December 2026 Markdown update at `/updates/90-percent-charge-limi
 the Brighton seafront hero, descriptive alt text and a link to the Christmas recall chronology.
 Explain H570, H571 and H572 as one 90% comparison. Offer the fictional InControl CSV in
 `public/downloads/winchester-brighton.csv`. Link two 80-mile legs at 38 and 42 kWh/100 miles.
-For 80 usable kWh when new and 95% health, show 64 kWh used, 30 versus 11 miles left
-and 3.6 kWh needed to keep a 20-mile reserve. Explain why neither a 10-mile nor a
-40-mile reserve flags a new top-up. Distinguish estimates from recorded charging stops.
+Cite Jaguar’s official 90 kWh gross / 84.7 kWh usable-new specification. Use 90% SoH for the
+worked example: 64 kWh used, approximately 31 versus 12 miles left, and 3.4 kWh needed to
+keep a 20-mile reserve. Include sensitivity at 100%, 95%, 90% and 85% SoH; an 85% SoH
+battery with the cap has estimated usable energy of 64.8 kWh, 76.5% of original usable energy.
+Label the calculation as illustrative and never apply the degradation or cap twice. Explain
+why neither a 10-mile nor a 40-mile reserve flags a new top-up. Distinguish estimates from
+recorded charging stops and guaranteed usable distance. Explain the handbook-documented
+Low Power Mode and 10% warning, not a 10-mile threshold; distinguish unverified owner
+reports of cruise control or adaptive Matrix LED unavailability from documented functions.
+Cite Jaguar’s narrowly scoped 2021 H293 service action for rapid range loss and cell imbalance,
+and dated firsthand accounts, without implying H572 caused the behaviour or that every car is affected.
+Invite owners to privately record existing incidents, not reproduce them.
+
+## Global high-voltage recall filings
+
+Publish the 26 December 2026 Markdown update at `/updates/jlr-hv-filings-around-the-globe/`
+using the existing motorway convoy hero with descriptive alt text. Compare specific battery
+cohorts and remedies in China, the US, Canada, UK and other markets with direct regulatory
+links. Distinguish H484 pack replacement or repurchase, the broader US MY2019 H514/H536
+buyback and H572 software restrictions. Cite the Chinese SAMR 2024 and 2026 filings, US
+recall statute and Joyce warranty ruling, China recall and consumer rules, regional Jaguar
+warranty terms, the Finnish interim notice and LGES offering circular. Separate evidence
+of different outcomes from unproven motives; note alternative risk, batch and timing
+explanations, contested litigation and that regional counts cannot be added together.
+Position this as an industry-wide tension between safety, customer remedy, regulatory
+enforcement, litigation exposure and commercial cost. Cite LGES’s other manufacturer
+cost-sharing examples, factual JLR parent ownership, documented Tata Steel collaboration
+and planned Agratas battery investment with JLR as anchor customer; do not infer existing
+pack compatibility or complete control of the supply chain. Avoid unsupported political or
+personal connections and do not attribute motives as fact.
+Ask whether identical battery batches and fault histories qualify for identical remedies,
+and seek objective criteria, regulator agreement, cost/supply alternatives and funding.
+Include the UK DVSA/JLR campaign crosswalk (including distinct H448 coolant heater and
+other UK safety recalls); the EU/EEA Safety Gate alert numbers and notifying countries plus
+national follow-up examples; and the chronological NHTSA, Transport Canada, SAMR, Australia,
+Japan, Taiwan and additional verified market filing register. Label unverified records and
+missing H572 entries without asserting absence of regulatory agreement. Link the Christmas
+open letter and the day-out example; invite voluntary private member evidence.

@@ -69,6 +69,23 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   const articleBody = article.content.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1];
   assert.ok(articleBody?.includes('href="https://github.com/kanzi/ipace-owners"'), 'the update must link to the repository independently of the footer');
   assert.ok(article.content.includes('id="how-to-help"'));
+  const global = pages.find((page) => page.url === '/updates/jlr-hv-filings-around-the-globe/');
+  const dayOut = pages.find((page) => page.url === '/updates/90-percent-charge-limit/');
+  assert.ok(global && dayOut, 'both updated articles must be generated');
+  assert.ok(listing.content.indexOf('href="' + global.url + '"') >= 0);
+  assert.ok(listing.content.indexOf('href="' + global.url + '"') < listing.content.indexOf('href="' + dayOut.url + '"'));
+  assert.ok(global.content.includes('RCLRPT-24V633-5344.PDF') && global.content.includes('RCLRPT-26V067-4840.pdf'));
+  assert.ok(global.content.includes('https://www.samr.gov.cn/zw/zh/art/2024/art_91efdefa93ef40c6ae09debd2dd0da4a.html'));
+  assert.ok(global.content.includes('href="' + dayOut.url + '"'));
+  for (const ref of ['R/2023/065', 'R/2023/154', 'R/2023/297', 'R/2023/227', 'R/2024/120', 'R/2024/034', 'R/2026/052', 'A12/01545/23', 'SR/01468/26', 'REC-006564', 'Gai-4176', 'S2026M0079V']) {
+    assert.ok(global.content.includes(ref), ref + ' should appear in the global filings register');
+  }
+  assert.ok(article.content.includes('href="' + global.url + '"') && article.content.includes('href="' + dayOut.url + '"'));
+  assert.match(dayOut.content, /84\.7 kWh[\s\S]*76\.23 kWh[\s\S]*68\.607 kWh[\s\S]*3\.4 kWh/);
+  assert.match(dayOut.content, /64\.8 kWh[\s\S]*76\.5%/);
+  assert.match(dayOut.content, /Low Power Mode[\s\S]*not established a universal mileage threshold/);
+  assert.ok(dayOut.content.includes('MC-10187964-0001.pdf'));
+
   for (const link of ['/member/account/', '/member/dashboard/', '/join/', '/member/stories/', '/']) {
     assert.ok(article.content.includes('href="' + link + '"') && pages.some((page) => page.url === link), link);
   }

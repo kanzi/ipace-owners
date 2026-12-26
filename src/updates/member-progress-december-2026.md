@@ -20,17 +20,21 @@ We use a lot of AI, but we want humans to write back personally. We underestimat
 
 We were waiting for details of H572 [in November](/updates/member-progress-november-2026/). JLR told us the [UK recall](https://dot.report/recalls/R/2026/052) covers model years 2019 to 2021. JLR says the software change is permanent. For most affected owners, the effective charging limit will remain equivalent to today’s 90% limit.
 
-We don't think this is fair and there are still questions:
+**Update, 26 December 2026:** JLR’s [17 November filing with the US safety regulator](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf) answers part of our earlier questions. LG Energy Solution made cell-production changes by October 2020. JLR says cells made before those changes were installed in vehicles produced before model year 2022, and excludes cars from this US recall that already have replacement packs outside the affected population.
 
-- If I-PACEs from model year 2022 onwards can safely charge to 100%, what’s different about those cars? Could the same approach work on earlier models?
-- If a MY19-21 I-PACE gets a "full battery swap", will it still be capped at 90%?
-- Faulty modules were replaced free of charge after H441, H570 or H571. If you get a Traction Battery fault and a 72% limit after your warranty expires, who pays for diagnosis and replacement?
+That means the permanent restriction is not an inevitable feature of every early I-PACE. Why is a suitable replacement battery not offered as an alternative to the reduced capability? And who will pay for diagnosis and repair if a manufacturing-related fault occurs again after the battery warranty expires?
+
+The filing also describes a revised charging-power map, a further capacity reduction at high mileage, and a display change to show the revised maximum as 100%. We have compared the [high-voltage battery recall filings around the world](/updates/jlr-hv-filings-around-the-globe/) to see what remedies other owners have been offered.
 
 ## Will H572 affect me?
 
 How many of your regular journeys do you make that use close to your current capacity? Will you now need to make additional charges and detours and allow more time?
 
 We’ve built an **alpha H572 calculator**, and we need your help to check its estimates. It uses your Jaguar InControl journeys to compare a full charge with a 90% limit. If H570 or H571 has already limited your car to 90%, the calculator won’t take another 10% off.
+
+Jaguar’s [technical specification](https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2) lists 90 kWh gross and 84.7 kWh usable when new. In a simplified example, a battery with 85% State of Health would have around 72 kWh of unrestricted usable energy and 64.8 kWh under a 90% recall cap, about 76.5% of the original usable energy. This is not a measurement of any individual car; it separates normal ageing from the imposed restriction.
+
+See our [worked Winchester–Brighton day-out example](/updates/90-percent-charge-limit/) for the assumptions, different battery health scenarios and why a small predicted reserve is not the same as guaranteed usable miles. The car may also restrict functions when charge gets very low.
 
 **We don’t want to know where you go or when.** We have no intention of uploading your GPS locations or the dates and times of your journeys. Please don’t send us your journey files.
 
