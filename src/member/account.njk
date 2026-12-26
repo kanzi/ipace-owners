@@ -25,14 +25,12 @@ date: Last Modified
 			 <!-- Server-side auth container: member-auth.js verifies via /api/member-data -->
 			<div data-auth-container>
 
-				{{ authLoginGate("account-magic-email", "Sign in to view your account", "Enter your email address and we will send a secure sign-in link so you can access your membership details, track data for one or more vehicles, and manage your preferences.") }}
+				{{ authLoginGate("account-magic-email", "Sign in to view your account", "Enter your email address and we will send a secure sign-in link so you can manage your membership details and preferences or export your data.") }}
 
 				 <!-- Content — revealed by member-auth.js after server confirms auth -->
 				<div class="auth-content" data-auth-content hidden>
 					<div class="member-account-notices">
-						<section class="survey-dashboard-callout" data-member-survey-summary aria-live="polite">
-							<p>Loading member surveys…</p>
-						</section>
+						<section class="survey-dashboard-callout" data-member-survey-summary aria-live="polite" hidden></section>
 						{% include "partials/member-experience-callout.njk" %}
 					</div>
 					<div class="account-layout">
@@ -52,7 +50,8 @@ date: Last Modified
 								<dd style="margin:0;"><span data-member-profile-summary>Not recorded</span> <button class="link-button" type="button" data-edit-member-profile>Add contact details</button></dd>
 							</dl>
 							<div class="cluster" style="margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--color-border);">
-								<a href="/member/dashboard/" class="btn btn--primary btn--sm">Vehicle Data</a>
+								<a href="/member/dashboard/" class="btn btn--primary btn--sm">Vehicles</a>
+								<a href="/member/dashboard/#h572" class="btn btn--primary btn--sm" data-member-feature="incontrol-journeys" hidden>H572 journey calculator</a>
 								<a href="/member/surveys/" class="btn btn--primary btn--sm">Member surveys</a>
 								<a href="/member/stories/" class="btn btn--primary btn--sm" data-member-feature="owners-stories" hidden>Share your experience</a>
 								<button id="account-logout-btn" class="btn btn--secondary btn--sm" type="button">Sign out</button>
@@ -90,21 +89,6 @@ date: Last Modified
 								<div class="cluster"><button class="btn btn--primary" type="submit">Save contact details</button><button class="btn btn--secondary" type="button" data-close-member-profile>Cancel</button></div>
 								<p data-member-profile-status role="status" aria-live="polite"></p>
 							</form>
-						</div>
-
-						<div class="dashboard-panel account-layout__wide">
-							<div class="dashboard-panel__header">
-								<div>
-									<h2 class="dashboard-panel__title">Your vehicles</h2>
-									<p class="dashboard-panel__lede">Registered I-PACE records attached to your member account.</p>
-								</div>
-								<a href="/member/submit-vehicle-data/" class="btn btn--primary btn--sm">Add another vehicle</a>
-							</div>
-							<div data-vehicle-container>
-								<div data-vehicle-list>
-									<p style="color:var(--color-text-muted); font-size:var(--text-sm);">Loading...</p>
-								</div>
-							</div>
 						</div>
 
 						<div class="dashboard-panel account-layout__wide">

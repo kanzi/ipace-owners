@@ -7,16 +7,16 @@ var test = require('node:test');
 
 var repoRoot = path.join(__dirname, '..');
 
-test('header exposes one My Data account action without exposing the member email', function () {
+test('header exposes one My Account account action without exposing the member email', function () {
   var header = fs.readFileSync(path.join(repoRoot, 'src/_includes/partials/header.njk'), 'utf8');
   var mobileNav = fs.readFileSync(path.join(repoRoot, 'src/_includes/partials/mobile-nav.njk'), 'utf8');
   var identityJs = fs.readFileSync(path.join(repoRoot, 'src/assets/js/identity.js'), 'utf8');
   var css = fs.readFileSync(path.join(repoRoot, 'src/assets/css/site.css'), 'utf8');
 
   assert.match(header, /data-requires-guest[\s\S]*>\{\{ item\.label \}\}<\/a>/);
-  assert.equal((header.match(/>My Data<\/a>/g) || []).length, 1);
+  assert.equal((header.match(/>My Account<\/a>/g) || []).length, 1);
   assert.equal((header.match(/>Dashboard<\/a>/g) || []).length, 0);
-  assert.match(header, /href="\/member\/account\/" class="btn btn--sm btn--primary" data-requires-auth[^>]*>My Data<\/a>/);
+  assert.match(header, /href="\/member\/account\/" class="btn btn--sm btn--primary" data-requires-auth[^>]*>My Account<\/a>/);
   assert.doesNotMatch(header, /identity-user-display/);
   assert.match(header, /id="identity-mobile-header-login-btn"[^>]+href="\/member\/account\/"[^>]*>Sign in<\/a>/);
   assert.match(header, /aria-label="Member breadcrumb"/);

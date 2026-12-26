@@ -94,6 +94,10 @@ func routeAPI(w http.ResponseWriter, r *http.Request) {
 		SubmitJoin(w, r)
 	case "/api/submit-vehicle-basics":
 		SubmitVehicleBasics(w, r)
+	case "/api/member/journeys":
+		MemberJourneys(w, r)
+	case "/api/admin/journeys":
+		AdminJourneys(w, r)
 	case "/api/submit-soh":
 		SubmitSOH(w, r)
 	case "/api/upsert-service-event":

@@ -29,13 +29,14 @@
             >{{ item.label }}</a>
           {% endif %}
         {% endfor %}
+        <a href="/member/dashboard/" class="site-nav__link" data-nav-link data-requires-auth style="display:none">My I-PACE Data</a>
       </nav>
 
       <!-- Header actions -->
       <div class="site-header__actions">
         <div class="identity-controls">
           <a id="identity-login-btn" class="btn btn--sm btn--ghost" href="/member/account/">Sign in</a>
-          <a href="/member/account/" class="btn btn--sm btn--primary" data-requires-auth style="display:none">My Data</a>
+          <a href="/member/account/" class="btn btn--sm btn--primary" data-requires-auth style="display:none">My Account</a>
           <a href="/admin/" class="btn btn--sm btn--ghost" data-requires-admin style="display:none">Admin</a>
           <button id="identity-logout-btn" class="btn btn--sm btn--ghost" type="button" style="display:none">Sign out</button>
         </div>

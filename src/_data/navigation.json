@@ -19,7 +19,8 @@
     { "label": "Join", "url": "/join/", "highlight": true }
   ],
   "member": [
-    { "label": "My Data", "url": "/member/account/" },
+    { "label": "My Account", "url": "/member/account/" },
+    { "label": "My I-PACE Data", "url": "/member/dashboard/" },
     { "label": "Add Vehicle", "url": "/member/submit-vehicle-data/" },
     {
       "label": "Member experiences",

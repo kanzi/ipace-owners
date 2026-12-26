@@ -1183,12 +1183,9 @@
           if (window.ipaceRefreshMemberNotifications) window.ipaceRefreshMemberNotifications();
           return;
         }
-        setNotification("survey:none:v1");
-        root.innerHTML =
-          '<div class="survey-dashboard-callout__content"><div class="survey-dashboard-callout__message"><h2 class="survey-dashboard-callout__title">Member surveys</h2><p>There are no open surveys right now.</p></div></div><div class="survey-dashboard-callout__actions">' +
-          historyAction +
-          "</div>";
-        if (window.ipaceRefreshMemberNotifications) window.ipaceRefreshMemberNotifications();
+        setNotification(null);
+        root.hidden = true;
+        root.replaceChildren();
         return;
       }
       setNotification("survey:open:" + active.map(function (result) { return result.survey.id; }).sort().join("."));
@@ -1218,7 +1215,10 @@
           render(data.surveys);
         })
         .catch(function () {
-          root.textContent = "Member surveys are currently unavailable.";
+          root.hidden = true;
+          root.replaceChildren();
+          delete root.dataset.memberNotification;
+          delete root.dataset.notificationId;
         });
     }
     function start() {
