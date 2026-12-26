@@ -14,9 +14,17 @@ illustrative figures as real data.
   query canonical member records from the browser.
 - Show only metrics supported by fields currently collected. Use a clear "Not collected"
   state where a value has no eligible observations, and do not render sample percentages.
-- Include owners contributing data, cars registered, latest average reported SoH, total SoH
-  readings, service/fault records logged, cars with repeat readings, and average
-  first-to-latest SoH change.
+- Include owners contributing data, cars registered, cars with eligible SoH, latest reported SoH
+  mean, median and repeated mode(s), total SoH readings, service/fault records logged, cars with
+  repeat readings, and average first-to-latest SoH change. Calculate central tendency from the
+  same latest eligible reading per car; return every tied mode, or no mode if no value repeats.
+- Publish fixed SoH cohort tables for mileage at the latest measurement, model year, and the two
+  dimensions combined. Use mileage in miles, never the vehicle's current odometer as a substitute.
+  Bands: under 25,000, 25,000–49,999, 50,000–74,999, 75,000–99,999, 100,000+ miles.
+  Publish only groups with at least ten eligible cars. Include count, mean and median SoH,
+  plus approximate median age at measurement (measurement year minus model year) only where
+  at least ten age estimates exist; do not guess missing values. These are descriptive cohorts,
+  not age or mileage-controlled causal estimates. Never expose individual observations.
 - Include a visible disclaimer explaining:
   - voluntary submission bias,
   - verification levels,

@@ -241,21 +241,36 @@ type publicDistributionBucket struct {
 	Count int    `json:"count"`
 }
 
+// publicSOHCohort contains only aggregated, thresholded observations.
+type publicSOHCohort struct {
+	Label                string   `json:"label"`
+	Count                int      `json:"count"`
+	AverageReportedSOH   *float64 `json:"averageReportedSoh"`
+	MedianReportedSOH    *float64 `json:"medianReportedSoh"`
+	ApproxMedianAgeYears *float64 `json:"approxMedianAgeYears,omitempty"`
+}
+
 type publicStatsSnapshot struct {
-	SchemaVersion         int                        `json:"schemaVersion"`
-	GeneratedAt           time.Time                  `json:"generatedAt"`
-	JoinedOwners          int                        `json:"joinedOwners"`
-	RegisteredMembers     int                        `json:"registeredMembers"`
-	OwnersContributed     int                        `json:"ownersContributed"`
-	VehiclesRegistered    int                        `json:"vehiclesRegistered"`
-	VehiclesWithSOH       int                        `json:"vehiclesWithSoh"`
-	SOHReadings           int                        `json:"sohReadings"`
-	ServiceEventsLogged   int                        `json:"serviceEventsLogged"`
-	VehiclesWithRepeatSOH int                        `json:"vehiclesWithRepeatSoh"`
-	AverageReportedSOH    *float64                   `json:"averageReportedSoh,omitempty"`
-	AverageSOHChange      *float64                   `json:"averageSohChange,omitempty"`
-	SOHDistribution       []publicDistributionBucket `json:"sohDistribution"`
-	ModelYearDistribution []publicDistributionBucket `json:"modelYearDistribution"`
+	SchemaVersion            int                        `json:"schemaVersion"`
+	GeneratedAt              time.Time                  `json:"generatedAt"`
+	JoinedOwners             int                        `json:"joinedOwners"`
+	RegisteredMembers        int                        `json:"registeredMembers"`
+	OwnersContributed        int                        `json:"ownersContributed"`
+	VehiclesRegistered       int                        `json:"vehiclesRegistered"`
+	VehiclesWithSOH          int                        `json:"vehiclesWithSoh"`
+	SOHReadings              int                        `json:"sohReadings"`
+	ServiceEventsLogged      int                        `json:"serviceEventsLogged"`
+	VehiclesWithRepeatSOH    int                        `json:"vehiclesWithRepeatSoh"`
+	AverageReportedSOH       *float64                   `json:"averageReportedSoh,omitempty"`
+	MedianReportedSOH        *float64                   `json:"medianReportedSoh,omitempty"`
+	ModalReportedSOH         []float64                  `json:"modalReportedSoh"`
+	SOHModeCount             int                        `json:"sohModeCount"`
+	SOHByMileage             []publicSOHCohort          `json:"sohByMileage"`
+	SOHByModelYear           []publicSOHCohort          `json:"sohByModelYear"`
+	SOHByModelYearAndMileage []publicSOHCohort          `json:"sohByModelYearAndMileage"`
+	AverageSOHChange         *float64                   `json:"averageSohChange,omitempty"`
+	SOHDistribution          []publicDistributionBucket `json:"sohDistribution"`
+	ModelYearDistribution    []publicDistributionBucket `json:"modelYearDistribution"`
 }
 
 type stringArray []string

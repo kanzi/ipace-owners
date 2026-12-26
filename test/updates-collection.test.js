@@ -84,6 +84,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.match(dayOut.content, /84\.7 kWh[\s\S]*76\.23 kWh[\s\S]*68\.607 kWh[\s\S]*3\.4 kWh/);
   assert.match(dayOut.content, /64\.8 kWh[\s\S]*76\.5%/);
   assert.ok(dayOut.content.includes('href="/evidence-dashboard/"'));
+  assert.ok(dayOut.content.includes('data-public-stat="medianReportedSoh"'));
+  assert.ok(dayOut.content.includes('data-public-stat="modalReportedSoh"'));
   assert.match(dayOut.content, /314 eligible State of Health readings from 300 of the 1,735 registered cars[\s\S]*88\.5%/);
   assert.match(dayOut.content, /95% SoH[\s\S]*21 miles[\s\S]*88\.5% SoH[\s\S]*4\.5 kWh/);
   assert.match(dayOut.content, /Low Power Mode[\s\S]*not established a universal mileage threshold/);

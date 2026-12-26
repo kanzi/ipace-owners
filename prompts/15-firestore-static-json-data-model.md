@@ -82,7 +82,11 @@ emitted into `_site/`.
 Any future snapshot location must preserve the same anonymisation, verification, exclusion,
 and cache-version rules.
 The public statistics snapshot includes both `joinedOwners` and `registeredMembers` aggregates,
-plus consent-filtered vehicle, SoH-reading, and service/fault-record counts.
+plus consent-filtered vehicle, SoH-reading, and service/fault-record counts. Its latest-reading SoH
+summary contains mean, median, repeated modal values and frequency, plus fixed mileage-at-measurement,
+model-year and combined cohort summaries (minimum ten eligible cars per cohort). Approximate age
+is measurement year minus model year and requires ten eligible age estimates for the cohort.
+Do not return raw readings, current mileage substitutes or arbitrary user-level filters.
 Derive the headline `joinedOwners` count from contact-consenting Join submissions, deduplicating
 case-insensitively and treating `+tag` aliases as the same address. Obtain `registeredMembers`
 separately from the complete, paginated Firebase Authentication user list. Show "Since 17th July

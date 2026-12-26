@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -126,6 +127,9 @@ func TestAggregatePublicStatsUsesLatestConsentedReadings(t *testing.T) {
 	}
 	if got.AverageReportedSOH == nil || *got.AverageReportedSOH != 85 {
 		t.Fatalf("AverageReportedSOH = %v", got.AverageReportedSOH)
+	}
+	if got.MedianReportedSOH == nil || *got.MedianReportedSOH != 85 || len(got.ModalReportedSOH) != 0 || got.SOHModeCount != 0 {
+		t.Fatalf("latest-only median/mode = %+v", got)
 	}
 	if got.AverageSOHChange == nil || *got.AverageSOHChange != -10 {
 		t.Fatalf("AverageSOHChange = %v", got.AverageSOHChange)
@@ -255,5 +259,73 @@ func TestPublicStatsJSONContainsNoMemberOrVehicleIdentifiers(t *testing.T) {
 		if strings.Contains(string(encoded), privateField) {
 			t.Fatalf("public snapshot contains private field %q: %s", privateField, encoded)
 		}
+	}
+}
+
+func TestReportedSOHMedianAndModes(t *testing.T) {
+	if medianSOH(nil) != nil {
+		t.Fatal("empty median must be absent")
+	}
+	if got := medianSOH([]float64{90.2, 80, 90.1, 100}); got == nil || *got != 90.15 {
+		t.Fatalf("median = %v", got)
+	}
+	if got := medianSOH([]float64{92, 89, 91}); got == nil || *got != 91 {
+		t.Fatalf("median = %v", got)
+	}
+	if got, n := reportedSOHModes([]float64{92, 90, 92, 90, 94}); !reflect.DeepEqual(got, []float64{90, 92}) || n != 2 {
+		t.Fatalf("modes = %v x%d", got, n)
+	}
+	if got, n := reportedSOHModes([]float64{91, 89, 90}); len(got) != 0 || n != 0 {
+		t.Fatalf("unique values mode = %v x%d", got, n)
+	}
+	if got, n := reportedSOHModes([]float64{0, 0, 90}); !reflect.DeepEqual(got, []float64{0}) || n != 2 {
+		t.Fatalf("zero mode = %v x%d", got, n)
+	}
+}
+
+func TestAggregateSOHCohortsUseLatestMeasurementMileageAndSuppressSmallGroups(t *testing.T) {
+	now := time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)
+	value := func(v float64) *float64 { return &v }
+	miles := func(v int) *int { return &v }
+	var vehicles []vehicleRecord
+	var readings []batteryReadingRecord
+	for i := 0; i < 11; i++ {
+		id := string(rune('a' + i))
+		vehicles = append(vehicles, vehicleRecord{ID: id, UserEmailHash: "yes", Vehicle: vehicleDetails{ModelYear: "2020", Mileage: miles(110000)}, Review: reviewRecord{Status: "new"}})
+		readings = append(readings, batteryReadingRecord{VehicleID: id, Battery: batteryDetails{MeasuredAt: "2024-01-01", StateOfHealth: value(98), MileageAtMeasurement: miles(10000)}, Review: reviewRecord{Status: "new"}})
+		current := 90.0
+		if i == 10 {
+			current = 80
+		}
+		readingMileage := miles(60000)
+		if i == 10 {
+			readingMileage = nil
+		}
+		readings = append(readings, batteryReadingRecord{VehicleID: id, Battery: batteryDetails{MeasuredAt: "2026-12-01", StateOfHealth: value(current), MileageAtMeasurement: readingMileage}, Review: reviewRecord{Status: "new"}})
+	}
+	// A non-consented car cannot change any statistics. A small eligible model year is omitted from cohort summaries.
+	vehicles = append(vehicles, vehicleRecord{ID: "private", UserEmailHash: "no", Vehicle: vehicleDetails{ModelYear: "2020"}}, vehicleRecord{ID: "small", UserEmailHash: "yes", Vehicle: vehicleDetails{ModelYear: "2021"}})
+	readings = append(readings, batteryReadingRecord{VehicleID: "private", Battery: batteryDetails{StateOfHealth: value(1), MeasuredAt: "2026-12-01", MileageAtMeasurement: miles(60000)}}, batteryReadingRecord{VehicleID: "small", Battery: batteryDetails{StateOfHealth: value(95), MeasuredAt: "2026-12-01", MileageAtMeasurement: miles(10000)}})
+	got := aggregatePublicStats(vehicles, readings, nil, map[string]bool{"yes": true}, 2, 1, now)
+	if got.VehiclesWithSOH != 12 || got.SOHModeCount != 10 || !reflect.DeepEqual(got.ModalReportedSOH, []float64{90}) || *got.MedianReportedSOH != 90 {
+		t.Fatalf("latest aggregate = %+v", got)
+	}
+	for _, rows := range [][]publicSOHCohort{got.SOHByMileage, got.SOHByModelYear, got.SOHByModelYearAndMileage} {
+		if len(rows) != 1 || *rows[0].MedianReportedSOH != 90 || rows[0].ApproxMedianAgeYears == nil || *rows[0].ApproxMedianAgeYears != 6 {
+			t.Fatalf("cohort = %+v", rows)
+		}
+	}
+	if got.SOHByMileage[0].Count != 10 || got.SOHByMileage[0].Label != "50,000–74,999 miles" || got.SOHByModelYear[0].Count != 11 || got.SOHByModelYearAndMileage[0].Count != 10 {
+		t.Fatalf("cohort counts = %+v", got)
+	}
+}
+
+func TestAggregateSOHDoesNotReintroduceExcludedReadingFromEmbeddedBattery(t *testing.T) {
+	value := 87.0
+	vehicle := vehicleRecord{ID: "v", UserEmailHash: "yes", Battery: batteryDetails{StateOfHealth: &value, MeasuredAt: "2026-12-01"}}
+	explicit := batteryReadingRecord{VehicleID: "v", Battery: vehicle.Battery, Review: reviewRecord{Status: "excluded"}}
+	got := aggregatePublicStats([]vehicleRecord{vehicle}, []batteryReadingRecord{explicit}, nil, map[string]bool{"yes": true}, 1, 1, time.Now())
+	if got.VehiclesWithSOH != 0 || got.AverageReportedSOH != nil || got.MedianReportedSOH != nil || len(got.ModalReportedSOH) != 0 {
+		t.Fatalf("excluded reading reintroduced: %+v", got)
 	}
 }

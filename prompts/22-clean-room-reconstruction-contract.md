@@ -428,12 +428,18 @@ keys where applicable, and `{ status, verificationLevel }` review metadata. Pres
   day counts, ownership keys, timestamps, and review metadata.
 - Member snapshots contain `identityUserId`, `email`, `generatedAt`, `joinRecords[]`,
   `vehicleRecords[]`, `batteryReadings[]`, and `serviceEvents[]`.
-- Public statistics currently use `schemaVersion: 6` and contain `generatedAt`, `joinedOwners`,
+- Public statistics currently use `schemaVersion: 7` and contain `generatedAt`, `joinedOwners`,
   `registeredMembers`,
   `ownersContributed`, `vehiclesRegistered`, `vehiclesWithSoh`, `sohReadings`,
   `serviceEventsLogged`,
-  `vehiclesWithRepeatSoh`, optional `averageReportedSoh`, optional `averageSohChange`, and
-  `{ label, count }[]` arrays for `sohDistribution` and `modelYearDistribution`.
+  `vehiclesWithRepeatSoh`, optional `averageReportedSoh`, optional `averageSohChange`,
+  optional `medianReportedSoh`, `modalReportedSoh` (all tied repeated values, empty when none),
+  `sohModeCount` (zero if no mode), and `{ label, count }[]` arrays for `sohDistribution` and
+  `modelYearDistribution`. Include `sohByMileage`, `sohByModelYear`, and
+  `sohByModelYearAndMileage` arrays of `{ label, count, averageReportedSoh, medianReportedSoh,
+  approxMedianAgeYears? }`; use exactly one latest eligible reading per car, measurement mileage,
+  approximate age from model year and measurement year, and omit cohorts under ten cars.
+  Do not restore excluded/deleted explicit measurements from a legacy embedded vehicle reading.
 
 Use Firestore timestamps for canonical timestamps and RFC 3339 JSON serialization. Optional
 values must remain absent/null rather than becoming fabricated zero measurements. Full VINs
@@ -770,7 +776,7 @@ Preserve the December member update’s dated 26 December additions and the Brig
 example at `/updates/90-percent-charge-limit/`: 90 kWh gross, 84.7 kWh original usable,
 separate illustrative SoH and recall-cap assumptions, corrected reserve calculation,
 the dated aggregate SoH distribution and 88.5% mean from the public Evidence Dashboard,
-and caveats about low-charge feature limitations. Preserve the new
+the live summary of eligible-car count, mean, median and mode, and caveats about low-charge feature limitations. Preserve the new
 `/updates/jlr-hv-filings-around-the-globe/` article, its existing motorway convoy hero,
 cross-links and evidence-first regional comparison from prompt 04. These are editorial
 changes only; no member data, calculator runtime, or external integrations change.

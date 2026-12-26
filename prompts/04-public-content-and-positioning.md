@@ -541,7 +541,10 @@ Include the dated 26 December 14:28 UTC snapshot from the public Evidence Dashbo
 (201 at 90–100%, 72 at 80–89.9%, 20 at 70–79.9%, seven below 70%). State the voluntary,
 self-reported, consented and across-model-year sample limitations; 90% is a rounded illustrative
 case, not the mean. Include 88.5% sensitivity (75.0/67.5 kWh; about nine miles capped and 4.5 kWh
-short of reserve), and the 95% comparison (about 21 miles capped, narrowly meets reserve).
+short of reserve), and the 95% comparison (about 21 miles capped, narrowly meets reserve). Embed the
+shared live SoH-summary partial with latest eligible car count, reading count, mean, median and
+repeated mode(s) from the public API, labelled separately from the dated snapshot. Link the
+Evidence Dashboard for mileage, model-year and combined cohorts; keep the fixed journey example.
 Label the calculation as illustrative and never apply the degradation or cap twice. Explain
 why neither a 10-mile nor a 40-mile reserve flags a new top-up. Distinguish estimates from
 recorded charging stops and guaranteed usable distance. Explain the handbook-documented

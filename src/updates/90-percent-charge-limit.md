@@ -51,6 +51,8 @@ Our [Evidence Dashboard](/evidence-dashboard/) gives us a better starting point 
 
 Two thirds of the cars with readings are at 90% or above, but the average is pulled below 90%. We use 90% as a rounded, illustrative case close to the reported mean, rather than assume 95%. These are voluntary, consented, potentially self-reported measurements across model years, not a representative sample of the affected recall population; the exact median is not available from these grouped figures. The dashboard continues to update.
 
+{% include "partials/live-soh-summary.njk" %}
+
 | State of Health | Estimated unrestricted usable energy | Estimated energy at 90% limit |
 | ---: | ---: | ---: |
 | 100% | 84.7 kWh | 76.2 kWh |
