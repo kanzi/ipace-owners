@@ -86,7 +86,14 @@ try {
     await page.fill('#j-away','0.90');
     await page.fill('#j-home','0.10');
     await page.fill('#j-power','100');
-    await expect(page.locator('#j-reserve')).toHaveValue('20');
+    await expect(page.locator('#j-reserve')).toHaveValue('charge10');
+    await expect(page.locator('[data-energy-headline]')).toContainText('10% of available charge left');
+    if (process.env.IMPACT_SHOTS) await page.locator('[data-energy-settings]').screenshot({path:process.env.IMPACT_SHOTS + '/reserve' + width + '.png'});
+    await page.selectOption('#j-reserve','charge20');
+    await expect(page.locator('[data-energy-headline]')).toContainText('10% charge reserve on arrival');
+    await expect(page.locator('[data-energy-headline]')).toContainText('20% of available charge left');
+    await page.selectOption('#j-reserve','20');
+    await expect(page.locator('[data-energy-headline]')).toContainText('20 mi left');
     await expect(page.locator('.journey-arrivals tbody tr')).toHaveCount(5);
     await page.selectOption('#j-reserve','40');
     await expect(page.locator('[data-energy-headline]')).toContainText('40 mi left');

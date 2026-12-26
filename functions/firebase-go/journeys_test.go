@@ -186,6 +186,30 @@ func TestJourneyReturnTotals(t *testing.T) {
 	}
 }
 
+func TestJourneyArrivalCharge10Totals(t *testing.T) {
+	s := sampleJourneySummary()
+	s.Returns = []int64{1, 0, 1, 1, 0}
+	s.ArrivalCharge10 = []int64{1, 0, 1}
+	legacy := s
+	legacy.ArrivalCharge10 = nil
+	totals := aggregateJourneys([]journeySummary{s, s, legacy})["measured"]
+	a := totals.ArrivalCharge10
+	if len(a) != 3 || a[0] != 2 || a[1] != 0 || a[2] != 2 || totals.Returns[0] != 3 {
+		t.Fatal("percentage denominator must exclude legacy summaries")
+	}
+	for _, bad := range [][]int64{{}, {1, 0}, {2, 0, 1}, {1, 1, 0}, {1, 0, 2}, {1, -1, 0}} {
+		s.ArrivalCharge10 = bad
+		if s.valid() {
+			t.Fatal("invalid 10% summary accepted")
+		}
+	}
+	s.ArrivalCharge10 = []int64{1, 0, 1}
+	s.Returns = nil
+	if s.valid() {
+		t.Fatal("percentage summary without matched return count accepted")
+	}
+}
+
 func TestJourneyHistoryBoundary(t *testing.T) {
 	summary := sampleJourneySummary()
 	row := journeyRow{Key: strings.Repeat("a", 32), DayKey: strings.Repeat("b", 32), Period: "before", Seconds: 1800, Metres: 10000, EnergyWh: 2000, RegenWh: -1, SpeedTenths: -1}

@@ -480,7 +480,7 @@ after approval or revocation. Public Stories access has no effect on the calcula
 Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dashboards.
 Keep optional `journeySummaries` and their `privateJourneys` pages keyed by vehicle ID
 outside public and member snapshots. Only explicit save sends keyed day and trip
-hashes, optional numeric return links and selected measurements. Contributions can include the four fixed reserve counts and matched total from prompt 16. Private saves exclude this car from totals.
+hashes, optional numeric return links and selected measurements. Contributions can include the four fixed distance reserve counts and matched total from prompt 16, plus optional fixed 10% arrival-charge counts before and after the cap. Private saves exclude this car from totals.
 Follow prompts 15 and 16 for ownership, hashing, records and totals. Explicit save
 replaces a contribution. Vehicle deletion removes it in the same batch. No new bucket,
 index, secret, external service, file upload or public aggregate endpoint is required.

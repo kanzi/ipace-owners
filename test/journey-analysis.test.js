@@ -211,6 +211,26 @@ test('distance reserve compares each threshold independently, including exact eq
   }
 });
 
+test('10% of each scenario budget preserves the warning reserve; fixed counts are independent of selected option', () => {
+  const data = {trips:[81,82,90,91,100].map(energy=>({km:energy*mile,energy}))};
+  const result=compareReturns(data,options,100,100,0,0.1);
+  assert.deepEqual([...result.arrivalCharge10],[5,2,4]);
+  assert.equal(result.scenarios[0].over,2);
+  assert.equal(result.scenarios[1].over,4);
+  assert.equal(result.scenarios[1].extra,2);
+  assert.equal(result.scenarios[1].added,28);
+  const distance=compareReturns(data,options,100,100,20*mile);
+  assert.deepEqual([...distance.arrivalCharge10],[5,2,4]);
+  const conservative=compareReturns(data,options,100,100,0,0.2);
+  assert.equal(conservative.scenarios[0].over,5);
+  assert.equal(conservative.scenarios[1].extra,0);
+  assert.deepEqual([...conservative.arrivalCharge10],[5,2,4]);
+  const sample=compareReturns({trips:[{km:88*mile,energy:33.44,outing:1},{km:88*mile,energy:36.96,outing:1}]},options,84.7,95,0,0.1);
+  assert.deepEqual([...sample.arrivalCharge10],[1,0,1]);
+  assert.equal(sample.scenarios[1].extra,1);
+  assert.equal(sample.scenarios[1].added.toFixed(1),'5.2');
+});
+
 test('a missing distance excludes the whole return and a broken chain cannot become a return', () => {
   const trips=[{km:80*mile,energy:33,outing:1},{km:NaN,seconds:7200,energy:34,outing:1},{km:8,energy:3}];
   const model=compareReturns({trips},{...options,speed:0},84,85,0);

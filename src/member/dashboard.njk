@@ -200,13 +200,15 @@ date: Last Modified
     <div data-preview hidden>
       <div class="journey-fields" data-energy-settings>
           <div class="form-group"><label for="j-capacity">Usable kWh when new</label>
-            <input id="j-capacity" type="number" min="1" max="150" step="0.1" value="84" aria-describedby="j-capacity-note">
-            <span id="j-capacity-note" class="form-hint">84 kWh is an example. Check your original usable capacity.</span></div>
+            <input id="j-capacity" type="number" min="1" max="150" step="0.1" value="84.7" aria-describedby="j-capacity-note">
+            <span id="j-capacity-note" class="form-hint"><a href="https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2">Jaguar’s specification</a> gives 84.7 kWh usable when new. Adjust if needed.</span></div>
           <div class="form-group">
-            <label for="j-reserve">How much range do you want left on arrival?</label>
+            <label for="j-reserve">How much charge or range do you want left on arrival?</label>
             <select id="j-reserve">
+              <option value="charge10" selected>10% charge · First warning</option>
+              <option value="charge20">20% charge · More conservative</option>
               <option value="40">40 mi · Comfortable</option>
-              <option value="20" selected>20 mi · Reduced reserve</option>
+              <option value="20">20 mi · Reduced reserve</option>
               <option value="10">10 mi · Minimum</option>
               <option value="custom">Custom distance</option>
             </select>
@@ -214,7 +216,7 @@ date: Last Modified
               <label for="j-custom">Arrival reserve (<span data-reserve-unit>mi</span>)</label>
               <input type="number" id="j-custom" min="0" max="1000" step="any" required>
             </div>
-            <span class="form-hint">Planning distances only. The car’s low-power warning may differ.</span>
+            <span class="form-hint">Percentages refer to each scenario’s available usable charge. <a href="https://www.jaguar.com/en-us/jdx/all-models/i-pace/electric-vehicles/faqs.html">Jaguar’s FAQ</a> describes its first low-charge warning at 10%; the handbook does not specify a universal Low Power Mode threshold. These are planning estimates, not guaranteed safe range.</span>
           </div>
       </div>
       <div data-energy-headline aria-live="polite"></div>
@@ -237,7 +239,7 @@ date: Last Modified
         <div data-energy-report aria-live="polite"></div>
         <p class="journey-note">These are alternative limits. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start for each comparison at the selected limit. Costs assume only the extra energy is bought away from home, ignoring charging losses, fees and detours.</p>
       </details>
-      <p class="journey-note" data-contribution-note>Save the combined journeys for this car and contribute distance-based totals to group statistics. We include counts of matched returns newly needing a top-up at 40, 20, 10 and zero miles. Your chosen reserve and prices stay on this device. Each record has a sequence number, keyed day and journey hashes, a return journey number where matched, duration, limit period and available distance, average speed, energy used and regeneration. Hashes let us match overlaps. These records are linked to your car. No files, locations, exact dates or clock times are sent. You can delete all saved journeys for this car here.</p>
+      <p class="journey-note" data-contribution-note>Save the combined journeys for this car and contribute journey totals to group statistics. We include counts of matched returns below a 10% charge reserve before and after the 90% cap, and newly needing a top-up at 40, 20, 10 and zero miles. Your chosen reserve and prices stay on this device. Each record has a sequence number, keyed day and journey hashes, a return journey number where matched, duration, limit period and available distance, average speed, energy used and regeneration. Hashes let us match overlaps. These records are linked to your car. No files, locations, exact dates or clock times are sent. You can delete all saved journeys for this car here.</p>
       <div class="cluster"><button class="btn btn--primary" data-save type="button">Save journeys and contribute</button>
       <button class="btn btn--secondary" data-clear type="button">Discard preview</button></div>
     </div>

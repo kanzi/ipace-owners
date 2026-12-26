@@ -386,11 +386,11 @@ Otherwise label comparisons as individual legs. Reimport overlapping files toget
 to link older ungrouped records. A linked return uses one full start and no charging
 between legs. Exclude a return if a distance is missing and no speed was provided.
 
-Use 20 miles by default, 40, 10 or a custom distance including zero. Convert presets
+Use a 10% charge reserve by default, based on Jaguar’s first low-charge warning. Also offer 20% charge, 40, 20, 10 miles or a custom distance including zero. Convert distance presets
 to equivalent km. Show arrival bands of 40+, 20 to under 40, over 10 to under 20,
 zero through 10 and insufficient energy. These are planning thresholds, independent
-of vehicle warnings. Multiply original usable kWh (editable example 84) by current
-SoH and starting charge (100%, 90%, 80% or 72%). Add reserve distance times the
+of vehicle warnings. Multiply original usable kWh (Jaguar’s 84.7 kWh specification, editable) by current
+SoH and starting charge (100%, 90%, 80% or 72%). For a percentage reserve, reserve that fraction of each scenario’s charge budget; for distance, add reserve distance times the
 return’s total kWh divided by distance to energy demand. If energy is incomplete,
 use entered consumption or capacity at current SoH divided by current full range.
 Count only crossings from sufficient at 100% to insufficient at the selected limit
@@ -399,7 +399,7 @@ as new top-ups. Compare shortfalls in kWh including increased existing deficits.
 Optional row field `outing` points to the one-based import index of the first leg
 of a linked return. Require a self-referencing first leg and at least two rows.
 A contribution may include `returns`, five integers comprising matched comparable
-returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge.
+returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge. Also store optional `arrivalCharge10`: three integers (matched total, below 10% at 100%, below 10% at 90%). Percentage reserves use each scenario’s available usable charge. Exclude legacy summaries without this field from the percentage denominator.
 Each count is independent and bounded by the matched total. Aggregate by distance
 source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
 

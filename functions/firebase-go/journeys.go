@@ -37,7 +37,9 @@ type journeyGroup struct {
 
 type journeySummary struct {
 	// Matched returns, then new top-ups at 40, 20, 10 and zero miles.
-	Returns           []int64        `json:"returns,omitempty" firestore:"returns,omitempty"`
+	Returns []int64 `json:"returns,omitempty" firestore:"returns,omitempty"`
+	// Optional matched total, below 10% at full charge, below 10% at 90%.
+	ArrivalCharge10   []int64        `json:"arrivalCharge10,omitempty" firestore:"arrivalCharge10,omitempty"`
 	ConsumptionTenths int64          `json:"consumptionTenths" firestore:"consumptionTenths"`
 	Version           int64          `json:"version" firestore:"version"`
 	Unit              string         `json:"unit" firestore:"unit"`
@@ -91,6 +93,12 @@ func (s journeySummary) valid() bool {
 			if n < 0 || n > s.Returns[0] {
 				return false
 			}
+		}
+	}
+	if s.ArrivalCharge10 != nil {
+		a := s.ArrivalCharge10
+		if len(a) != 3 || len(s.Returns) != 5 || a[0] != s.Returns[0] || a[1] < 0 || a[2] < a[1] || a[2] > a[0] {
+			return false
 		}
 	}
 	return true
@@ -188,9 +196,10 @@ func storeJourneys(ctx context.Context, uid, method string, input journeyRequest
 }
 
 type journeyTotals struct {
-	Returns  []int64        `json:"returns,omitempty"`
-	Vehicles int            `json:"vehicles"`
-	Groups   []journeyGroup `json:"groups"`
+	Returns         []int64        `json:"returns,omitempty"`
+	ArrivalCharge10 []int64        `json:"arrivalCharge10,omitempty"`
+	Vehicles        int            `json:"vehicles"`
+	Groups          []journeyGroup `json:"groups"`
 }
 
 func aggregateJourneys(summaries []journeySummary) map[string]*journeyTotals {
@@ -214,6 +223,14 @@ func aggregateJourneys(summaries []journeySummary) map[string]*journeyTotals {
 			}
 			for i, n := range summary.Returns {
 				t.Returns[i] += n
+			}
+		}
+		if summary.ArrivalCharge10 != nil {
+			if t.ArrivalCharge10 == nil {
+				t.ArrivalCharge10 = make([]int64, 3)
+			}
+			for i, n := range summary.ArrivalCharge10 {
+				t.ArrivalCharge10[i] += n
 			}
 		}
 		for _, g := range summary.Groups {

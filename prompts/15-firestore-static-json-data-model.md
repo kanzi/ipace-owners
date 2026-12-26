@@ -185,7 +185,7 @@ band-level regeneration, broad speed counts and fixed return comparisons as extr
 Optional row field `outing` points to the one-based import index of the first leg
 of a linked return. Require a self-referencing first leg and at least two rows.
 A contribution may include `returns`, five integers comprising matched comparable
-returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge.
+returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge. Optional `arrivalCharge10` stores matched total, below 10% at full charge and below 10% at 90%; its total equals `returns[0]`. Legacy missing values are omitted from the percentage comparison denominator.
 Each count is independent and bounded by the matched total. Aggregate by distance
 source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
 

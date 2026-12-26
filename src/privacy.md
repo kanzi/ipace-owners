@@ -41,7 +41,7 @@ Depending on what you choose to provide, we may collect:
   previous contribution for this car. **Save journeys and contribute** also stores
   your range, units, speed or consumption assumptions and totals by distance band
   and period for the admin group report. We include the number of matched returns
-  analysed and how many newly need a top-up at 40, 20, 10 and zero miles of reserve.
+  analysed, how many fall below a 10% charge reserve before and after the cap, and how many newly need a top-up at 40, 20, 10 and zero miles of reserve.
   Your chosen reserve, prices and battery settings stay local. Remove saved journeys under My Data or delete the vehicle to erase both
   the records and their contribution.
 - Battery State of Health readings, measurement dates, mileage, and source.

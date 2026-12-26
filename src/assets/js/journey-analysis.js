@@ -292,8 +292,9 @@
 
   // Similar distances are a clue, not evidence of a shared destination.
   // Distances inside the model are in km. Apply one reserve per outing,
-  // using that outing’s distance-weighted energy consumption.
-  function compareReturns(data, options, capacity, health, reserveKm) {
+  // using the outing’s distance-weighted energy consumption, or a fraction of each scenario’s available charge.
+  function compareReturns(data, options, capacity, health, reserveKm, reserveFraction) {
+    reserveFraction = reserveFraction || 0;
     var unit = options.unit === 'mi' ? mile : 1;
     var usable = capacity * health / 100;
     var linked = data.trips.some(function (t) { return t.outing; });
@@ -311,6 +312,8 @@
     var complete = Array.from(journeys.values()).filter(function (j) { return j.km > 0; });
     var thresholds = [40*mile,20*mile,10*mile,0];
     var counts = [complete.length,0,0,0,0];
+    // Fixed comparison: total, below 10% at full charge, below 10% at 90%.
+    var arrivalCharge10 = [complete.length,0,0];
     var estimated = 0;
     function arrivalBand(km) {
       if (km < -1e-8) return 4;
@@ -327,10 +330,13 @@
         var rate = measured ? j.energy / j.km : options.consumption ? options.consumption / (100*unit) : usable / (options.range*unit);
         var energy = measured ? j.energy : j.km * rate;
         arrivals[arrivalBand((budget-energy)/rate)]++;
-        var demand = energy + reserveKm * rate;
-        var before = demand > usable + 1e-8, after = demand > budget + 1e-8;
-        var delta = Math.max(0,Math.min(demand,usable)-budget);
+        var demandBefore = energy + (reserveFraction ? usable * reserveFraction : reserveKm * rate);
+        var demandAfter = energy + (reserveFraction ? budget * reserveFraction : reserveKm * rate);
+        var before = demandBefore > usable + 1e-8, after = demandAfter > budget + 1e-8;
+        var delta = Math.max(0, Math.max(0,demandAfter-budget)-Math.max(0,demandBefore-usable));
+        if (limit === 100 && energy > usable * 0.9 + 1e-8) arrivalCharge10[1]++;
         if (limit === 90) {
+          if (energy > budget * 0.9 + 1e-8) arrivalCharge10[2]++;
           if (!measured || j.estimated) estimated++;
           thresholds.forEach(function (km,i) {
             var need = energy + km * rate;
@@ -356,7 +362,7 @@
       return {arrivals:arrivals,limit:limit,budget:budget,over:over,extra:extra,added:added,groups:groups};
     });
     return {linked:linked, unmatched:unmatched, omitted:journeys.size-complete.length,
-      estimated:estimated, counts:counts, scenarios:scenarios};
+      estimated:estimated, counts:counts, arrivalCharge10:arrivalCharge10, scenarios:scenarios};
   }
 
   function group(period) {

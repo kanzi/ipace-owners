@@ -244,4 +244,4 @@ the file input, raw trip rows or date of the first limit. Explain the optional
 contribution, estimates, group reporting and removal in the form and privacy notice.
 
 Allow multi-file app CSV and saved portal JSON import through unnamed controls outside
-a native form. Offer 40, 20 (default), 10 miles or custom. Personal settings stay local. Contribute only fixed reserve counts alongside the existing summary on explicit opt-in.
+a native form. Offer 10% charge (default, first official low-charge warning), 20% charge, 40, 20, 10 miles or custom. Personal settings stay local. Contribute only fixed reserve counts alongside the existing summary on explicit opt-in.

@@ -63,6 +63,13 @@
       }).join('') + '</tbody></table>';
   }
 
+  function chargeReport(values, noun, aggregate) {
+    if (!values || !values[0]) return '';
+    noun = noun || 'return journeys';
+    return '<div class="journey-range"><h4>10% charge reserve on arrival</h4><p><strong>' + fmt(values[2]-values[1]) + ' of ' + fmt(values[0]) + '</strong> newly below the reserve at 90%. ' + fmt(values[1]) + ' already below at full charge; ' + fmt(values[2]) + ' below with the cap.</p></div>' +
+      '<p class="journey-note">Comparable ' + noun + ' with a 10% charge-reserve calculation only.' + (aggregate ? ' Earlier distance-only summaries are not included in this denominator.' : '') + '</p>';
+  }
+
   function returnReport(values,unit) {
     if (!values || !values[0]) return '';
     return '<div class="journey-numbers journey-thresholds">' + [40,20,10,0].map(function (miles,i) {
@@ -141,6 +148,7 @@
       get('[data-custom-reserve]').hidden = !bespoke;
       if (!summary) return;
       delete summary.returns;
+      delete summary.arrivalCharge10;
       repeat.replaceChildren();
       output.replaceChildren();
       if (!capacity.value || !capacity.validity.valid || (bespoke && !custom.validity.valid)) {
@@ -150,9 +158,10 @@
       }
       get('[data-save]').disabled = !loaded || !secret || data.trips.length > 30000;
       var factor = options.unit === 'mi' ? engine.mile : 1;
-      var km = bespoke ? +custom.value * factor : +reserve.value * engine.mile;
-      var label = fmt(km / factor) + ' ' + options.unit;
-      var model = engine.compareReturns(data,options,+capacity.value,+healthInput.value,km);
+      var fraction = reserve.value === 'charge10' ? 0.1 : reserve.value === 'charge20' ? 0.2 : 0;
+      var km = fraction ? 0 : bespoke ? +custom.value * factor : +reserve.value * engine.mile;
+      var label = fraction ? fmt(fraction*100) + '% of available charge' : fmt(km / factor) + ' ' + options.unit;
+      var model = engine.compareReturns(data,options,+capacity.value,+healthInput.value,km,fraction);
       var scenarios = model.scenarios, full = scenarios[0], capped = scenarios[1];
       var noun = model.linked ? 'return journey' : 'individual leg';
       var total = model.counts[0];
@@ -160,7 +169,7 @@
         energyHeadline.textContent = 'No complete distances. Enter an average speed to estimate missing legs.';
         return;
       }
-      if (model.linked) summary.returns = model.counts;
+      if (model.linked) { summary.returns = model.counts; summary.arrivalCharge10 = model.arrivalCharge10; }
       energyHeadline.innerHTML = '<div class="journey-range"><h3>New top-ups at 90% · ' + fmt(capped.extra) + ' of ' + count(total,noun) +
         '</h3><p>To arrive with ' + label + ' left, ' + fmt(full.over) +
         ' would need a top-up from a full charge and ' + fmt(capped.over) + ' from 90%.</p></div>' +
@@ -168,9 +177,9 @@
           count(model.unmatched,'unmatched leg') + ' left out.</p>' :
           '<p><strong>Individual legs only.</strong> We couldn’t match a return journey. Add overlapping exports with start and end locations to include both legs.</p>') +
         '<p>' + count(model.omitted,'incomplete journey') + ' excluded. ' + fmt(model.estimated) +
-        ' estimates use your speed, consumption or range to fill gaps. We use each journey’s energy per mile or kilometre for the reserve, ' +
+        ' estimates use your speed, consumption or range to fill gaps. ' + (fraction ? 'The charge reserve is a fraction of each scenario’s available energy. ' : 'We use each journey’s energy per mile or kilometre for the distance reserve. ') +
         fmt(+healthInput.value) + '% SoH throughout and no charging between legs. Actual charging stops are unknown.</p>' +
-        arrivals(full,capped,options.unit) + '<h4>New top-ups at 90% by arrival reserve</h4>' + returnReport(model.counts,options.unit);
+        (fraction === 0.1 ? '' : chargeReport(model.arrivalCharge10,model.linked ? 'return journeys' : 'individual legs')) + arrivals(full,capped,options.unit) + '<h4>New top-ups at 90% by distance reserve</h4>' + returnReport(model.counts,options.unit);
       var priced = home.value && away.value && home.validity.valid && away.validity.valid;
       var selected = scenarios.find(function (s) { return s.limit === limit; });
       repeat.innerHTML = '<h4>Regular ' + noun + 's at ' + limit + '%</h4>' +
@@ -205,7 +214,7 @@
       data = null;
       files.value = '';
       root.querySelectorAll('input:not([type=file]), select').forEach(function (field) {
-        if (field.tagName === 'SELECT') field.selectedIndex = field.id === 'j-reserve' ? 1 : 0;
+        if (field.tagName === 'SELECT') field.selectedIndex = 0;
         else field.value = field.defaultValue;
       });
       explorer.open = false;
@@ -217,7 +226,7 @@
       var mi = fields.unit.value === 'mi';
       get('[data-reserve-unit]').textContent = fields.unit.value;
       [40,20,10].forEach(function (miles,i) {
-        get('#j-reserve').options[i].textContent = fmt(mi ? miles : miles * engine.mile) + ' ' + fields.unit.value +
+        get('#j-reserve').options[i+2].textContent = fmt(mi ? miles : miles * engine.mile) + ' ' + fields.unit.value +
           ' · ' + ['Comfortable','Reduced reserve','Minimum'][i];
       });
       get('[data-units]').textContent = fields.unit.value;
@@ -234,7 +243,7 @@
     }
     function showSaved(value) {
       saved.innerHTML = value ? '<details><summary>Saved summary · ' + fmt(value.range * 0.9) + ' ' + (value.unit === 'mi' ? 'mi' : 'km') +
-        ' at 90%</summary>' + (value.returns ? '<h4>New top-ups at 90% by arrival reserve</h4>' + returnReport(value.returns,value.unit) : '') + report(value) + '<button type="button" class="btn btn--secondary" data-remove>Remove saved journeys and summary</button></details>' : '';
+        ' at 90%</summary>' + chargeReport(value.arrivalCharge10) + (value.returns ? '<h4>New top-ups at 90% by distance reserve</h4>' + returnReport(value.returns,value.unit) : '') + report(value) + '<button type="button" class="btn btn--secondary" data-remove>Remove saved journeys and summary</button></details>' : '';
     }
     function refresh() {
       invalidate();
@@ -435,7 +444,7 @@
         var source = response[key];
         if (!source) return '';
         return '<h3>' + (key === 'measured' ? 'Recorded distances' : 'Includes estimated distances') + ' · ' + fmt(source.vehicles) +
-          (source.vehicles === 1 ? ' vehicle</h3>' : ' vehicles</h3>') + (source.returns ? '<h4>Return journeys newly needing a top-up at 90%</h4>' + returnReport(source.returns,'mi') : '') + source.groups.map(function (g) { return groupReport(g, 'mi'); }).join('');
+          (source.vehicles === 1 ? ' vehicle</h3>' : ' vehicles</h3>') + chargeReport(source.arrivalCharge10,'return journeys',true) + (source.returns ? '<h4>Return journeys newly needing a top-up at 90%</h4>' + returnReport(source.returns,'mi') : '') + source.groups.map(function (g) { return groupReport(g, 'mi'); }).join('');
       }).join('') || 'No summaries contributed yet.';
     } catch { output.textContent = 'Group totals unavailable. Check your admin sign-in and try again.'; }
   });
