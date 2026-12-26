@@ -529,25 +529,30 @@ On both homepages illustrate the effect of battery ageing separately from the H5
 ## Charge limit worked example
 
 Publish the 25 December 2026 Markdown update at `/updates/90-percent-charge-limit/` with
-the Brighton seafront hero, descriptive alt text and a link to the Christmas recall chronology.
-Explain H570, H571 and H572 as one 90% comparison. Offer the fictional InControl CSV in
-`public/downloads/winchester-brighton.csv`. Link two 80-mile legs at 38 and 42 kWh/100 miles.
-Cite Jaguar’s official 90 kWh gross / 84.7 kWh usable-new specification. Use 90% SoH for the
-worked example: 64 kWh used, approximately 31 versus 12 miles left, and 3.4 kWh needed to
-keep a 20-mile reserve. Include sensitivity at 100%, 95%, 90% and 85% SoH; an 85% SoH
-battery with the cap has estimated usable energy of 64.8 kWh, 76.5% of original usable energy.
+the existing generic I-PACE countryside hero, descriptive alt text and a link to the Christmas
+recall chronology. Use a wholly fictional Oxford–Littlehampton day trip to visit a retired
+relative who lives there; no personal journey or actual relative’s identity. Explain H570,
+H571 and H572 as one 90% comparison. Offer the fictional InControl CSV at
+`public/downloads/oxford-littlehampton.csv` with two 88-mile legs at 38 and 42 kWh/100 miles.
+Link the approximate road distance source. Cite Jaguar’s official 90 kWh gross / 84.7 kWh
+usable-new specification. Use an explicitly optimistic 95% SoH worked example: 70.4 kWh used
+across 176 miles, about 25 versus 5 miles left and 6.0 kWh additional battery energy needed
+for a 20-mile reserve. At 90% SoH the capped estimate falls 4.5 miles short of the drive itself;
+at 88.5% SoH it falls 7.3 miles short and 10.9 kWh short of the reserve. Include sensitivity
+at 100%, 95%, 90%, 88.5% and 85% SoH; an 85% SoH capped battery has estimated usable energy
+of 64.8 kWh, 76.5% of original usable energy, and falls about 14 miles short of the drive.
 Include the dated 26 December 14:28 UTC snapshot from the public Evidence Dashboard:
 314 eligible readings for 300 of 1,735 cars, latest-per-car mean 88.5%, and four bands
 (201 at 90–100%, 72 at 80–89.9%, 20 at 70–79.9%, seven below 70%). State the voluntary,
-self-reported, consented and across-model-year sample limitations; 90% is a rounded illustrative
-case, not the mean. Include 88.5% sensitivity (75.0/67.5 kWh; about nine miles capped and 4.5 kWh
-short of reserve), and the 95% comparison (about 21 miles capped, narrowly meets reserve). Embed the
-shared live SoH-summary partial with latest eligible car count, reading count, mean, median and
-repeated mode(s) from the public API, labelled separately from the dated snapshot. Link the
-Evidence Dashboard for mileage, model-year and combined cohorts; keep the fixed journey example.
-Label the calculation as illustrative and never apply the degradation or cap twice. Explain
-why neither a 10-mile nor a 40-mile reserve flags a new top-up. Distinguish estimates from
-recorded charging stops and guaranteed usable distance. Explain the handbook-documented
+self-reported, consented and across-model-year sample limitations; 95% is deliberately favourable,
+90% is closer to the reported mean. Embed the shared live SoH-summary partial with latest
+eligible car count, reading count, mean, median and repeated mode(s) from the public API,
+labelled separately from the dated snapshot. Link the Evidence Dashboard for mileage, model-year
+and combined cohorts; keep the fixed journey example. Label the calculation illustrative and
+never apply degradation or cap twice. At 95% SoH the 10-mile and 20-mile options flag one new
+top-up; 40 miles gives zero because both need a stop. At 90% SoH, 20 miles gives zero new
+stops because both need charging, not because the cap has no impact. Distinguish estimates
+from recorded charging stops and guaranteed usable distance. Explain the handbook-documented
 Low Power Mode and 10% warning, not a 10-mile threshold; distinguish unverified owner
 reports of cruise control or adaptive Matrix LED unavailability from documented functions.
 Cite Jaguar’s narrowly scoped 2021 H293 service action for rapid range loss and cell imbalance,

@@ -582,7 +582,7 @@ the repository or an artifact archive:
 - `public/images/ipace-hero.png`;
 - `public/images/jlr-client-care-september-hero.png`;
 - `public/images/christmas-journey-2026.jpg`;
-- `public/images/winchester-brighton.jpg` and `public/downloads/winchester-brighton.csv` for the public `/updates/90-percent-charge-limit/` article in prompt 04;
+- `public/images/ipace-hero.png` and `public/downloads/oxford-littlehampton.csv` for the public `/updates/90-percent-charge-limit/` article in prompt 04;
 - `public/images/september-survey-2026-hero.jpg`;
 - `public/images/jlr-next-steps-2026-hero.jpg` and
   `public/images/jlr-next-steps-2026-email.jpg`;
@@ -772,7 +772,7 @@ In All coverage, group matching reports from newest to oldest. Each group includ
 
 Reconstruct the Markdown update at `/updates/xmas-wishes-an-open-letter-to-jlr/` using the shared update layout. Preserve the seasonal headline and five evidence-backed questions in prompt 04, including the specifically disclosed Jaguar recall funding, illustrative parts-only retail pricing and the scope of LGES's H484 request, separate diagnostic and repair costs with comparison to Audi's reimbursement and Ford's issue-specific warranty extension, attribute the Stuttgart EQA judgments to published reports and distinguish the EU and UK consumer-law routes from manufacturer recalls, and place dated independent press and comparative recall article links after the group sign-off. Keep the existing Christmas image and AI illustration disclosure. No email or production publication is implied by editing the draft.
 
-Preserve the December member update’s dated 26 December additions and the Brighton day-out
+Preserve the December member update’s dated 26 December additions and the fictional Oxford–Littlehampton day-out
 example at `/updates/90-percent-charge-limit/`: 90 kWh gross, 84.7 kWh original usable,
 separate illustrative SoH and recall-cap assumptions, corrected reserve calculation,
 the dated aggregate SoH distribution and 88.5% mean from the public Evidence Dashboard,

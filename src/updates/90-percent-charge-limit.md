@@ -1,42 +1,42 @@
 ---
 title: "What does a 90% charge limit mean for a day out?"
 date: 2026-12-25
-summary: "Would you need to stop for a charge on the way home from Brighton? We use two sample InControl journeys to show how our H570, H571 and H572 impact calculator works."
-description: "Follow a Winchester to Brighton return journey through the I-PACE impact calculator and download the sample InControl CSV."
+summary: "Would you need to stop for a charge on the way home from visiting a retired relative in Littlehampton? We use two sample InControl journeys to show how our H570, H571 and H572 impact calculator works."
+description: "Follow a fictional Oxford to Littlehampton return journey through the I-PACE impact calculator and download the sample InControl CSV."
 layout: update.njk
 eyebrow: H570 · H571 · H572
 seoType: article
-heroImage: /images/winchester-brighton.jpg
-heroImageAlt: "An orange Jaguar I-PACE on the seafront with Brighton Palace Pier in the background."
+heroImage: /images/ipace-hero.png
+heroImageAlt: "A dark blue Jaguar I-PACE on a road overlooking the countryside."
 ---
 
-You live in Winchester and you’re taking the family to Brighton for the day. You like to get home with at least 20 miles left. Do you need to find a charger while you’re there?
+Imagine you live in Oxford and are driving to visit a relative who has retired to Littlehampton, on the Sussex coast. You want to get home with at least 20 miles left. Do you now need to spend some of that visit finding a charger?
 
-In our example, you’d get home with **about 31 miles left on an unrestricted full charge, or 12 miles with the 90% limit**. On these assumptions, both cover the distance. Only the unrestricted case leaves the 20 miles we wanted in hand.
+Even with a relatively healthy battery at 95% State of Health, our example leaves **about 25 miles on an unrestricted full charge, but only 5 miles with the 90% limit**. At 90% State of Health, the capped estimate falls short of home by about 4.5 miles. Either way, you need to plan a charging stop with the cap.
 
 That’s the question we built the impact calculator to answer. We compare the same journey at 100% and 90% for owners affected by [H570, H571 or H572](/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls). We apply the limit once, even if your car has had more than one of these campaigns.
 
 ## What does InControl tell us?
 
-These are two fictional entries in the format of an InControl journey export. We’ve used round distances to make the sums easy to follow.
+These are two fictional entries in the format of an InControl journey export, not a member's actual journey. Oxford to Littlehampton is [about 87 miles by road](https://www.rome2rio.com/s/Oxford/Littlehampton); we allow 88 miles each way for the specific start and destination.
 
-- **Winchester to Brighton, 9 am to 11 am.** The car covers 80 miles at 38 kWh per 100 miles. It uses 80 × 38 ÷ 100 = **30.4 kWh**.
-- **Brighton to Winchester, 4 pm to 6 pm.** The car covers 80 miles at 42 kWh per 100 miles. It uses 80 × 42 ÷ 100 = **33.6 kWh**.
+- **Oxford to Littlehampton, 9 am to 11.15 am.** The car covers 88 miles at 38 kWh per 100 miles. It uses 88 × 38 ÷ 100 = **33.44 kWh**.
+- **Littlehampton to Oxford, 4 pm to 6.15 pm.** The car covers 88 miles at 42 kWh per 100 miles. It uses 88 × 42 ÷ 100 = **36.96 kWh**.
 
-[Download the two sample journeys (CSV)](/downloads/winchester-brighton.csv)
+[Download the two sample journeys (CSV)](/downloads/oxford-littlehampton.csv)
 
-The calculator looks for consecutive trips that take you back to your most frequent starting area. Here, that’s Winchester. It links the two legs and adds them together. We’ve used **64 kWh over 160 miles**, or 64 ÷ 160 = **0.4 kWh per mile**.
+The calculator looks for consecutive trips that take you back to your most frequent starting area. Here, that’s Oxford. It links the two legs and adds them together. We’ve used **70.4 kWh over 176 miles**, or 70.4 ÷ 176 = **0.4 kWh per mile**.
 
 ## How much charge do we need?
 
-We allow for the 20 miles we want left at home just once, at the end of the round trip. At 0.4 kWh per mile, that’s another 8 kWh. So we need **72 kWh** for the drive and our reserve.
+We allow for the 20 miles we want left at home just once, at the end of the round trip. At 0.4 kWh per mile, that’s another 8 kWh. So we need **78.4 kWh** for the drive and our reserve.
 
-Jaguar’s [technical specification](https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2) distinguishes 90 kWh gross battery capacity from 84.7 kWh usable when new. That is before accounting for battery ageing or a recall restriction. In this example, assume 90% State of Health (SoH) and the same consumption and battery health in both cases.
+Jaguar’s [technical specification](https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2) distinguishes 90 kWh gross battery capacity from 84.7 kWh usable when new. That is before accounting for battery ageing or a recall restriction. Start with an optimistic 95% State of Health (SoH) and the same consumption and battery health in both cases.
 
-- **Unrestricted full charge:** 84.7 × 0.90 = 76.23 kWh. After the drive, 12.23 kWh remains, equivalent to **about 31 miles left** at our example consumption.
-- **With the 90% limit:** 76.23 × 0.90 = 68.607 kWh. After the drive, 4.607 kWh remains, equivalent to **about 12 miles left**.
+- **Unrestricted full charge:** 84.7 × 0.95 = 80.465 kWh. After the drive, 10.065 kWh remains, equivalent to **about 25 miles left** at our example consumption.
+- **With the 90% limit:** 80.465 × 0.90 = 72.4185 kWh. After the drive, just over 2 kWh remains, equivalent to **about 5 miles left** on paper.
 
-To get home with our 20-mile reserve, we’d need to add **about 3.4 kWh** to the battery along the way (72 − 68.607).
+To maintain our 20-mile reserve, we’d need to add **about 6.0 kWh** to the battery along the way (78.4 − 72.4185), before allowing for charging losses.
 
 ## Battery ageing and the recall limit are separate
 
@@ -49,7 +49,7 @@ Our [Evidence Dashboard](/evidence-dashboard/) gives us a better starting point 
 | 70–79.9% | 20 | 6.7% |
 | Below 70% | 7 | 2.3% |
 
-Two thirds of the cars with readings are at 90% or above, but the average is pulled below 90%. We use 90% as a rounded, illustrative case close to the reported mean, rather than assume 95%. These are voluntary, consented, potentially self-reported measurements across model years, not a representative sample of the affected recall population; the exact median is not available from these grouped figures. The dashboard continues to update.
+Two thirds of the cars with readings are at 90% or above, but the average is pulled below 90%. Our 95% worked example deliberately favours a healthier battery; 90% is closer to the reported mean. These are voluntary, consented, potentially self-reported measurements across model years, not a representative sample of the affected recall population; the exact median is not available from these grouped figures. The dashboard continues to update.
 
 {% include "partials/live-soh-summary.njk" %}
 
@@ -61,9 +61,9 @@ Two thirds of the cars with readings are at 90% or above, but the average is pul
 | 88.5% (reported mean) | 75.0 kWh | 67.5 kWh |
 | 85% | 72.0 kWh | 64.8 kWh |
 
-At 95% SoH, the capped estimate leaves approximately 21 miles after our round trip: only just enough for the 20-mile reserve, with little margin above that reserve for additional consumption. At the reported mean of 88.5% SoH, it leaves about 9 miles, or around 4.5 kWh short of our target reserve.
+At 90% SoH, the unrestricted estimate leaves about 15 miles after our round trip, but the capped battery has only 68.6 kWh available against 70.4 kWh needed. That is a shortfall of about **4.5 miles**, even before allowing any reserve. At the reported mean of 88.5% SoH, the capped shortfall is about **7.3 miles**, or 10.9 kWh short of the 20-mile reserve.
 
-At 85% SoH, for instance, the combination leaves about 76.5% of the original usable energy, of which the cap accounts for another 7.2 kWh. With our 64 kWh trip, the capped estimate would leave barely 2 miles at the example consumption. That is not a sensible reserve.
+At 85% SoH, for instance, the combination leaves about 76.5% of the original usable energy, of which the cap accounts for another 7.2 kWh. A 64.8 kWh capped battery cannot cover our 70.4 kWh trip: the theoretical shortfall is about 14 miles. These are not distances anyone should try to test by running the battery down.
 
 This is an illustrative model, not a BMS measurement. It assumes that SoH scales original usable capacity and that the recall limit applies to that estimated capacity. Actual buffers, temperature, charging calibration and battery condition may differ. Do not deduct degradation or the cap again from a capacity figure that already reflects them. [JLR’s H572 filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf#page=5) says the car and InControl will label the revised maximum as 100%; that does not restore the lost energy.
 
@@ -85,8 +85,8 @@ This is why our calculator lets you choose a reserve rather than assuming every 
 
 We count a journey only when a full charge covers the drive and your chosen reserve, but a 90% charge falls short. So the result here is **1 of 1 return journeys** with a 20-mile reserve.
 
-Choose 10 miles and the result drops to zero. Choose 40 miles and it’s also zero, because even an unrestricted full charge would leave us about 9 miles short of that target. Neither result is a recommendation to drive with such a low reserve. Each reserve answers a separate question.
+With a 95% SoH battery, a 10-mile reserve also counts as one new top-up, because the capped estimate leaves only five miles. Choose 40 miles and the result drops to zero, because even an unrestricted full charge would be about 15 miles short of that reserve. At 90% SoH, a 20-mile reserve gives zero *new* top-ups: both scenarios need one, even though the capped car needs substantially more energy. The calculator is measuring the additional stop caused by the restriction, not recommending that anyone drive with a low reserve.
 
 The calculator assumes no charging between legs. It uses recorded energy where available, or works it out from consumption as we did here. If data is missing, it can estimate distance from time and speed, or energy from your consumption or range settings. If it can’t match any returns, it shows individual legs instead.
 
-These figures estimate when you might want to stop. They can’t tell us whether you actually plugged in at Brighton.
+These figures estimate when you might want to stop. They can’t tell us whether you actually plugged in at Littlehampton.

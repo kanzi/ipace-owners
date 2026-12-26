@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 test('built Updates listing includes Nunjucks and Markdown posts newest first', async () => {
   const { default: Eleventy } = await import('@11ty/eleventy');
@@ -81,13 +83,16 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
     assert.ok(global.content.includes(ref), ref + ' should appear in the global filings register');
   }
   assert.ok(article.content.includes('href="' + global.url + '"') && article.content.includes('href="' + dayOut.url + '"'));
-  assert.match(dayOut.content, /84\.7 kWh[\s\S]*76\.23 kWh[\s\S]*68\.607 kWh[\s\S]*3\.4 kWh/);
+  assert.match(dayOut.content, /84\.7 kWh[\s\S]*80\.465 kWh[\s\S]*72\.4185 kWh[\s\S]*6\.0 kWh/);
   assert.match(dayOut.content, /64\.8 kWh[\s\S]*76\.5%/);
   assert.ok(dayOut.content.includes('href="/evidence-dashboard/"'));
+  assert.ok(dayOut.content.includes('href="/downloads/oxford-littlehampton.csv"'));
+  assert.match(dayOut.content, /70\.4 kWh over 176 miles[\s\S]*78\.4 kWh/);
+  assert.doesNotMatch(dayOut.content, /Winchester|Brighton|care home/i);
   assert.ok(dayOut.content.includes('data-public-stat="medianReportedSoh"'));
   assert.ok(dayOut.content.includes('data-public-stat="modalReportedSoh"'));
   assert.match(dayOut.content, /314 eligible State of Health readings from 300 of the 1,735 registered cars[\s\S]*88\.5%/);
-  assert.match(dayOut.content, /95% SoH[\s\S]*21 miles[\s\S]*88\.5% SoH[\s\S]*4\.5 kWh/);
+  assert.match(dayOut.content, /90% SoH[\s\S]*4\.5 miles[\s\S]*88\.5% SoH[\s\S]*7\.3 miles[\s\S]*10\.9 kWh/);
   assert.match(dayOut.content, /Low Power Mode[\s\S]*not established a universal mileage threshold/);
   assert.ok(dayOut.content.includes('MC-10187964-0001.pdf'));
 
@@ -113,4 +118,24 @@ test('model names stay together without rewriting links, metadata or input value
   const untouched = '<head><title>I-PACE</title></head><script>"I-PACE"</script><textarea>I-PACE</textarea><option>I-PACE</option>';
   const link = '<a href="/I-PACE/" title="I-PACE">';
   assert.equal(format(untouched + link + 'I-PACE &amp; i-Paces</a>'), untouched + link + 'I‑PACE &amp; i‑Paces</a>');
+});
+
+
+test('fictional seaside CSV matches the worked journey and energy assumptions', () => {
+  const csv = fs.readFileSync(path.resolve(__dirname, '../public/downloads/oxford-littlehampton.csv'), 'utf8');
+  const legs = csv.trim().split(/\r?\n/).slice(1).map(row => row.split(','));
+  assert.deepEqual(legs.map(row => row.slice(4, 8)), [['Oxford', 'Littlehampton', '88', '38'], ['Littlehampton', 'Oxford', '88', '42']]);
+  const miles = legs.reduce((sum, row) => sum + Number(row[6]), 0);
+  const energy = legs.reduce((sum, row) => sum + Number(row[6]) * Number(row[7]) / 100, 0);
+  assert.equal(miles, 176);
+  assert.equal(energy, 70.4);
+  const reserve = 20 * energy / miles;
+  const full95 = 84.7 * 0.95;
+  const capped95 = full95 * 0.9;
+  const capped90 = 84.7 * 0.9 * 0.9;
+  assert.ok(full95 >= energy + reserve && capped95 < energy + reserve);
+  assert.equal(Math.round((full95 - energy) / (energy / miles)), 25);
+  assert.equal(Math.round((capped95 - energy) / (energy / miles)), 5);
+  assert.equal((energy + reserve - capped95).toFixed(1), '6.0');
+  assert.equal(((energy - capped90) / (energy / miles)).toFixed(1), '4.5');
 });
