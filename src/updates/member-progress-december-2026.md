@@ -34,7 +34,7 @@ We’ve built an **alpha H572 calculator**, and we need your help to check its e
 
 Jaguar’s [technical specification](https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2) lists 90 kWh gross and 84.7 kWh usable when new. In a simplified example, a battery with 85% State of Health would have around 72 kWh of unrestricted usable energy and 64.8 kWh under a 90% recall cap, about 76.5% of the original usable energy. This is not a measurement of any individual car; it separates normal ageing from the imposed restriction.
 
-See our [worked Oxford–Littlehampton regular journey example](/updates/90-percent-charge-limit/) for the assumptions, different battery health scenarios and why a small predicted reserve is not the same as guaranteed usable miles. The car may also restrict functions when charge gets very low.
+See our [worked Oxford–Littlehampton regular journey example](/updates/90-percent-charge-limit/) for the assumptions, different battery health scenarios and our proposed 10% arrival-charge reserve, based on Jaguar’s own first low-charge warning. The car may also restrict functions when charge gets very low.
 
 **We don’t want to know where you go or when.** We have no intention of uploading your GPS locations or the dates and times of your journeys. Please don’t send us your journey files.
 

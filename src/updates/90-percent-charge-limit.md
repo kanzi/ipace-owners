@@ -10,9 +10,9 @@ heroImage: /images/seaside-journey.jpg
 heroImageAlt: "Vintage travel-poster-style illustration of an orange Jaguar I-PACE beside a seaside pier."
 ---
 
-Imagine you live in Oxford and regularly drive to visit a relative who has retired to Littlehampton, on the Sussex coast. You want to get home with at least 20 miles left. Do you now need to spend some of that visit finding a charger?
+Imagine you live in Oxford and regularly drive to visit a relative who has retired to Littlehampton, on the Sussex coast. You want to get home with at least 10% of the available charge left, before Jaguar’s first low-charge warning. Do you now need to spend some of that visit finding a charger?
 
-Even with a relatively healthy battery at 95% State of Health, our example leaves **about 25 miles on an unrestricted full charge, but only 5 miles with the 90% limit**. At 90% State of Health, the capped estimate falls short of home by about 4.5 miles. Either way, you need to plan a charging stop with the cap.
+Even with a relatively healthy battery at 95% State of Health, our example leaves **about 25 miles (12.5%) on an unrestricted full charge, but only 5 miles (2.8%) with the 90% limit**. At 90% State of Health, the capped estimate falls short of home by about 4.5 miles. Either way, you need to plan a charging stop with the cap.
 
 That’s the question we built the impact calculator to answer. We compare the same journey at 100% and 90% for owners affected by [H570, H571 or H572](/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls). We apply the limit once, even if your car has had more than one of these campaigns.
 
@@ -25,20 +25,20 @@ These are two fictional entries in the format of an InControl journey export, no
 
 [Download the two sample journeys (CSV)](/downloads/oxford-littlehampton.csv)
 
-The calculator looks for consecutive trips that take you back to your most frequent starting area. Here, that’s Oxford. It links the two legs and adds them together. We’ve used **70.4 kWh over 176 miles**, or 70.4 ÷ 176 = **0.4 kWh per mile**.
+The calculator looks for consecutive trips that take you back to your most frequent starting area. Here, that’s Oxford. It links the two legs and adds them together. We’ve used **70.4 kWh over 176 miles**, or 70.4 ÷ 176 = **0.4 kWh per mile**. This averages 40 kWh per 100 miles, within [Jaguar’s own published combined WLTP figure of 35.4–40.6 kWh per 100 miles](https://www.jaguar.com/en-gb/jdx/electric-cars/public-charging.html). Actual consumption varies with conditions; the example is not a measured WLTP test.
 
 ## How much charge do we need?
 
-We allow for the 20 miles we want left at home just once, at the end of the round trip. At 0.4 kWh per mile, that’s another 8 kWh. So we need **78.4 kWh** for the drive and our reserve.
+We use Jaguar’s [first low-charge warning at 10%](https://www.jaguar.com/en-us/jdx/all-models/i-pace/electric-vehicles/faqs.html) as the planning benchmark. We aim to return with at least 10% of the energy available in each scenario, not to rely on the last part of the battery. The reserve is applied once, at home.
 
 Jaguar’s [technical specification](https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2) distinguishes 90 kWh gross battery capacity from 84.7 kWh usable when new. That is before accounting for battery ageing or a recall restriction. Start with an optimistic 95% State of Health (SoH) and the same consumption and battery health in both cases.
 
-- **Unrestricted full charge:** 84.7 × 0.95 = 80.465 kWh. After the drive, 10.065 kWh remains, equivalent to **about 25 miles left** at our example consumption.
-- **With the 90% limit:** 80.465 × 0.90 = 72.4185 kWh. After the drive, just over 2 kWh remains, equivalent to **about 5 miles left** on paper.
+- **Unrestricted full charge:** 84.7 × 0.95 = 80.465 kWh. After the drive, 10.065 kWh remains, equivalent to **about 25 miles left (12.5%)** at our example consumption. That meets our 10% reserve of 8.05 kWh.
+- **With the 90% limit:** 80.465 × 0.90 = 72.4185 kWh. After the drive, just over 2 kWh remains, equivalent to **about 5 miles left (2.8%)** on paper. It falls short of our 10% reserve of 7.24 kWh.
 
-To maintain our 20-mile reserve, we’d need to add **about 6.0 kWh** to the battery along the way (78.4 − 72.4185), before allowing for charging losses.
+To arrive home with at least 10% of the capped battery available, we’d need to add **about 5.2 kWh** along the way (70.4 − 0.9 × 72.4185), before allowing for charging losses. With no cap, we could do the same trip without an additional stop and finish above the warning threshold.
 
-The same principle applies to any regular journey: if the outward leg used 45% of the unrestricted usable charge, it now uses half the capped energy. The same energy on the way back leaves **zero reserve**. If the return needs more energy, you cannot complete it without charging.
+The same principle applies to any regular journey: if the outward leg used 45% of the unrestricted usable charge, it now uses half the capped energy. The same energy on the way back leaves **zero reserve**. If the return needs more energy, you cannot complete it without charging. At a 10% arrival reserve, the maximum comparable round-trip energy falls from 90% to 81% of the unrestricted usable charge. A same-energy outward leg above 40.5% can therefore consume too much to retain that reserve under the cap; actual recorded returns are a fairer measure than assuming both legs use the same energy.
 
 ## Battery ageing and the recall limit are separate
 
@@ -63,7 +63,7 @@ Two thirds of the cars with readings are at 90% or above, but the average is pul
 | 88.5% (reported mean) | 75.0 kWh | 67.5 kWh |
 | 85% | 72.0 kWh | 64.8 kWh |
 
-At 90% SoH, the unrestricted estimate leaves about 15 miles after our round trip, but the capped battery has only 68.6 kWh available against 70.4 kWh needed. That is a shortfall of about **4.5 miles**, even before allowing any reserve. At the reported mean of 88.5% SoH, the capped shortfall is about **7.3 miles**, or 10.9 kWh short of the 20-mile reserve.
+At 90% SoH, the unrestricted estimate leaves about 15 miles after our round trip, but the capped battery has only 68.6 kWh available against 70.4 kWh needed. That is a shortfall of about **4.5 miles**, even before allowing any reserve. At the reported mean of 88.5% SoH, the capped shortfall is about **7.3 miles**, or 9.7 kWh short of the 10% charge reserve.
 
 At 85% SoH, for instance, the combination leaves about 76.5% of the original usable energy, of which the cap accounts for another 7.2 kWh. A 64.8 kWh capped battery cannot cover our 70.4 kWh trip: the theoretical shortfall is about 14 miles. These are not distances anyone should try to test by running the battery down.
 
@@ -77,17 +77,17 @@ This is not just a theoretical concern. In February 2021, Jaguar issued [service
 
 A [PistonHeads owner account from January 2024](https://www.pistonheads.com/gassing/topic.asp?f=47&h=0&i=20&opo=True&t=2025985) describes starting a 21-mile drive with 28 miles displayed, entering Low Power Mode, and eventually stopping at the charger. A [2019 Green Car Reports road test](https://www.greencarreports.com/news/1122209_2019-jaguar-i-pace-electric-car-range-why-the-short-circuit) also reported unexpectedly rapid reductions in displayed range and charge. These are individual experiences before H572, not a measured fleet-wide failure rate or evidence that the new recall caused them.
 
-The [I-PACE handbook’s Low Power Mode section (2023 handbook extract)](https://blownfuse.co/jaguar/i-pace/2023-jaguar-i-pace-my-electric-vehicle-guide-owners-manual/) also describes automatic activation at very low charge. It can turn off cabin heating and cooling, heated seats and steering wheel, audio, touchscreen and head-up display, while limiting acceleration and adjusting suspension settings. Ventilation and demisting remain available. Check the [Jaguar iGuide for your own model year and specification](https://www.ownerinfo.jaguar.com/).
+The [I-PACE handbook’s Low Power Mode section (2023 handbook extract)](https://blownfuse.co/jaguar/i-pace/2023-jaguar-i-pace-my-electric-vehicle-guide-owners-manual/) also describes automatic activation at very low charge, without specifying a universal percentage or distance. The 10% warning is published by Jaguar; it is not a claimed Low Power Mode activation threshold. It can turn off cabin heating and cooling, heated seats and steering wheel, audio, touchscreen and head-up display, while limiting acceleration and adjusting suspension settings. Ventilation and demisting remain available. Check the [Jaguar iGuide for your own model year and specification](https://www.ownerinfo.jaguar.com/).
 
 We would also like to hear from owners who have experienced cruise control or adaptive Matrix LED lighting becoming unavailable at low charge, or a rapid loss of indicated range. We have not established a universal mileage threshold or whether these particular features are disabled by Low Power Mode. If you have already experienced this, please record the warning, indicated charge and range, model year and software campaign in your [member vehicle history](/member/dashboard/). Do not deliberately run the battery down to reproduce it.
 
-This is why our calculator lets you choose a reserve rather than assuming every last mile is usable. A lower reserve can make a journey look possible on paper while leaving little room for changing conditions, unavailable features or a diversion to a working charger. Plan conservatively and follow vehicle-specific safety guidance and recall instructions.
+This is why we compare journeys against Jaguar’s own first low-charge warning rather than assuming every last mile is usable. The alpha calculator is being updated to default to that 10% charge reserve, with alternative charge and distance reserves available. A lower reserve can make a journey look possible on paper while leaving little room for changing conditions, unavailable features or a diversion to a working charger. Plan conservatively and follow vehicle-specific safety guidance and recall instructions.
 
 ## When does the calculator count a new top-up?
 
-We count a journey only when a full charge covers the drive and your chosen reserve, but a 90% charge falls short. So the result here is **1 of 1 return journeys** with a 20-mile reserve.
+We flag a journey when an unrestricted full charge covers the drive and leaves at least 10% of its available energy, but a capped full charge falls below 10% of its available energy. So the result here is **1 of 1 return journeys** newly falling below the warning reserve.
 
-With a 95% SoH battery, a 10-mile reserve also counts as one new top-up, because the capped estimate leaves only five miles. Choose 40 miles and the result drops to zero, because even an unrestricted full charge would be about 15 miles short of that reserve. At 90% SoH, a 20-mile reserve gives zero *new* top-ups: both scenarios need one, even though the capped car needs substantially more energy. The calculator is measuring the additional stop caused by the restriction, not recommending that anyone drive with a low reserve.
+At 95% SoH the unrestricted car can consume up to 72.42 kWh before reaching that reserve; the capped car can consume only 65.18 kWh. At 90% SoH, both scenarios need a top-up to retain 10%, but the capped car needs about 8.7 kWh versus 1.8 kWh unrestricted. We distinguish journeys **newly below** the reserve from those already below it and those that exceed the entire capped energy budget; zero newly affected journeys does not mean zero impact.
 
 The calculator assumes no charging between legs. It uses recorded energy where available, or works it out from consumption as we did here. If data is missing, it can estimate distance from time and speed, or energy from your consumption or range settings. If it can’t match any returns, it shows individual legs instead.
 

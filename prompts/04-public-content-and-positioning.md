@@ -537,13 +537,12 @@ Use a wholly fictional recurring Oxford–Littlehampton journey to visit a retir
 relative who lives there; no personal journey or actual relative’s identity. Explain H570,
 H571 and H572 as one 90% comparison. Offer the fictional InControl CSV at
 `public/downloads/oxford-littlehampton.csv` with two 88-mile legs at 38 and 42 kWh/100 miles.
-Link the approximate road distance source. Cite Jaguar’s official 90 kWh gross / 84.7 kWh
+Link the approximate road distance source and Jaguar’s official UK combined WLTP 35.4–40.6 kWh/100 miles; the sample averages 40, not a measured WLTP test. Cite Jaguar’s official 90 kWh gross / 84.7 kWh
 usable-new specification. Use an explicitly optimistic 95% SoH worked example: 70.4 kWh used
-across 176 miles, about 25 versus 5 miles left and 6.0 kWh additional battery energy needed
-for a 20-mile reserve. Explain that a one-way journey previously consuming 45% of unrestricted
+across 176 miles, about 25 versus 5 miles (12.5% versus 2.8%) left and 5.2 kWh additional battery energy needed\nfor a 10% reserve of each scenario’s usable charge, aligned to Jaguar’s first low-charge warning. Explain that a one-way journey previously consuming 45% of unrestricted
 usable charge leaves zero reserve on a same-energy round trip under a 90% cap; any higher
 return energy requires charging. At 90% SoH the capped estimate falls 4.5 miles short of the drive itself;
-at 88.5% SoH it falls 7.3 miles short and 10.9 kWh short of the reserve. Include sensitivity
+at 88.5% SoH it falls 7.3 miles short and 9.7 kWh short of the 10% reserve. Include sensitivity
 at 100%, 95%, 90%, 88.5% and 85% SoH; an 85% SoH capped battery has estimated usable energy
 of 64.8 kWh, 76.5% of original usable energy, and falls about 14 miles short of the drive.
 Include the dated 26 December 14:28 UTC snapshot from the public Evidence Dashboard:
@@ -554,9 +553,7 @@ self-reported, consented and across-model-year sample limitations; 95% is delibe
 eligible car count, reading count, mean, median and repeated mode(s) from the public API,
 labelled separately from the dated snapshot. Link the Evidence Dashboard for mileage, model-year
 and combined cohorts; keep the fixed journey example. Label the calculation illustrative and
-never apply degradation or cap twice. At 95% SoH the 10-mile and 20-mile options flag one new
-top-up; 40 miles gives zero because both need a stop. At 90% SoH, 20 miles gives zero new
-stops because both need charging, not because the cap has no impact. Distinguish estimates
+never apply degradation or cap twice. At 95% SoH the 10% charge reserve flags one new\ntop-up; at 90% SoH both need charging (8.7 kWh capped vs 1.8 kWh unrestricted), not because the cap has no impact.\nState the 90% versus 81% of unrestricted usable energy round-trip threshold; distinguish fixed charge reserves from distance reserves. Distinguish estimates
 from recorded charging stops and guaranteed usable distance. Explain the handbook-documented
 Low Power Mode and 10% warning, not a 10-mile threshold; distinguish unverified owner
 reports of cruise control or adaptive Matrix LED unavailability from documented functions.

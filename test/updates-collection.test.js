@@ -83,19 +83,19 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
     assert.ok(global.content.includes(ref), ref + ' should appear in the global filings register');
   }
   assert.ok(article.content.includes('href="' + global.url + '"') && article.content.includes('href="' + dayOut.url + '"'));
-  assert.match(dayOut.content, /84\.7 kWh[\s\S]*80\.465 kWh[\s\S]*72\.4185 kWh[\s\S]*6\.0 kWh/);
+  assert.match(dayOut.content, /84\.7 kWh[\s\S]*80\.465 kWh[\s\S]*72\.4185 kWh[\s\S]*5\.2 kWh/);
   assert.match(dayOut.content, /64\.8 kWh[\s\S]*76\.5%/);
   assert.ok(dayOut.content.includes('href="/evidence-dashboard/"'));
   assert.ok(dayOut.content.includes('href="/downloads/oxford-littlehampton.csv"'));
   assert.ok(dayOut.content.includes('src="/images/seaside-journey.jpg"'));
   assert.match(dayOut.content, /What does a 90%\u00a0charge\u00a0limit mean for a regular journey\?/);
   assert.ok(fs.existsSync(path.resolve(__dirname, '../public/images/seaside-journey.jpg')));
-  assert.match(dayOut.content, /70\.4 kWh over 176 miles[\s\S]*78\.4 kWh/);
+  assert.match(dayOut.content, /70\.4 kWh over 176 miles[\s\S]*first low-charge warning at 10%/);
   assert.doesNotMatch(dayOut.content, /Winchester|Brighton|care home/i);
   assert.ok(dayOut.content.includes('data-public-stat="medianReportedSoh"'));
   assert.ok(dayOut.content.includes('data-public-stat="modalReportedSoh"'));
   assert.match(dayOut.content, /314 eligible State of Health readings from 300 of the 1,735 registered cars[\s\S]*88\.5%/);
-  assert.match(dayOut.content, /90% SoH[\s\S]*4\.5 miles[\s\S]*88\.5% SoH[\s\S]*7\.3 miles[\s\S]*10\.9 kWh/);
+  assert.match(dayOut.content, /90% SoH[\s\S]*4\.5 miles[\s\S]*88\.5% SoH[\s\S]*7\.3 miles[\s\S]*9\.7 kWh/);
   assert.match(dayOut.content, /Low Power Mode[\s\S]*not established a universal mileage threshold/);
   assert.ok(dayOut.content.includes('MC-10187964-0001.pdf'));
 
@@ -132,13 +132,15 @@ test('fictional seaside CSV matches the worked journey and energy assumptions', 
   const energy = legs.reduce((sum, row) => sum + Number(row[6]) * Number(row[7]) / 100, 0);
   assert.equal(miles, 176);
   assert.equal(energy, 70.4);
-  const reserve = 20 * energy / miles;
+  const reserveFraction = 0.1;
   const full95 = 84.7 * 0.95;
   const capped95 = full95 * 0.9;
   const capped90 = 84.7 * 0.9 * 0.9;
-  assert.ok(full95 >= energy + reserve && capped95 < energy + reserve);
+  assert.ok(full95 * (1-reserveFraction) >= energy && capped95 * (1-reserveFraction) < energy);
   assert.equal(Math.round((full95 - energy) / (energy / miles)), 25);
   assert.equal(Math.round((capped95 - energy) / (energy / miles)), 5);
-  assert.equal((energy + reserve - capped95).toFixed(1), '6.0');
+  assert.equal((energy - capped95 * (1-reserveFraction)).toFixed(1), '5.2');
+  assert.equal(((full95-energy)/full95*100).toFixed(1), '12.5');
+  assert.equal(((capped95-energy)/capped95*100).toFixed(1), '2.8');
   assert.equal(((energy - capped90) / (energy / miles)).toFixed(1), '4.5');
 });
