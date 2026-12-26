@@ -1347,3 +1347,16 @@ In All coverage, group matching reports from newest to oldest. Each group includ
 Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
 
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+### Early-access rollout
+
+After the integrated release passes review, staging checks and production smoke tests,
+open `/admin/feature-testers/`, load the complete paginated interest register and
+approve all pending opted-in members. Approval rechecks the member's own current
+preference and verified, enabled account; existing unrelated claims are preserved.
+Unknown accounts and failed approvals are held for manual review. The prepared
+Boxing Day campaign in `/admin/marketing-messages/` is locked and targets only
+currently interested, verified, feature-enabled members who consent to group mail.
+Preview the live audience, confirm `SEND <count>` and check delivery totals.
+No email is sent by deployment or by access approval. Members sign out/in to refresh
+claims, use the calculator on their vehicle dashboard, and report feedback in-app.

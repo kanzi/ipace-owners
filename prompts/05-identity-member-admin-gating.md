@@ -226,3 +226,10 @@ the API confirms auth.
 ## Support
 
 Sign-in failures use the shared error panel with a copyable reference. Reporting works without authentication. See `22-support-and-tracing.md`.
+
+For an early-access rollout, the administrator tester queue must page through the
+complete current opt-in register before presenting a counted approve-all-pending action.
+Approval rechecks current interest against the verified, enabled Firebase account,
+preserves unrelated claims, and reports failures separately; never grant to accounts
+whose status is unknown. Approval alone does not send email. Sign out and back in
+refreshes feature access.

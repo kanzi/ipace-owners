@@ -242,7 +242,9 @@ test('admins can approve opted-in feature testers through a separate role queue'
   assert.match(handler, /SetCustomUserClaims/);
   assert.match(handler, /member-experiences-preview/);
   assert.match(page, /Members who opted in to feature testing/);
-  assert.match(script, /\/api\/admin\/members\?q=feature/);
+  assert.match(script, /\/api\/admin\/members\?preference=tester&offset=/);
+  assert.match(handler, /featureTesterCurrentlyOptedIn/);
+  assert.match(script, /Approve all/);
   assert.match(script, /Approve feature preview/);
   assert.match(dashboard, /Manage members/);
   assert.match(dashboard, /href="\/admin\/stats\/">View statistics/);

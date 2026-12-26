@@ -538,3 +538,9 @@ publication confirmation. Only a fresh reviewed preview clears this gate. Never 
 billing or publication approvals. To replace an expired link for a completed master, use
 `restoreOnly: true` on the admin generation status route, then save again. Renewal
 invalidates the previous link and cannot start or advance generation.
+
+The source-controlled `impact-early-access-boxing-day` marketing campaign uses the
+existing preview, exact-count confirmation and deduplicated delivery ledger, but
+rechecks the intersection of current tester opt-in, verified enabled account with
+journey-feature access, and communications consent at every preview/send batch.
+Its content is locked so changing text cannot silently broaden the audience.

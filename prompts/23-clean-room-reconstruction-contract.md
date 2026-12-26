@@ -872,3 +872,11 @@ publication confirmation. Only a fresh reviewed preview clears this gate. Never 
 billing or publication approvals. To replace an expired link for a completed master, use
 `restoreOnly: true` on the admin generation status route, then save again. Renewal
 invalidates the previous link and cannot start or advance generation.
+
+Early-access operations acceptance: `/admin/feature-testers/` enumerates all
+opted-in members across pages, allows counted approval of pending verified accounts,
+rechecks current preference server-side and preserves other claims. The prepared
+Boxing Day impact-calculator mail is restricted to opted-in, verified, enabled,
+feature-authorised and communication-consented recipients, using the existing
+exact-count, individually delivered, deduplicated confirmation flow. No automatic
+email is triggered by role approval or deployment.

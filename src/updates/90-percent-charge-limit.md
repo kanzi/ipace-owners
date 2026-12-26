@@ -18,7 +18,7 @@ That’s the question we built the impact calculator to answer. We compare the s
 
 ## Try the impact calculator: early access
 
-A late Christmas present for I-PACE owners: we’re inviting members to register for early access to the impact calculator. See how the 90% restriction could affect the regular journeys you actually make, using your own InControl exports and an adjustable battery State of Health.
+A little Boxing Day gift for I-PACE owners: we’re inviting members to register for early access to the impact calculator. See how the 90% restriction could affect the regular journeys you actually make, using your own InControl exports and an adjustable battery State of Health.
 
 1. [Join the group](/join/) if you have not already done so.
 2. Sign in to [your Account](/member/account/), choose **Edit preferences**, tick **I want to try new member features before wider release**, and save your changes.

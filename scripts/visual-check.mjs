@@ -524,6 +524,47 @@ async function checkAdminMemberStories(viewport, screenshotName) {
   await page.close();
 }
 
+async function checkEarlyAccessRollout(viewport) {
+  const page = await browser.newPage({viewport});
+  const calls = [];
+  await page.route('**/api/admin/members?*', route => {
+    const url = new URL(route.request().url());
+    assert.equal(url.searchParams.get('preference'), 'tester');
+    const offset = Number(url.searchParams.get('offset'));
+    const results = offset === 0 ? [{name:'Pending one',email:'one@example.org',identityUserId:'one',betaTester:true,previewApproved:false},{name:'Approved',email:'approved@example.org',identityUserId:'approved',betaTester:true,previewApproved:true}] : [{name:'Pending two',email:'two@example.org',identityUserId:'two',betaTester:true,previewApproved:false},{name:'Unknown',email:'unknown@example.org',betaTester:true,previewApproved:null}];
+    return route.fulfill({json:{total:4,hasMore:offset===0,results}});
+  });
+  await page.route('**/api/admin/feature-testers', route=>{
+    const data=route.request().postDataJSON(); calls.push(data.uid);
+    assert.equal(data.approved,true);
+    return route.fulfill(data.uid==='two'?{status:409,json:{error:'Preference changed'}}:{json:{message:'Approved'}});
+  });
+  await page.goto(baseURL+'/admin/feature-testers/',{waitUntil:'networkidle'});
+  await page.evaluate(()=>{window.ipaceGetIdentityToken=async()=> 'visual-admin-token';});
+  await revealAdminState(page);
+  await page.getByRole('button',{name:'Load opted-in members'}).click();
+  await expect(page.getByRole('button',{name:'Approve all 2 pending testers'})).toBeVisible();
+  await expect(page.locator('[data-feature-testers-status]')).toContainText('4 opted in; 1 approved; 2 pending; 1 account status unavailable');
+  await page.getByRole('button',{name:'Approve all 2 pending testers'}).click();
+  await expect(page.locator('[data-feature-testers-status]')).toContainText('1 approved, 1 held for review');
+  assert.deepEqual(calls,['one','two']);
+  await expect(page.getByRole('button',{name:'Approve all 1 pending testers'})).toBeVisible();
+  await page.screenshot({path:path.join(outputDir,'early-access-queue-'+viewport.width+'.png'),fullPage:true});
+  await page.route('**/api/admin/marketing-message-templates',route=>route.fulfill({json:{templates:[{id:'impact-early-access-boxing-day',name:'Boxing Day',subject:'A little Boxing Day gift',markdown:'Hi {{firstName}}',description:'Approved testers only'}]}}));
+  await page.route('**/api/admin/marketing-message-preview',route=>{assert.equal(route.request().postDataJSON().templateId,'impact-early-access-boxing-day');return route.fulfill({json:{eligible:2,subject:'A little Boxing Day gift',html:'<html><body>Welcome</body></html>',text:'Welcome',confirmation:'SEND 2',notice:'Approved testers only'}});});
+  await page.goto(baseURL+'/admin/marketing-messages/',{waitUntil:'networkidle'});
+  await revealAdminState(page);
+  await page.evaluate(()=>{window.firebase={auth:()=>({currentUser:{getIdToken:async()=> 'visual-admin-token'}})};});
+  await page.locator('[data-marketing-message-template]').selectOption('impact-early-access-boxing-day');
+  await expect(page.locator('[data-marketing-message-subject]')).toHaveValue('A little Boxing Day gift');
+  assert.equal(await page.locator('[data-marketing-message-markdown]').evaluate(field=>field.readOnly),true);
+  await page.locator('[data-marketing-message-form]').evaluate(form=>form.requestSubmit());
+  await expect(page.locator('[data-marketing-message-audience]')).toContainText('opted-in, access-enabled, verified and communication-consented testers');
+  await page.frameLocator('[data-marketing-message-html]').getByText('Welcome').waitFor({state:'visible'});
+  await page.screenshot({path:path.join(outputDir,'early-access-mail-'+viewport.width+'.png'),fullPage:true});
+  await page.close();
+}
+
 async function checkAdminMemberSearch(viewport, screenshotName) {
   const page = await browser.newPage({ viewport });
   await page.route('**/api/admin/members?*', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ total: 1, hasMore: false, results: [{
@@ -939,11 +980,11 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(surveyCallout).toBeHidden();
   const dashboardLink = page.locator('.site-nav a[href="/member/dashboard/"]');
-  await expect(dashboardLink).toHaveText('My I-PACE Data');
+  await expect(dashboardLink).toHaveText(/My I[\u2011-]PACE Data/);
   if (viewport.width >= 1024) await expect(dashboardLink).toBeVisible();
-  else await expect(page.locator('#mobile-nav a[href="/member/dashboard/"]')).toHaveText('My I-PACE Data');
+  else await expect(page.locator('#mobile-nav a[href="/member/dashboard/"]')).toHaveText(/My I[\u2011-]PACE Data/);
   await page.getByRole('link', { name:'Vehicles', exact:true }).click();
-  await expect(page.getByRole('heading', {name:'My I-PACE Data'})).toBeVisible();
+  await expect(page.getByRole('heading', {name:/My I[\u2011-]PACE Data/})).toBeVisible();
   await expect(page.locator('[data-member-survey-summary]')).toBeHidden();
   await page.getByRole('button', { name: 'Edit vehicle' }).click();
   await expect(page.locator('#vehicle-edit-registration')).toHaveValue('EXAMPLE');
@@ -2032,7 +2073,11 @@ try {
     await checkPress({width:1440,height:1000});
     await checkPress({width:390,height:844});
   }
-  if (['support', 'press', 'journeys'].includes(process.env.VISUAL_FOCUS)) {
+  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'early-access') {
+    await checkEarlyAccessRollout({width:1440,height:1000});
+    await checkEarlyAccessRollout({width:390,height:844});
+  }
+  if (['support', 'press', 'journeys', 'early-access'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
   } else if (process.env.VISUAL_FOCUS === 'account') {
     await checkMemberAccountManagement({width:1440,height:1000},'member-account-management-desktop.png');
