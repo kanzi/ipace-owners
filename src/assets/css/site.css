@@ -3663,6 +3663,7 @@ canvas.admin-timeline {
 }
 
 .update-header__title {
+  font-size: clamp(var(--text-2xl), 4.2vw, var(--text-4xl));
   margin-bottom: var(--space-3);
   width: 100%;
   text-wrap: wrap;

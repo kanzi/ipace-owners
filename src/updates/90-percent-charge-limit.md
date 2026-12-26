@@ -16,6 +16,18 @@ Even with a relatively healthy battery at 95% State of Health, our example leave
 
 That’s the question we built the impact calculator to answer. We compare the same journey at 100% and 90% for owners affected by [H570, H571 or H572](/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls). We apply the limit once, even if your car has had more than one of these campaigns. H572 is the latest stage in a much longer [history of high-voltage battery campaigns and recalls](/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572), starting with H264 in 2019 and including H441 and H484. Earlier campaigns did not all impose the same restriction or address the same defect.
 
+## Try the impact calculator: early access
+
+A late Christmas present for I-PACE owners: we’re inviting members to register for early access to the impact calculator. See how the 90% restriction could affect the regular journeys you actually make, using your own InControl exports and an adjustable battery State of Health.
+
+1. [Join the group](/join/) if you have not already done so.
+2. Sign in to [your Account](/member/account/), choose **Edit preferences**, tick **I want to try new member features before wider release**, and save your changes.
+3. Once your preview access is approved and the calculator is available, sign in again and open [My I-PACE Data](/member/dashboard/#h572). Select your registered car and expand the H572 journey calculator.
+
+Your original files, locations and precise journey times remain on your device. You can preview your results without submitting them; saving journeys privately and contributing to group statistics are separate choices. Use the slider to change SoH, including an initial same-model-year estimate when enough members have reported readings and you have not supplied your own. Estimates do not override vehicle-specific recall or safety advice.
+
+<a class="btn btn--primary" href="/member/account/">Register interest in early access</a>
+
 ## What does InControl tell us?
 
 These are two fictional entries in the format of an InControl journey export, not a member's actual journey. Oxford to Littlehampton is [about 87 miles by road](https://www.rome2rio.com/s/Oxford/Littlehampton); we allow 88 miles each way for the specific start and destination.
@@ -81,7 +93,7 @@ The [I-PACE handbook’s Low Power Mode section (2023 handbook extract)](https:/
 
 We would also like to hear from owners who have experienced cruise control or adaptive Matrix LED lighting becoming unavailable at low charge, or a rapid loss of indicated range. We have not established a universal mileage threshold or whether these particular features are disabled by Low Power Mode. If you have already experienced this, please record the warning, indicated charge and range, model year and software campaign in your [member vehicle history](/member/dashboard/). Do not deliberately run the battery down to reproduce it.
 
-This is why we compare journeys against Jaguar’s own first low-charge warning rather than assuming every last mile is usable. The alpha calculator is being updated to default to that 10% charge reserve, with alternative charge and distance reserves available. A lower reserve can make a journey look possible on paper while leaving little room for changing conditions, unavailable features or a diversion to a working charger. Plan conservatively and follow vehicle-specific safety guidance and recall instructions.
+This is why we compare journeys against Jaguar’s own first low-charge warning rather than assuming every last mile is usable. The early-access calculator is designed to default to that 10% charge reserve, with alternative charge and distance reserves available. A lower reserve can make a journey look possible on paper while leaving little room for changing conditions, unavailable features or a diversion to a working charger. Plan conservatively and follow vehicle-specific safety guidance and recall instructions.
 
 ## When does the calculator count a new top-up?
 

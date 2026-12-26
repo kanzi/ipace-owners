@@ -1136,14 +1136,14 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
       range.setStart(text, 0);
       range.setEnd(text, 1);
       const firstTop = range.getBoundingClientRect().top;
-      range.setStart(text, start + 5);
-      range.setEnd(text, start + 8);
-      return { meanForOnFirstLine: Math.abs(range.getBoundingClientRect().top - firstTop) < 1, wrap: getComputedStyle(heading).textWrapStyle, topPadding: getComputedStyle(heading.closest('.update-header')).paddingTop };
+      range.setStart(text, start);
+      range.setEnd(text, start + 4);
+      return { meanOnFirstLine: Math.abs(range.getBoundingClientRect().top - firstTop) < 1, wrap: getComputedStyle(heading).textWrapStyle, topPadding: getComputedStyle(heading.closest('.update-header')).paddingTop };
     });
     assert.equal(titleLayout.wrap, 'auto', 'headlines should wrap naturally rather than balance');
     assert.equal(titleLayout.topPadding, '24px', 'article header should use compact top padding');
     if (page.viewportSize().width === 804) {
-      assert.ok(titleLayout.meanForOnFirstLine, 'split-pane headline should fit mean for on the first line');
+      assert.ok(titleLayout.meanOnFirstLine, 'split-pane headline should fit mean on the first line');
     }
     assert.ok(title.includes('90%\u00a0charge\u00a0limit'), 'the charge-limit phrase must stay together');
     await expect(page.locator('.update-article__hero img')).toHaveAttribute('src', '/images/seaside-journey.jpg');

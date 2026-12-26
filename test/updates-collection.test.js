@@ -93,6 +93,10 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.match(dayOut.content, /64\.8 kWh[\s\S]*76\.5%/);
   assert.ok(dayOut.content.includes('href="/evidence-dashboard/"'));
   assert.ok(dayOut.content.includes('href="/downloads/oxford-littlehampton.csv"'));
+  assert.ok(dayOut.content.includes('Register interest in early access'));
+  assert.ok(dayOut.content.includes('I want to try new member features before wider release'));
+  assert.ok(dayOut.content.includes('href="/member/account/"'));
+  assert.ok(dayOut.content.includes('href="/member/dashboard/#h572"'));
   assert.ok(dayOut.content.includes('src="/images/seaside-journey.jpg"'));
   assert.match(dayOut.content, /What does a 90%\u00a0charge\u00a0limit mean for a\u00a0regular family\u00a0journey\?/);
   assert.ok(fs.existsSync(path.resolve(__dirname, '../public/images/seaside-journey.jpg')));
