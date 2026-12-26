@@ -1219,7 +1219,7 @@ JSON arrays and the seven-column InControl format (ID, start date/time, end date
 locally. That format has no distance or energy measurements. Average speed is optional.
 Without it, exclude days with missing distances from range comparisons while retaining
 private records and complete returns. Consumption can estimate missing kWh.
-Use the selected car’s latest SoH or an editable 97% assumption. Scale range when new
+Use the selected car’s latest SoH or an editable estimate from the public SoH snapshot (same-model-year median where at least ten cars reported, otherwise all-model-year median or mean; 95% illustrative fallback). Do not override manual changes or an existing reading. Scale range when new
 by SoH once. A real current range already reflects wear. SoH adjustments stay local. Headered
 exports can provide Start Date, Start Time, End Date, End Time, Distance (km) or
 Distance (miles), and Energy Used (kWh). Dates are day first or ISO. Use 24-hour times.

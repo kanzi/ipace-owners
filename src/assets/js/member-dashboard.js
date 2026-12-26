@@ -425,7 +425,7 @@
       '<section class="vehicle-data-section" aria-labelledby="service-events-title"><div class="vehicle-section-header"><div><h2 id="service-events-title">Vehicle history</h2><p>Keep a dated record of servicing, recalls, faults, repairs and JLR contacts.</p></div><div class="cluster cluster--sm"><a class="btn btn--secondary" href="/member/stories/" data-member-feature="owners-stories" hidden>Share your experience</a><button class="btn btn--primary" type="button" data-open-panel="event">Add record</button></div></div>' +
       serviceEventFormMarkup(record.id) + serviceEventsMarkup(events) + '</section></div>';
     target.querySelector('.vehicle-workspace-header').after(document.getElementById('vehicle-management').content.cloneNode(true));
-    if (window.ipaceJourneyWidget) window.ipaceJourneyWidget(target.querySelector('[data-journey-root]'), record.id, latest);
+    if (window.ipaceJourneyWidget) window.ipaceJourneyWidget(target.querySelector('[data-journey-root]'), record.id, latest, vehicle.modelYear);
     if (window.ipaceRefreshMemberFeatures) window.ipaceRefreshMemberFeatures();
     openJourneyLink();
   }

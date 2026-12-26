@@ -5,6 +5,24 @@ const vm = require('node:vm');
 const context = {window:{}};
 vm.runInNewContext(fs.readFileSync('src/assets/js/journey-analysis.js', 'utf8'), context);
 const {parse, analyse} = context.window.ipaceJourneys;
+test('SoH suggestion uses published model-year median, then all-car aggregate, then illustration', () => {
+  const suggest = context.window.ipaceJourneys.sohSuggestion;
+  const snapshot = {vehiclesWithSoh:300, averageReportedSoh:88.5, medianReportedSoh:90.1, sohByModelYear:[
+    {label:'2021',count:60,medianReportedSoh:91.2,averageReportedSoh:89},
+    {label:'2022',count:9,medianReportedSoh:99},
+    {label:'2020',count:50,medianReportedSoh:null,averageReportedSoh:88}
+  ]};
+  assert.equal(suggest(snapshot,'2021').value,91.2);
+  assert.equal(suggest(snapshot,'2021').measure,'median');
+  assert.equal(suggest(snapshot,'2022').scope,'all-model-years');
+  assert.equal(suggest(snapshot,'2022').value,90.1);
+  assert.equal(suggest(snapshot,'2020').value,88);
+  assert.equal(suggest({vehiclesWithSoh:300,averageReportedSoh:88.5},'2021').value,88.5);
+  assert.equal(suggest({vehiclesWithSoh:9,averageReportedSoh:90},'2021').value,95);
+  assert.equal(suggest({vehiclesWithSoh:100,averageReportedSoh:null},'2021').value,95);
+  assert.equal(suggest(null,'2021').scope,'illustrative');
+});
+
 const options = {unit:'mi', range:200, speed:50, consumption:35, period:'unknown'};
 const legacy = '1234567890123,"01/04/2025","22:00","02/04/2025","00:00","Secret, Lane","Private ""building""\nroad"';
 const header = 'Start Date,Start Time,End Date,End Time,Distance (miles),Energy Used (kWh),GPS';

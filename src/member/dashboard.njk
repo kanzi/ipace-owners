@@ -58,7 +58,7 @@ date: Last Modified
   <section class="member-form-panel vehicle-editor" data-vehicle-edit-panel hidden aria-labelledby="vehicle-editor-title">
     <h3 id="vehicle-editor-title">Edit vehicle</h3>
     <p class="form-hint">Update the vehicle details we use in your private record and, where you allow it, anonymised totals.</p>
-    <form data-vehicle-edit-form>
+    <form data-vehicle-edit-form method="post" action="/api/submit-vehicle-basics">
       <input type="hidden" name="id">
       <div class="member-form-grid">
         <div class="form-group"><label for="vehicle-edit-registration">Registration / plate</label>
@@ -120,7 +120,7 @@ date: Last Modified
   </section>
   <section class="member-form-panel vehicle-editor" data-delete-panel hidden aria-labelledby="vehicle-delete-title">
     <h3 id="vehicle-delete-title">Delete vehicle</h3>
-    <form data-delete-form data-delete-url="/api/delete-vehicle">
+    <form data-delete-form method="post" action="/api/delete-vehicle" data-delete-url="/api/delete-vehicle">
       <p data-delete-copy></p>
       <input type="hidden" name="id">
       <div class="cluster">
@@ -138,7 +138,11 @@ date: Last Modified
 <template id="journey-template">
   <details class="vehicle-data-section journey-widget">
     <summary><span>H572 journey calculator · How would the 90% limit affect me?</span></summary>
-    <p class="journey-note">Compare a full charge with a 90% limit using your Jaguar InControl trips. Your files, routes, addresses and individual times stay on this device.</p>
+    <p class="journey-note"><strong>Early access.</strong> Compare a full charge with a 90% limit using your Jaguar InControl trips. Your files, routes, addresses and individual times stay on this device.</p>
+    <div class="cluster cluster--sm">
+      <a href="/updates/90-percent-charge-limit/" class="btn btn--secondary btn--sm">Worked example and sample CSV</a>
+      <button type="button" class="btn btn--secondary btn--sm" data-report-bug hidden>Report a bug / suggest a feature</button>
+    </div>
     <div data-saved></div>
     <div class="journey-form">
       <div class="form-group journey-drop" data-drop>
@@ -155,9 +159,9 @@ date: Last Modified
           <div class="form-group"><label for="journey-units">Distance unit</label>
             <select id="journey-units" data-setting="unit"><option value="mi">Miles</option><option value="km">Kilometres</option></select>
           </div>
-          <div class="form-group"><label for="j-health">Battery State of Health (SoH) <output for="j-health">97%</output></label>
-            <input id="j-health" type="range" min="0" max="100" step="0.1" value="97" aria-describedby="j-health-source">
-            <span class="form-hint" id="j-health-source"></span>
+          <div class="form-group"><label for="j-health">Battery State of Health (SoH) <output for="j-health">95%</output></label>
+            <input id="j-health" type="range" min="0" max="100" step="0.1" value="95" aria-describedby="j-health-source">
+            <span class="form-hint" id="j-health-source"></span><span class="form-hint">Move the slider to explore different battery health values. Existing results update when you release it.</span>
           </div>
           <div class="form-group"><label for="j-basis">Which full-charge range do you know?</label>
             <select id="j-basis"><option value="current">My real range today</option><option value="new">My range when new</option></select>

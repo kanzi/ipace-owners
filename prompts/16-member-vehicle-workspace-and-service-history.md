@@ -318,7 +318,7 @@ The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at de
 to `admin,early-adopter,member-experiences-preview`. The existing tester approval
 grants the last role. Volunteering alone grants no access. Refresh the sign-in token
 after approval or revocation. Public Stories access has no effect on the calculator.
-Keep the dashboard widget and admin report hidden until the feature response permits access.
+Keep the dashboard widget and admin report hidden until the feature response permits access. Label the calculator Early access. Link the worked example and sample CSV article. Show the contextual “Report a bug / suggest a feature” button only when the shared Support dialog is installed; report only the fixed calculator area and the reporter’s own message, never journey files, measurements, account or vehicle identifiers. Vehicle edit and delete forms use POST actions to the existing authenticated JSON endpoints even if JS fails, not default GET submissions that could place private fields in a URL; the JS handlers continue to require bearer-authenticated JSON.
 
 - Offer a collapsible comparison for the selected car on My I-PACE Data. Read up to 30 CSV or JSON
   files (20 MB combined and 100,000 journeys) in browser memory. Handle quoted separators,
@@ -332,8 +332,7 @@ Keep the dashboard widget and admin report hidden until the feature response per
   Prefer date fields to standalone time headings. A blank distance needs estimation.
   A nonempty invalid distance is a skipped row. Count skipped rows and deduplicate
   across files by exact start/end, preferring available readings.
-- Use the latest SoH reading for the selected car or label the 97% default as an
-  assumption. Allow local overrides without editing readings. Apply SoH only to
+- Use the latest SoH reading for the selected car. Otherwise fetch the public stats v7 snapshot without credentials or any vehicle identifiers and select the median (or mean if median unavailable) of the selected model year only when at least ten cars reported. Fall back to the overall aggregate at ten or more cars or an explicitly illustrative 95%. Do not treat the cohort as a measurement of the selected car or overwrite a manual slider selection or calculated result. Allow local overrides without editing readings; recalculate an existing result on slider release without jumping the viewport or saving/contributing anything. Apply SoH only to
   range when new, never to current real full range. Use the adjusted full range
   for summaries. Optional average speed estimates missing distances from elapsed hours.
   Without speed, exclude whole incomplete days from range comparisons and contributions

@@ -103,9 +103,12 @@
     return response.json();
   }
 
-  window.ipaceJourneyWidget = function (root, id, battery) {
+  window.ipaceJourneyWidget = function (root, id, battery, modelYear) {
     root.append(document.getElementById('journey-template').content.cloneNode(true));
     function get(selector) { return root.querySelector(selector); }
+    // The independent Support release supplies the shared dialog; avoid a dead
+    // control while it is absent. Never attach a journey, vehicle ID or preview.
+    get('[data-report-bug]').hidden = !document.querySelector('[data-support-dialog]');
     var form = get('.journey-form'), fields = {}, files = get('#journey-files'), status = get('[data-status]');
     form.querySelectorAll('[data-setting]').forEach(function (field) { fields[field.dataset.setting] = field; });
     var saved = get('[data-saved]'), preview = get('[data-preview]'), result = get('[data-result]');
@@ -117,13 +120,38 @@
     var explorer = get('[data-scenarios]');
     var healthInput = get('#j-health'), basis = get('#j-basis');
     var latest = battery && battery.stateOfHealth != null ? Number(battery.stateOfHealth) : NaN;
-    if (latest >= 0 && latest <= 100) {
+    var hasReading = latest >= 0 && latest <= 100, healthTouched = false, healthRequested = false, healthRecalc = false;
+    if (hasReading) {
       healthInput.defaultValue = String(latest);
       var measured = battery.measuredAt ? ' on ' + battery.measuredAt : '';
       get('#j-health-source').textContent = 'Latest reading: ' + fmt(latest) + '%' + measured + '. Adjusting this won’t change your record.';
     } else {
-      get('#j-health-source').textContent = 'No SoH reading saved. We’ve assumed 97%. Adjust this to match your battery.';
+      get('#j-health-source').textContent = 'No SoH reading saved. We’ve assumed 95% for illustration. Adjust this to match your battery.';
     }
+    // Request only the public snapshot, without transmitting selected vehicle
+    // identifiers, model year, private values, auth credentials or source files.
+    // Never replace a real reading, manually changed slider or completed result.
+    function loadHealthSuggestion() {
+      if (hasReading || healthRequested) return;
+      healthRequested = true;
+      fetch('/api/public-stats?v=7', {credentials:'omit', referrerPolicy:'no-referrer'})
+        .then(function (response) {
+          if (!response.ok) throw new Error('Public statistics unavailable');
+          return response.json();
+        }).then(function (stats) {
+          if (!root.isConnected || healthTouched || summary) return;
+          var suggestion = engine.sohSuggestion(stats, modelYear);
+          if (suggestion.scope === 'illustrative') return;
+          var scope = suggestion.scope === 'model-year' ? 'MY' + String(modelYear) : 'all model years';
+          healthInput.defaultValue = String(suggestion.value);
+          healthInput.value = String(suggestion.value);
+          get('#j-health-source').textContent = 'No SoH reading saved. Starting estimate: ' + fmt(suggestion.value) +
+            '% (' + suggestion.measure + ' of ' + fmt(suggestion.count) + ' cars, ' + scope +
+            '). Voluntary member readings, not a measurement of your battery. Adjust to suit your car.';
+          showHealth();
+        }).catch(function () { /* Keep the explicit illustrative fallback. */ });
+    }
+    healthInput.addEventListener('input', function () { healthTouched = true; });
     function effectiveRange() {
       return engine.fullRange(+fields.range.value, +healthInput.value, basis.value);
     }
@@ -309,6 +337,7 @@
     }
     get('details').addEventListener('toggle', function () {
       if (loaded || busy || !this.open) return;
+      loadHealthSuggestion();
       busy = true;
       queue = request(path, 'GET').then(restore).catch(function () {
         warning.textContent = 'Saved results unavailable. You can preview files here. Refresh to retry before saving.';
@@ -365,11 +394,18 @@
       drop.classList.remove('is-dragging');
       enqueue(Array.from(event.dataTransfer.files));
     });
-    form.addEventListener('input', function () {
+    form.addEventListener('input', function (event) {
+      if (event.target === healthInput) healthRecalc = !!summary || healthRecalc;
+      else healthRecalc = false;
       invalidate();
       showHealth();
     });
     form.addEventListener('change', function (event) {
+      if (event.target === healthInput && healthRecalc) {
+        healthRecalc = false;
+        calculate(false);
+        return;
+      }
       if (event.target !== files) invalidate();
       if (event.target === fields.unit) {
         var multiple = fields.unit.value === 'mi' ? 1 / engine.mile : engine.mile;
@@ -383,7 +419,7 @@
     form.addEventListener('keydown', function (event) {
       if (event.key === 'Enter' && event.target.type === 'number') get('[data-calculate]').click();
     });
-    get('[data-calculate]').addEventListener('click', function () {
+    function calculate(scroll) {
       if (!data || !Object.values(fields).every(function (input) { return input.reportValidity(); })) return;
       try {
         options = {consumption: fields.consumption.disabled ? 0 : +fields.consumption.value, range: effectiveRange(), speed: +fields.speed.value, unit: fields.unit.value,
@@ -403,10 +439,13 @@
         get('[data-energy-settings]').hidden = explorer.hidden;
         if (!explorer.hidden) compareLimits();
         preview.hidden = false;
-        result.focus({preventScroll:true});
-        preview.scrollIntoView({block:'start'});
-      } catch (error) { status.textContent = error.message; }
-    });
+        if (scroll) {
+          result.focus({preventScroll:true});
+          preview.scrollIntoView({block:'start'});
+        }
+      } catch (error) { invalidate(); status.textContent = error.message; }
+    }
+    get('[data-calculate]').addEventListener('click', function () { calculate(true); });
     get('[data-clear]').addEventListener('click', function () { reset(); files.focus(); });
     root.addEventListener('click', async function (event) {
       var remove = event.target.closest('[data-remove]');

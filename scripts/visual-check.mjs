@@ -926,6 +926,15 @@ async function checkJourneyImpact(viewport) {
   const load = page.waitForResponse('**/api/member/journeys**');
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data', {detail:window.visualMember})));
   await expect(widget.locator('summary').first()).toBeVisible();
+  await expect(widget.getByRole('link',{name:'Worked example and sample CSV'})).toHaveAttribute('href','/updates/90-percent-charge-limit/');
+  if (await page.locator('[data-support-dialog]').count()) {
+    await expect(widget.locator('[data-report-bug]')).toBeVisible();
+    await widget.locator('[data-report-bug]').click();
+    await expect(page.locator('[data-support-details]')).toContainText('Impact calculator');
+    await page.locator('[data-support-close]').click();
+  } else {
+    await expect(widget.locator('[data-report-bug]')).toBeHidden();
+  }
   await expect(widget.locator('details').first()).toHaveJSProperty('open', true);
   await load;
   await widget.locator('input[type=file]').setInputFiles([{name:'Private.csv', mimeType:'text/csv', buffer:Buffer.from([
@@ -952,7 +961,8 @@ async function checkJourneyImpact(viewport) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.addStyleTag({content: '.site-header {position:static !important}'});
-  await expect(widget.locator('#j-reserve')).toHaveValue('20');
+  await expect(widget.locator('#j-reserve')).toHaveValue('charge10');
+  await expect(widget.locator('[data-energy-headline]')).toContainText('10% of available charge left');
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
   await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
   await widget.locator('[data-scenarios] summary').click();
@@ -970,17 +980,25 @@ async function checkJourneyImpact(viewport) {
   assert.equal(writes, 1);
   const groups = summary.groups;
   const returns = summary.returns;
+  const arrivalCharge10 = summary.arrivalCharge10;
   assert.equal(returns[0],1);
+  assert.equal(arrivalCharge10[0],1);
+  page.once('dialog', (dialog) => dialog.accept());
+  await widget.locator('[data-private-save]').click();
+  await expect(widget.locator('[data-status]')).toContainText('Journeys saved privately');
+  assert.equal(summary, null);
+  assert.equal(rows.length, 3);
   page.once('dialog', (dialog) => dialog.accept());
   await widget.locator('[data-remove]').click();
   await expect(widget.locator('[data-status]')).toContainText('Summary removed');
   assert.equal(summary, null);
-  await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{vehicles:1, groups, returns}}}));
+  await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{vehicles:1, groups, returns, arrivalCharge10}}}));
   await page.goto(baseURL + '/admin/', {waitUntil:'networkidle'});
   await revealAdminState(page);
   await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-admin-token'; });
   await page.locator('[data-journey-totals]').click();
   await expect(page.locator('[data-journey-report]')).toContainText('Includes estimated distances');
+  await expect(page.locator('[data-journey-report]')).toContainText('10% charge reserve on arrival');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await page.addStyleTag({content: '.site-header {position:static !important}'});
   await page.locator('.journey-widget').screenshot({path:path.join(outputDir, `journey-admin-${viewport.width}.png`)});

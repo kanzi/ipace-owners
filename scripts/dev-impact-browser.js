@@ -35,6 +35,7 @@
         joinRecords: [{membership: {relationship: 'current-owner-one', betaTester: true}, consents: {anonymisedAnalysis: true}}],
         vehicleRecords: [vehicle], batteryReadings: [], serviceEvents: []
       });
+      if (path === '/api/public-stats') return Response.json({schemaVersion:7,vehiclesWithSoh:300,averageReportedSoh:88.5,sohByModelYear:[{label:'2021',count:60,medianReportedSoh:91.2,averageReportedSoh:89.5}]});
       if (path === '/api/member/features') return Response.json({features: {'incontrol-journeys': true}});
       if (path === '/api/member/notifications') return Response.json({dismissed: []});
       if (path === '/api/member/surveys') return Response.json({surveys: []});

@@ -413,5 +413,24 @@
     return { version: 1, consumptionTenths: Math.round((options.consumption || 0) * 10), unit: options.unit, range: options.range, speed: data.needsSpeed ? options.speed || 0 : 0,
       groups: Array.from(groups.values()).sort(function (a,b) { return b.period.localeCompare(a.period); }) };
   }
-  window.ipaceJourneys = {fullRange:fullRange, tagTrips:tagTrips, mergeBatches:mergeBatches, project:project, compareReturns:compareReturns, parse: parse, analyse: analyse, limits: limits, mile: mile};
+  // Only published, thresholded aggregates are eligible; do not infer the
+  // condition of an individual battery from its model year.
+  function sohSuggestion(stats, modelYear) {
+    function valid(value) { return typeof value === 'number' && isFinite(value) && value >= 0 && value <= 100; }
+    function point(row, count, scope) {
+      if (!row || !Number.isInteger(count) || count < 10) return null;
+      var median = row.medianReportedSoh, mean = row.averageReportedSoh;
+      if (valid(median)) return {value:Math.round(median*10)/10, count:count, scope:scope, measure:'median'};
+      if (valid(mean)) return {value:Math.round(mean*10)/10, count:count, scope:scope, measure:'mean'};
+      return null;
+    }
+    if (stats && Array.isArray(stats.sohByModelYear) && /^20[0-9]{2}$/.test(String(modelYear))) {
+      var cohort = stats.sohByModelYear.find(function (row) { return row && row.label === String(modelYear); });
+      var suggestion = cohort && point(cohort, cohort.count, 'model-year');
+      if (suggestion) return suggestion;
+    }
+    return stats && point(stats, stats.vehiclesWithSoh, 'all-model-years') || {value:95, scope:'illustrative'};
+  }
+
+  window.ipaceJourneys = {sohSuggestion:sohSuggestion, fullRange:fullRange, tagTrips:tagTrips, mergeBatches:mergeBatches, project:project, compareReturns:compareReturns, parse: parse, analyse: analyse, limits: limits, mile: mile};
 }());

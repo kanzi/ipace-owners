@@ -20,7 +20,8 @@ test('account retains exports and the dashboard manages the selected car', funct
   assert.match(workspace, /data-toggle-delete/);
   assert.match(account, /href="\/member\/dashboard\/"[\s\S]*Vehicles/);
   assert.match(account, /account-layout__wide/);
-  assert.match(dashboard, /data-vehicle-edit-form/);
+  assert.match(dashboard, /data-vehicle-edit-form method="post" action="\/api\/submit-vehicle-basics"/);
+  assert.match(dashboard, /data-delete-form method="post" action="\/api\/delete-vehicle"/);
   assert.match(dashboard, /data-vehicle-edit-panel hidden/);
   assert.match(dashboard, /data-delete-panel hidden/);
   assert.match(dashboard, /Save vehicle changes/);

@@ -55,8 +55,8 @@ try {
     await expect(page.locator('[data-read]')).toContainText('3 duplicate journeys');
     await page.getByRole('button', {name:'Remove second.csv'}).click();
     await expect(page.locator('[data-read]')).toContainText('3 unique journeys');
-    await expect(page.locator('#j-health')).toHaveValue('97');
-    await expect(page.locator('#j-health-source')).toContainText('assumed 97%');
+    await expect(page.locator('#j-health')).toHaveValue('91.2');
+    await expect(page.locator('#j-health-source')).toContainText('median of 60 cars, MY2021');
     await page.fill('#journey-range', '200');
     await expect(page.locator('#journey-speed')).not.toHaveAttribute('required', '');
     await page.locator('#j-health').fill('75');
@@ -72,6 +72,9 @@ try {
     await page.fill('#journey-speed', '50');
     await page.click('[data-calculate]');
     await expect(page.locator('[data-result]')).toContainText('1 of 2 driving days');
+    await page.locator('#j-health').fill('85');
+    await expect(page.locator('[data-energy-headline]')).toContainText('85% SoH throughout');
+    await expect(page.locator('[data-preview]')).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('local-impact-summary'))).toBeNull();
     await page.click('[data-save]');
     await expect(page.locator('[data-saved]')).toContainText('180 mi');
