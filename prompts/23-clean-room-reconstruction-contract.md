@@ -428,12 +428,18 @@ keys where applicable, and `{ status, verificationLevel }` review metadata. Pres
   day counts, ownership keys, timestamps, and review metadata.
 - Member snapshots contain `identityUserId`, `email`, `generatedAt`, `joinRecords[]`,
   `vehicleRecords[]`, `batteryReadings[]`, and `serviceEvents[]`.
-- Public statistics currently use `schemaVersion: 6` and contain `generatedAt`, `joinedOwners`,
+- Public statistics currently use `schemaVersion: 7` and contain `generatedAt`, `joinedOwners`,
   `registeredMembers`,
   `ownersContributed`, `vehiclesRegistered`, `vehiclesWithSoh`, `sohReadings`,
   `serviceEventsLogged`,
-  `vehiclesWithRepeatSoh`, optional `averageReportedSoh`, optional `averageSohChange`, and
-  `{ label, count }[]` arrays for `sohDistribution` and `modelYearDistribution`.
+  `vehiclesWithRepeatSoh`, optional `averageReportedSoh`, optional `averageSohChange`,
+  optional `medianReportedSoh`, `modalReportedSoh` (all tied repeated values, empty when none),
+  `sohModeCount` (zero if no mode), and `{ label, count }[]` arrays for `sohDistribution` and
+  `modelYearDistribution`. Include `sohByMileage`, `sohByModelYear`, and
+  `sohByModelYearAndMileage` arrays of `{ label, count, averageReportedSoh, medianReportedSoh,
+  approxMedianAgeYears? }`; use exactly one latest eligible reading per car, measurement mileage,
+  approximate age from model year and measurement year, and omit cohorts under ten cars.
+  Do not restore excluded/deleted explicit measurements from a legacy embedded vehicle reading.
 
 Use Firestore timestamps for canonical timestamps and RFC 3339 JSON serialization. Optional
 values must remain absent/null rather than becoming fabricated zero measurements. Full VINs
@@ -576,7 +582,7 @@ the repository or an artifact archive:
 - `public/images/ipace-hero.png`;
 - `public/images/jlr-client-care-september-hero.png`;
 - `public/images/christmas-journey-2026.jpg`;
-- `public/images/winchester-brighton.jpg` and `public/downloads/winchester-brighton.csv` for the public `/updates/90-percent-charge-limit/` article in prompt 04;
+- `public/images/seaside-journey.jpg` and `public/downloads/oxford-littlehampton.csv` for the public `/updates/90-percent-charge-limit/` article in prompt 04;
 - `public/images/september-survey-2026-hero.jpg`;
 - `public/images/jlr-next-steps-2026-hero.jpg` and
   `public/images/jlr-next-steps-2026-email.jpg`;
@@ -782,6 +788,15 @@ In All coverage, group matching reports from newest to oldest. Each group includ
 ## Christmas open letter
 
 Reconstruct the Markdown update at `/updates/xmas-wishes-an-open-letter-to-jlr/` using the shared update layout. Preserve the seasonal headline and five evidence-backed questions in prompt 04, including the specifically disclosed Jaguar recall funding, illustrative parts-only retail pricing and the scope of LGES's H484 request, separate diagnostic and repair costs with comparison to Audi's reimbursement and Ford's issue-specific warranty extension, attribute the Stuttgart EQA judgments to published reports and distinguish the EU and UK consumer-law routes from manufacturer recalls, and place dated independent press and comparative recall article links after the group sign-off. Keep the existing Christmas image and AI illustration disclosure. No email or production publication is implied by editing the draft.
+
+Preserve the December member update’s dated 26 December additions and the fictional Oxford–Littlehampton recurring journey
+example at `/updates/90-percent-charge-limit/`: 90 kWh gross, 84.7 kWh original usable,
+separate illustrative SoH and recall-cap assumptions, corrected reserve calculation,
+the dated aggregate SoH distribution and 88.5% mean from the public Evidence Dashboard,
+the live summary of eligible-car count, mean, median and mode, and caveats about low-charge feature limitations. Preserve the new
+`/updates/jlr-hv-filings-around-the-globe/` article, its existing motorway convoy hero,
+cross-links and evidence-first regional comparison from prompt 04. These are editorial
+changes only; no member data, calculator runtime, or external integrations change.
 
 ## UK company
 

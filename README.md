@@ -883,7 +883,11 @@ behind the single Go `Api` Cloud Function:
 - `public-stats` serves a cacheable aggregate snapshot. Its registered-member headline is
   refreshed from the complete paginated Firebase Auth user list; vehicle, SoH, and
   service/fault record counts remain consent-filtered and exclude records marked out of
-  public reporting.
+  public reporting. The latest eligible SoH reading per car supplies the mean, median, all tied
+  repeated modes and mode frequency; fixed measurement-mileage/model-year/combined cohorts publish
+  count, mean and median only with at least ten eligible cars. Approximate median age uses the
+  measurement year minus model year, only for groups with ten age estimates. The Evidence Dashboard
+  and journey article use the same versioned aggregate API; no individual readings are exposed.
 
 Member/account JSON snapshots are regenerated after signed-in Join, vehicle, SoH, and
 service-event changes, written to Firestore and optionally Cloud Storage, then served only

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -15,7 +16,7 @@ import (
 	"google.golang.org/api/iterator"
 )
 
-const publicStatsSchemaVersion = 6
+const publicStatsSchemaVersion = 7
 
 type firebaseAuthUserIterator interface {
 	Next() (*auth.ExportedUserRecord, error)
@@ -174,14 +175,16 @@ func aggregatePublicStats(vehicles []vehicleRecord, readings []batteryReadingRec
 	}
 
 	byVehicle := map[string][]batteryReadingRecord{}
+	hasExplicitReading := map[string]bool{}
 	for _, reading := range readings {
+		hasExplicitReading[reading.VehicleID] = true
 		if _, ok := filteredVehicles[reading.VehicleID]; !ok || reading.Review.Status == "excluded" || recordDeleted(reading.Review) || reading.Battery.StateOfHealth == nil {
 			continue
 		}
 		byVehicle[reading.VehicleID] = append(byVehicle[reading.VehicleID], reading)
 	}
 	for id, vehicle := range filteredVehicles {
-		if len(byVehicle[id]) == 0 {
+		if len(byVehicle[id]) == 0 && !hasExplicitReading[id] {
 			if reading := initialBatteryReading(vehicle); reading != nil {
 				byVehicle[id] = append(byVehicle[id], *reading)
 			}
@@ -196,10 +199,13 @@ func aggregatePublicStats(vehicles []vehicleRecord, readings []batteryReadingRec
 	}
 
 	latestValues := []float64{}
+	mileageCohorts := map[string]*sohCohortValues{}
+	modelYearCohorts := map[string]*sohCohortValues{}
+	combinedCohorts := map[string]*sohCohortValues{}
 	changeValues := []float64{}
 	readingCount := 0
 	repeatVehicles := 0
-	for _, vehicleReadings := range byVehicle {
+	for vehicleID, vehicleReadings := range byVehicle {
 		sort.Slice(vehicleReadings, func(i, j int) bool {
 			iDate := normalisedMeasurementDate(vehicleReadings[i])
 			jDate := normalisedMeasurementDate(vehicleReadings[j])
@@ -209,9 +215,23 @@ func aggregatePublicStats(vehicles []vehicleRecord, readings []batteryReadingRec
 			return iDate.Before(jDate)
 		})
 		readingCount += len(vehicleReadings)
-		latest := vehicleReadings[len(vehicleReadings)-1].Battery.StateOfHealth
+		latestReading := vehicleReadings[len(vehicleReadings)-1]
+		latest := latestReading.Battery.StateOfHealth
 		if latest != nil {
 			latestValues = append(latestValues, *latest)
+			vehicle := filteredVehicles[vehicleID]
+			modelYear := cleanEnum(vehicle.Vehicle.ModelYear, modelYearValues)
+			age := approximateAgeAtReading(modelYear, latestReading.Battery.MeasuredAt)
+			mileageKey, mileageLabel := sohMileageBand(latestReading.Battery.MileageAtMeasurement)
+			if modelYear != "" {
+				addSOHCohort(modelYearCohorts, modelYear, modelYear, *latest, age)
+			}
+			if mileageKey != "" {
+				addSOHCohort(mileageCohorts, mileageKey, mileageLabel, *latest, age)
+			}
+			if modelYear != "" && mileageKey != "" {
+				addSOHCohort(combinedCohorts, modelYear+":"+mileageKey, modelYear+" · "+mileageLabel, *latest, age)
+			}
 		}
 		if len(vehicleReadings) >= 2 {
 			first := vehicleReadings[0].Battery.StateOfHealth
@@ -224,19 +244,26 @@ func aggregatePublicStats(vehicles []vehicleRecord, readings []batteryReadingRec
 		}
 	}
 
+	modes, modeCount := reportedSOHModes(latestValues)
 	snapshot := publicStatsSnapshot{
-		SchemaVersion:         publicStatsSchemaVersion,
-		GeneratedAt:           generatedAt,
-		JoinedOwners:          joinedOwners,
-		RegisteredMembers:     registeredMembers,
-		OwnersContributed:     len(owners),
-		VehiclesRegistered:    len(filteredVehicles),
-		VehiclesWithSOH:       len(byVehicle),
-		SOHReadings:           readingCount,
-		ServiceEventsLogged:   serviceEventCount,
-		VehiclesWithRepeatSOH: repeatVehicles,
-		AverageReportedSOH:    averageRounded(latestValues),
-		AverageSOHChange:      averageRounded(changeValues),
+		SchemaVersion:            publicStatsSchemaVersion,
+		GeneratedAt:              generatedAt,
+		JoinedOwners:             joinedOwners,
+		RegisteredMembers:        registeredMembers,
+		OwnersContributed:        len(owners),
+		VehiclesRegistered:       len(filteredVehicles),
+		VehiclesWithSOH:          len(byVehicle),
+		SOHReadings:              readingCount,
+		ServiceEventsLogged:      serviceEventCount,
+		VehiclesWithRepeatSOH:    repeatVehicles,
+		AverageReportedSOH:       averageRounded(latestValues),
+		MedianReportedSOH:        medianSOH(latestValues),
+		ModalReportedSOH:         modes,
+		SOHModeCount:             modeCount,
+		SOHByMileage:             publishedSOHCohorts(mileageCohorts),
+		SOHByModelYear:           publishedSOHCohorts(modelYearCohorts),
+		SOHByModelYearAndMileage: publishedSOHCohorts(combinedCohorts),
+		AverageSOHChange:         averageRounded(changeValues),
 		SOHDistribution: []publicDistributionBucket{
 			{Label: "90-100%"}, {Label: "80-89.9%"}, {Label: "70-79.9%"}, {Label: "Below 70%"},
 		},
@@ -263,6 +290,113 @@ func aggregatePublicStats(vehicles []vehicleRecord, readings []batteryReadingRec
 		snapshot.ModelYearDistribution = append(snapshot.ModelYearDistribution, publicDistributionBucket{Label: year, Count: modelYears[year]})
 	}
 	return snapshot
+}
+
+// Measurements are stored to a tenth of a percentage point; the middle pair can yield a hundredth.
+func medianSOH(values []float64) *float64 {
+	if len(values) == 0 {
+		return nil
+	}
+	ordered := append([]float64(nil), values...)
+	sort.Float64s(ordered)
+	m := len(ordered) / 2
+	result := ordered[m]
+	if len(ordered)%2 == 0 {
+		result = (ordered[m-1] + ordered[m]) / 2
+	}
+	result = math.Round(result*100) / 100
+	return &result
+}
+
+// All tied most-frequent reported values are returned, with no mode when none repeats.
+func reportedSOHModes(values []float64) ([]float64, int) {
+	counts := map[float64]int{}
+	max := 1
+	for _, v := range values {
+		counts[v]++
+		if counts[v] > max {
+			max = counts[v]
+		}
+	}
+	modes := []float64{}
+	if max < 2 {
+		return modes, 0
+	}
+	for v, count := range counts {
+		if count == max {
+			modes = append(modes, v)
+		}
+	}
+	sort.Float64s(modes)
+	return modes, max
+}
+
+const minPublicSOHCohort = 10
+
+type sohCohortValues struct {
+	label    string
+	readings []float64
+	ages     []float64
+}
+
+func approximateAgeAtReading(modelYear, measuredAt string) *float64 {
+	year, err := strconv.Atoi(modelYear)
+	date, dateErr := time.Parse("2006-01-02", measuredAt)
+	if err != nil || dateErr != nil || date.Year() < year || date.Year()-year > 30 {
+		return nil
+	}
+	age := float64(date.Year() - year)
+	return &age
+}
+
+func sohMileageBand(mileage *int) (string, string) {
+	if mileage == nil || *mileage < 0 {
+		return "", ""
+	}
+	switch {
+	case *mileage < 25000:
+		return "1", "Under 25,000 miles"
+	case *mileage < 50000:
+		return "2", "25,000–49,999 miles"
+	case *mileage < 75000:
+		return "3", "50,000–74,999 miles"
+	case *mileage < 100000:
+		return "4", "75,000–99,999 miles"
+	default:
+		return "5", "100,000+ miles"
+	}
+}
+
+func addSOHCohort(groups map[string]*sohCohortValues, key, label string, value float64, age *float64) {
+	group := groups[key]
+	if group == nil {
+		group = &sohCohortValues{label: label}
+		groups[key] = group
+	}
+	group.readings = append(group.readings, value)
+	if age != nil {
+		group.ages = append(group.ages, *age)
+	}
+}
+
+func publishedSOHCohorts(groups map[string]*sohCohortValues) []publicSOHCohort {
+	keys := []string{}
+	for key, group := range groups {
+		if len(group.readings) >= minPublicSOHCohort {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	result := []publicSOHCohort{}
+	for _, key := range keys {
+		group := groups[key]
+		row := publicSOHCohort{Label: group.label, Count: len(group.readings), AverageReportedSOH: averageRounded(group.readings), MedianReportedSOH: medianSOH(group.readings)}
+		if len(group.ages) >= minPublicSOHCohort {
+			row.ApproxMedianAgeYears = medianSOH(group.ages)
+		}
+		result = append(result, row)
+	}
+	return result
 }
 
 func averageRounded(values []float64) *float64 {

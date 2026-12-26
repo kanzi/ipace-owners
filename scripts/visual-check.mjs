@@ -1042,10 +1042,10 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
 
 async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMemberCta = false, publicStatsOverrides = {}, expectedJoinedCountSize = '') {
   const page = await browser.newPage({ viewport });
-  await page.route('**/api/public-stats?v=6', (route) => route.fulfill({
+  await page.route('**/api/public-stats?v=7', (route) => route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify(Object.assign({
-      schemaVersion: 6,
+      schemaVersion: 7,
       generatedAt: '2026-07-29T09:30:00Z',
       joinedOwners: 429,
       registeredMembers: 401,
@@ -1056,6 +1056,12 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
       serviceEventsLogged: 148,
       vehiclesWithRepeatSoh: 83,
       averageReportedSoh: 87.4,
+      medianReportedSoh: 89.5,
+      modalReportedSoh: [90, 92],
+      sohModeCount: 11,
+      sohByMileage: [{ label: '50,000–74,999 miles', count: 30, averageReportedSoh: 85.4, medianReportedSoh: 86.5, approxMedianAgeYears: 5 }],
+      sohByModelYear: [{ label: '2020', count: 50, averageReportedSoh: 87.4, medianReportedSoh: 89.5, approxMedianAgeYears: 6 }],
+      sohByModelYearAndMileage: [{ label: '2020 · 50,000–74,999 miles', count: 12, averageReportedSoh: 84.3, medianReportedSoh: 85, approxMedianAgeYears: 6 }],
       averageSohChange: -2.7,
       sohDistribution: [
         { label: '90-100%', count: 61 },
@@ -1121,10 +1127,45 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
     await page.close();
     return;
   }
+  if (url.startsWith('/updates/90-percent-charge-limit/')) {
+    await expect(page.locator('.update-header__title')).toHaveText('What does a 90% charge limit mean for a regular family journey?');
+    const title = await page.locator('.update-header__title').textContent();
+    const titleLayout = await page.locator('.update-header__title').evaluate((heading) => {
+      const text = heading.firstChild;
+      const range = document.createRange();
+      const start = text.textContent.indexOf('mean for');
+      range.setStart(text, 0);
+      range.setEnd(text, 1);
+      const firstTop = range.getBoundingClientRect().top;
+      range.setStart(text, start);
+      range.setEnd(text, start + 4);
+      return { meanOnFirstLine: Math.abs(range.getBoundingClientRect().top - firstTop) < 1, wrap: getComputedStyle(heading).textWrapStyle, topPadding: getComputedStyle(heading.closest('.update-header')).paddingTop };
+    });
+    assert.equal(titleLayout.wrap, 'auto', 'headlines should wrap naturally rather than balance');
+    assert.equal(titleLayout.topPadding, '24px', 'article header should use compact top padding');
+    if (page.viewportSize().width === 804) {
+      assert.ok(titleLayout.meanOnFirstLine, 'split-pane headline should fit mean on the first line');
+    }
+    assert.ok(title.includes('90%\u00a0charge\u00a0limit'), 'the charge-limit phrase must stay together');
+    await expect(page.locator('.update-article__hero img')).toHaveAttribute('src', '/images/seaside-journey.jpg');
+    await page.locator('.update-article__hero img').evaluate((img) => img.decode());
+    await expect(page.locator('[data-public-stat="medianReportedSoh"]')).toHaveText('89.5%');
+    await expect(page.locator('[data-public-stat="modalReportedSoh"]')).toHaveText('90%, 92%');
+    await expect(page.locator('[data-public-stat="sohModeCount"]')).toHaveText('11');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+    await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+    await page.close();
+    return;
+  }
   await page.locator('[data-public-stat="serviceEventsLogged"]').first().waitFor({ state: 'visible' });
   assert.equal(await page.locator('[data-public-stat="vehiclesRegistered"]').first().textContent(), '1,042');
   assert.equal(await page.locator('[data-public-stat="sohReadings"]').first().textContent(), '634');
   assert.equal(await page.locator('[data-public-stat="serviceEventsLogged"]').first().textContent(), '148');
+  if (url.startsWith('/evidence-dashboard/')) {
+    assert.equal(await page.locator('[data-public-stat="medianReportedSoh"]').textContent(), '89.5%');
+    assert.equal(await page.locator('[data-public-stat="modalReportedSoh"]').textContent(), '90%, 92%');
+    assert.match(await page.locator('[data-public-cohorts="sohByModelYearAndMileage"]').textContent(), /2020 · 50,000–74,999 miles/);
+  }
   if (url === '/') {
     assert.equal(await page.locator('.launch-hero .hero__media > .launch-hero__evidence').count(), 1);
     assert.equal(await page.locator('.launch-evidence-wreaths .launch-member-count').count(), 3);
@@ -1919,6 +1960,9 @@ try {
   await checkPublicEvidenceCounters('/', { width: 490, height: 874 }, 'public-evidence-member-cta-firefox-android.png', true);
   await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 1440, height: 1000 }, 'evidence-dashboard-desktop.png');
   await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 390, height: 844 }, 'evidence-dashboard-mobile.png');
+  await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 390, height: 844 }, 'journey-soh-article-mobile.png');
+  await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 804, height: 1000 }, 'journey-soh-article-split-pane.png');
+  await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 1440, height: 1000 }, 'journey-soh-article-desktop.png');
   console.log(`Visual checks passed; screenshots written to ${outputDir}`);
   }
 } finally {
