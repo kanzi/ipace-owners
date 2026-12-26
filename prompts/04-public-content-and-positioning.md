@@ -560,7 +560,11 @@ Position this as an industry-wide tension between safety, customer remedy, regul
 enforcement, litigation exposure and commercial cost. Cite LGES’s other manufacturer
 cost-sharing examples, factual JLR parent ownership, documented Tata Steel collaboration
 and planned Agratas battery investment with JLR as anchor customer; do not infer existing
-pack compatibility or complete control of the supply chain. Avoid unsupported political or
+pack compatibility or complete control of the supply chain. Include factual public-interest
+context: the Agratas £380m grant and £140m recognised in FY26, the £1.5bn UKEF guarantee
+after the cyberattack (undrawn as at 30 September 2026), and attributed insurance reporting
+with JLR’s response. Do not infer that the support funded recall work or resulted from
+insurance status. Avoid unsupported political or
 personal connections and do not attribute motives as fact.
 Ask whether identical battery batches and fault histories qualify for identical remedies,
 and seek objective criteria, regulator agreement, cost/supply alternatives and funding.
