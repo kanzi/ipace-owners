@@ -76,6 +76,12 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(global && dayOut, 'both updated articles must be generated');
   assert.ok(listing.content.indexOf('href="' + global.url + '"') >= 0);
   assert.ok(listing.content.indexOf('href="' + global.url + '"') < listing.content.indexOf('href="' + dayOut.url + '"'));
+  for (const campaign of ['H264', 'H293', 'H420', 'H441', 'H459', 'H471', 'H484', 'H514', 'H529', 'H536', 'H570', 'H571', 'H572', 'H576', 'H468', 'H508', 'H448', 'H525']) {
+    assert.ok(global.content.includes(campaign), campaign + ' should appear in the longer history');
+  }
+  assert.ok(global.content.includes('MC-10171139-0001.pdf') && global.content.includes('MC-11013927-0001.pdf'));
+  assert.ok(dayOut.content.includes('href="/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572"'));
+  assert.ok(dayOut.content.includes('two illustrative journeys in InControl format'));
   assert.ok(global.content.includes('RCLRPT-24V633-5344.PDF') && global.content.includes('RCLRPT-26V067-4840.pdf'));
   assert.ok(global.content.includes('https://www.samr.gov.cn/zw/zh/art/2024/art_91efdefa93ef40c6ae09debd2dd0da4a.html'));
   assert.ok(global.content.includes('href="' + dayOut.url + '"'));
@@ -88,7 +94,7 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(dayOut.content.includes('href="/evidence-dashboard/"'));
   assert.ok(dayOut.content.includes('href="/downloads/oxford-littlehampton.csv"'));
   assert.ok(dayOut.content.includes('src="/images/seaside-journey.jpg"'));
-  assert.match(dayOut.content, /What does a 90%\u00a0charge\u00a0limit mean for a regular journey\?/);
+  assert.match(dayOut.content, /What does a 90%\u00a0charge\u00a0limit mean for a\u00a0regular family\u00a0journey\?/);
   assert.ok(fs.existsSync(path.resolve(__dirname, '../public/images/seaside-journey.jpg')));
   assert.match(dayOut.content, /70\.4 kWh over 176 miles[\s\S]*first low-charge warning at 10%/);
   assert.doesNotMatch(dayOut.content, /Winchester|Brighton|care home/i);

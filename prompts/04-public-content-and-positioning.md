@@ -196,7 +196,7 @@ and must remain source controlled.
 
 Keep I-PACE together on one line in rendered copy, including mixed case and plurals.
 Use 78ch for shared prose and 70ch for page introductions. Keep article padding outside
-the reading width and retain mobile gutters. Let update headlines use the full header width and balance lines on smaller screens.
+the reading width and retain mobile gutters. Let update headlines fill 100% of the available header content width (within mobile gutters), wrapping naturally rather than balancing lines prematurely. Use compact update header padding (1.5rem above, 2rem below) at all widths.
 
 Preserve the 23 December 2026 Christmas open letter to JLR at
 `/updates/xmas-wishes-an-open-letter-to-jlr/` as public Markdown using the update layout.
@@ -531,11 +531,11 @@ On both homepages illustrate the effect of battery ageing separately from the H5
 Publish the 25 December 2026 Markdown update at `/updates/90-percent-charge-limit/` with
 the existing nostalgic seaside travel-poster illustration at `public/images/seaside-journey.jpg`
 (illustrative, not a depiction of the route), descriptive alt text, and a link to the Christmas
-recall chronology. Title it “What does a 90% charge limit mean for a regular journey?” with
-nonbreaking spaces in “90% charge limit” to keep the phrase together responsively.
+recall chronology. Title it “What does a 90% charge limit mean for a regular family journey?” with
+nonbreaking spaces in “90% charge limit”, “a regular” and “family journey” to avoid awkward breaks or an orphaned final word.
 Use a wholly fictional recurring Oxford–Littlehampton journey to visit a retired
-relative who lives there; no personal journey or actual relative’s identity. Explain H570,
-H571 and H572 as one 90% comparison. Offer the fictional InControl CSV at
+relative who lives there; no personal journey or actual relative’s identity. Explicitly call the sample “two illustrative journeys in InControl format” in the article summary. Explain H570,
+H571 and H572 as one 90% comparison. Use a broader high-voltage battery campaigns eyebrow, and link the H264–H572 chronology for context; distinguish the current charge cap from earlier campaigns. Offer the fictional InControl CSV at
 `public/downloads/oxford-littlehampton.csv` with two 88-mile legs at 38 and 42 kWh/100 miles.
 Link the approximate road distance source and Jaguar’s official UK combined WLTP 35.4–40.6 kWh/100 miles; the sample averages 40, not a measured WLTP test. Cite Jaguar’s official 90 kWh gross / 84.7 kWh
 usable-new specification. Use an explicitly optimistic 95% SoH worked example: 70.4 kWh used
@@ -566,7 +566,7 @@ Invite owners to privately record existing incidents, not reproduce them.
 Publish the 26 December 2026 Markdown update at `/updates/jlr-hv-filings-around-the-globe/`
 using the existing motorway convoy hero with descriptive alt text. Compare specific battery
 cohorts and remedies in China, the US, Canada, UK and other markets with direct regulatory
-links. Distinguish H484 pack replacement or repurchase, the broader US MY2019 H514/H536
+links. Open with the chronological history from H264 (superseding H237/H247), H293, H420, H441, H459/H471, H484, H514/H529/H536, H570/H571/H572 and separate H576 study; note distinct H468, H508 and H448/H525 high-voltage campaigns. Distinguish service actions from safety recalls, interrelated thermal-overload remedies from unrelated HV defects, and cumulative ownership impact from proof of a common failure cause. Distinguish H484 pack replacement or repurchase, the broader US MY2019 H514/H536
 buyback and H572 software restrictions. Cite the Chinese SAMR 2024 and 2026 filings, US
 recall statute and Joyce warranty ruling, China recall and consumer rules, regional Jaguar
 warranty terms, the Finnish interim notice and LGES offering circular. Separate evidence

@@ -3645,7 +3645,7 @@ canvas.admin-timeline {
 .update-header {
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
-  padding-block: var(--space-12);
+  padding-block: var(--space-6) var(--space-8);
 }
 
 .update-header__inner,
@@ -3664,7 +3664,8 @@ canvas.admin-timeline {
 
 .update-header__title {
   margin-bottom: var(--space-3);
-  text-wrap: balance;
+  width: 100%;
+  text-wrap: wrap;
 }
 
 .update-header__meta {
@@ -3750,7 +3751,6 @@ canvas.admin-timeline {
 }
 
 @media (max-width: 40rem) {
-  .update-header,
   .update-page {
     padding-block: var(--space-8);
   }

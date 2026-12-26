@@ -1,10 +1,10 @@
 ---
-title: "What does a 90% charge limit mean for a regular journey?"
+title: "What does a 90% charge limit mean for a regular family journey?"
 date: 2026-12-25
-summary: "Would you now need to stop for a charge on a regular visit to a retired relative in Littlehampton? We use two sample InControl journeys to show how our H570, H571 and H572 impact calculator works."
+summary: "Would you now need to stop for a charge on a regular visit to a retired relative in Littlehampton? We use two illustrative journeys in InControl format to show how our H570, H571 and H572 impact calculator works."
 description: "Follow a fictional Oxford to Littlehampton return journey through the I-PACE impact calculator and download the sample InControl CSV."
 layout: update.njk
-eyebrow: H570 · H571 · H572
+eyebrow: High-voltage battery campaigns
 seoType: article
 heroImage: /images/seaside-journey.jpg
 heroImageAlt: "Vintage travel-poster-style illustration of an orange Jaguar I-PACE beside a seaside pier."
@@ -14,7 +14,7 @@ Imagine you live in Oxford and regularly drive to visit a relative who has retir
 
 Even with a relatively healthy battery at 95% State of Health, our example leaves **about 25 miles (12.5%) on an unrestricted full charge, but only 5 miles (2.8%) with the 90% limit**. At 90% State of Health, the capped estimate falls short of home by about 4.5 miles. Either way, you need to plan a charging stop with the cap.
 
-That’s the question we built the impact calculator to answer. We compare the same journey at 100% and 90% for owners affected by [H570, H571 or H572](/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls). We apply the limit once, even if your car has had more than one of these campaigns.
+That’s the question we built the impact calculator to answer. We compare the same journey at 100% and 90% for owners affected by [H570, H571 or H572](/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls). We apply the limit once, even if your car has had more than one of these campaigns. H572 is the latest stage in a much longer [history of high-voltage battery campaigns and recalls](/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572), starting with H264 in 2019 and including H441 and H484. Earlier campaigns did not all impose the same restriction or address the same defect.
 
 ## What does InControl tell us?
 

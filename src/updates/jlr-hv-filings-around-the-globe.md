@@ -1,7 +1,7 @@
 ---
 title: "JLR high-voltage battery filings around the globe"
 date: 2026-12-26
-summary: "One battery safety problem, different remedies. We compare official I-PACE recall filings and ask why owners have been offered different outcomes."
+summary: "From H264 to H572: a continuing history of high-voltage battery campaigns, with different remedies around the world."
 description: "A comparison of Jaguar I-PACE high-voltage battery recall filings in China, North America, the UK, Europe and other markets, and the questions they raise about H572."
 layout: update.njk
 eyebrow: Global recall evidence
@@ -13,6 +13,20 @@ heroImageAlt: "An I-PACE convoy approaches motorway signs for Europe and beyond,
 Owners in some markets have been offered a replacement high-voltage battery or the option of having their car bought back. Others face keeping their I-PACE with a permanently reduced charging capacity. We have compared public regulatory filings to understand the different decisions and what remains unexplained.
 
 This is not a problem unique to Jaguar. International manufacturers and their suppliers operate under different safety laws, consumer protections and litigation risks in different markets, while sharing responsibility for the cost of recalls. We want to understand whether those incentives allow the remedy to depend too much on where the owner lives, rather than consistently restoring the vehicle's capability wherever possible.
+
+<h2 id="from-h264-to-h572">From H264 to H572: the longer history</h2>
+
+H572 is not an isolated event. For owners who have experienced repeated battery faults, the sequence of campaigns and repairs matters as much as the latest remedy. Jaguar's own published documents trace the evolution from range improvements to battery-health interventions, monitoring software, hardware remedies and limits on usable charge.
+
+- **December 2019, H264:** [Jaguar's range-enhancement campaign](https://static.nhtsa.gov/odi/tsbs/2020/MC-10171139-0001.pdf) for MY2019–20 replaced H237 and H247. It altered the usable lower charge boundary, regenerative braking and thermal management to improve range. It was a software enhancement, not a safety recall or evidence that the changes caused thermal overload.
+- **February 2021, H293:** [battery degradation service action](https://static.nhtsa.gov/odi/tsbs/2021/MC-10187964-0001.pdf) for certain MY2019 cars. JLR identified range loss and inability to reach full charge, offering diagnostics and replacement of out-of-balance cells without charge.
+- **April–June 2023, H420 and H441:** [H420](https://ec.europa.eu/safety-gate-alerts/api/download/notification/detail/pdf/10009227/en) called for replacement of degraded batteries in a small cohort; [H441](https://static.nhtsa.gov/odi/rcl/2023/RCLRPT-23V369-1201.PDF) introduced monitoring software for the risk of thermal overload.
+- **2023–24, H459 and H471:** [H459](https://static.nhtsa.gov/odi/rcl/2023/RCLRPT-23V709-5586.PDF) and [H471](https://static.nhtsa.gov/odi/rcl/2024/RCLRPT-24V085-6697.PDF) addressed incorrectly completed earlier monitoring-software repairs.
+- **2024, H484:** [JLR's owner notice](https://static.nhtsa.gov/odi/rcl/2024/RCONL-24V183-1897.pdf) says cars with certain early cells needed a further remedy even after H441, H459 or H471. Replacement packs or repurchase were offered in selected markets.
+- **2024–25, H514, H529 and H536:** [H514](https://static.nhtsa.gov/odi/rcl/2024/RCLRPT-24V633-5344.PDF) followed additional US MY2019 fires after the earlier software; [H529](https://static.nhtsa.gov/odi/rcl/2024/RCLRPT-24V927-7931.PDF) addressed incorrect interim installations. H536 administered the MY2019 repurchase remedy.
+- **2026, H570, H571 and H572:** the [US February filing](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-2498.pdf) introduced an interim charge restriction; the [November amendment](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V067-4840.pdf) describes a permanent capacity limit and revised charging power. The separate [H576 engineering study](/updates/jlr-response-2-october-2026/) involves replacing selected modules for examination, not a general hardware remedy.
+
+Other high-voltage campaigns add to the ownership history: H468 (battery busbar fixings), H508 (reported battery cover fixings), and H448/H525 (high-voltage coolant heater). The national records and source limitations are set out below. These are related to the high-voltage system but do not establish one common failure mechanism. Nor does every campaign apply to every VIN. We ask for the effect of the **whole history**, including repeated faults, downtime and loss of capability, to be considered rather than judging only the latest software update.
 
 ## What has JLR offered?
 
@@ -81,7 +95,7 @@ The UK register uses its own recall references, sometimes combining more than on
 | H484 | R/2024/120 (15 Apr 2024) | 264 | New battery pack or repurchase. |
 | H570, H571 and H572 | R/2026/052 (6 Mar 2026) | 16,562 | Interim 90% software restriction still shown on DVSA as of 26 Dec. |
 
-The UK also has **H448, R/2023/227 (12 October 2023)**: high-voltage coolant heater failure can prevent windscreen defrosting on affected cars without a heated front windscreen. The DVSA 2020 model-year page lists 15 vehicles and heater replacement. This is a separate safety defect, not a cause of traction-battery thermal overload. The equivalent US campaign is [23V518](https://static.nhtsa.gov/odi/rcl/2023/RCRIT-23V518-6605.pdf), and Finland has [its own H448 record](https://takaisinkutsut.traficom.fi/recall/16976) for 14 vehicles. See also [Australia’s REC-005744](https://www.vehiclerecalls.gov.au/recalls/rec-005744) and [Japan’s heater notice](https://www.mlit.go.jp/en/jidosha/content/001712797.pdf).
+The UK also has **H448, R/2023/227 (12 October 2023)**: high-voltage coolant heater failure can prevent windscreen defrosting on affected cars without a heated front windscreen. The DVSA 2020 model-year page lists 15 vehicles and heater replacement. This is a separate safety defect, not a cause of traction-battery thermal overload. The equivalent US campaign is [23V518](https://static.nhtsa.gov/odi/rcl/2023/RCRIT-23V518-6605.pdf), and Finland has [its own H448 record](https://takaisinkutsut.traficom.fi/recall/16976) for 14 vehicles. JLR’s separate [H525 service action](https://static.nhtsa.gov/odi/tsbs/2025/MC-11013927-0001.pdf) (January 2025) describes heater failure in selected MY2019–23 cars and a no-charge customer satisfaction programme. See also [Australia’s REC-005744](https://www.vehiclerecalls.gov.au/recalls/rec-005744) and [Japan’s heater notice](https://www.mlit.go.jp/en/jidosha/content/001712797.pdf).
 
 For completeness, other UK safety recalls in the data are H213 / R/2019/140 (braking software, 3,099), H282 / R/2020/041 (front seat fasteners, six across the covered models) and H462 / R/2024/023 (floor tunnel strengthening panel, 70). They should not be confused with the battery-fire recall sequence.
 

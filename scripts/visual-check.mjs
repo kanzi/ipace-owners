@@ -1127,8 +1127,24 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
     return;
   }
   if (url.startsWith('/updates/90-percent-charge-limit/')) {
-    await expect(page.locator('.update-header__title')).toHaveText('What does a 90% charge limit mean for a regular journey?');
+    await expect(page.locator('.update-header__title')).toHaveText('What does a 90% charge limit mean for a regular family journey?');
     const title = await page.locator('.update-header__title').textContent();
+    const titleLayout = await page.locator('.update-header__title').evaluate((heading) => {
+      const text = heading.firstChild;
+      const range = document.createRange();
+      const start = text.textContent.indexOf('mean for');
+      range.setStart(text, 0);
+      range.setEnd(text, 1);
+      const firstTop = range.getBoundingClientRect().top;
+      range.setStart(text, start + 5);
+      range.setEnd(text, start + 8);
+      return { meanForOnFirstLine: Math.abs(range.getBoundingClientRect().top - firstTop) < 1, wrap: getComputedStyle(heading).textWrapStyle, topPadding: getComputedStyle(heading.closest('.update-header')).paddingTop };
+    });
+    assert.equal(titleLayout.wrap, 'auto', 'headlines should wrap naturally rather than balance');
+    assert.equal(titleLayout.topPadding, '24px', 'article header should use compact top padding');
+    if (page.viewportSize().width === 804) {
+      assert.ok(titleLayout.meanForOnFirstLine, 'split-pane headline should fit mean for on the first line');
+    }
     assert.ok(title.includes('90%\u00a0charge\u00a0limit'), 'the charge-limit phrase must stay together');
     await expect(page.locator('.update-article__hero img')).toHaveAttribute('src', '/images/seaside-journey.jpg');
     await page.locator('.update-article__hero img').evaluate((img) => img.decode());
@@ -1812,6 +1828,7 @@ try {
   await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 1440, height: 1000 }, 'evidence-dashboard-desktop.png');
   await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 390, height: 844 }, 'evidence-dashboard-mobile.png');
   await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 390, height: 844 }, 'journey-soh-article-mobile.png');
+  await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 804, height: 1000 }, 'journey-soh-article-split-pane.png');
   await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 1440, height: 1000 }, 'journey-soh-article-desktop.png');
   console.log(`Visual checks passed; screenshots written to ${outputDir}`);
   }
