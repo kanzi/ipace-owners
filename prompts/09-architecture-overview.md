@@ -508,6 +508,12 @@ to `admin,early-adopter,member-experiences-preview`. The existing tester approva
 grants the last role. Volunteering alone grants no access. Refresh the sign-in token
 after approval or revocation. Public Stories access has no effect on the calculator.
 
+Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
+Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
+Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from
+84.7 kWh usable capacity, SoH and consumption. Leave the cap date unknown. Show assumptions with
+results and offer **Adjust assumptions** and **Analyse again** without reimporting or overwriting edits.
+
 Open the selected vehicle’s calculator by default once access is confirmed. Use an H2 with
 the question on a separate line. Keep it collapsible and preserve a manual collapse on
 access refresh. Only the `#journey-impact-calculator` shortcut should move focus and scroll to the calculator.

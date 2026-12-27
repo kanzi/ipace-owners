@@ -1144,14 +1144,25 @@ async function checkJourneyImpact(viewport) {
     averageEnergyConsumptionUnit:'kWh/100miles',energyRegenerated:'0.4',energyRegeneratedUnit:'kWh',startAddress:'Private'
   }]))}]);
   assert.equal(await widget.locator('form, [name]').count(),0);
+  await expect(widget.locator('[data-drop] label')).toHaveText('Add more files');
   await expect(widget.locator('[data-read]')).toContainText('1 duplicate');
   await expect(widget.locator('#j-health')).toHaveValue('76.5');
   await expect(widget.locator('#j-health-source')).toContainText('2026-03-01');
+  await expect(widget.locator('[data-adjust]')).toBeHidden();
+  await page.addStyleTag({content: '.site-header {position:static !important}'});
+  await widget.locator('.journey-form').screenshot({path:path.join(outputDir, 'journey-ready-' + viewport.width + '.png')});
+  await widget.getByRole('button', {name:'Analyse',exact:true}).click();
+  await expect(widget.locator('[data-assumptions]')).toContainText('154 mi');
+  await expect(widget.locator('[data-assumptions]')).toContainText('48 mph');
+  await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
+  assert.equal(writes, 0);
+  await widget.locator('[data-preview]').screenshot({path:path.join(outputDir, 'journey-first-' + viewport.width + '.png')});
+  await widget.locator('[data-edit-assumptions]').click();
   await widget.locator('[data-setting=range]').fill('200');
   await widget.locator('[data-setting=speed]').fill('50');
   await widget.locator('[data-setting=period]').selectOption('split');
   await widget.locator('[data-setting=change]').fill('2026-01-01');
-  await widget.getByText('See my results').click();
+  await widget.getByRole('button', {name:'Analyse again'}).click();
   await expect(widget.locator('[data-result]')).toContainText('1 of 1');
   await expect(widget.locator('[data-result]')).toContainText('Already limited');
   assert.equal(writes, 0);
@@ -1163,6 +1174,7 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
   await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
   await widget.locator('[data-scenarios] summary').click();
+  await widget.locator('[data-reserve-settings] summary').click();
   await widget.locator('#j-capacity').fill('84');
   await widget.locator('#j-home').fill('0.10');
   await widget.locator('#j-away').fill('0.80');
@@ -1171,6 +1183,7 @@ async function checkJourneyImpact(viewport) {
   assert.equal(writes,0);
   assert.equal(new URL(page.url()).search,'');
   await widget.locator('[data-scenarios]').screenshot({path:path.join(outputDir, `journey-energy-${viewport.width}.png`)});
+  await widget.locator('[data-storage] summary').click();
   await widget.locator('[data-save]').click();
   assert.equal(JSON.stringify(summary).includes('capacity'),false);
   await expect(widget.locator('[data-status]')).toContainText('Summary saved');
@@ -1181,6 +1194,7 @@ async function checkJourneyImpact(viewport) {
   assert.equal(returns[0],1);
   assert.equal(arrivalCharge10[0],1);
   page.once('dialog', (dialog) => dialog.accept());
+  await widget.locator('[data-storage] summary').click();
   await widget.locator('[data-private-save]').click();
   await expect(widget.locator('[data-status]')).toContainText('Journeys saved privately');
   assert.equal(summary, null);

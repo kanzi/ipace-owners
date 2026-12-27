@@ -13,12 +13,12 @@
   notice.className = 'container callout';
   notice.innerHTML = '<div><strong>Local preview · EXAMPLE</strong><p>No sign-in or uploads. Saved journeys stay in this tab.</p>' +
     '<a href="/member/account/">Account</a> · <a href="/member/dashboard/#journey-impact-calculator">Calculator</a> · ' +
-    '<a href="/sample.csv" download>Download sample CSV</a> (try 200 miles and 50 mph).</div>';
+    '<a href="/sample.csv" download>Download sample CSV</a> and select Analyse.</div>';
   const template = document.getElementById('journey-template');
   if (template) {
     template.content.querySelector('.journey-note').after(notice);
     template.content.querySelector('[data-save]').textContent = 'Save in this tab';
-    template.content.querySelector('[data-preview] > .journey-note').textContent =
+    template.content.querySelector('[data-contribution-note]').textContent =
       'Local preview only. Saving keeps journeys and their summary in this tab and does not contribute to group statistics.';
   } else {
     notice.textContent = 'Local preview · Account changes and downloads are unavailable.';

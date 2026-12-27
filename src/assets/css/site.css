@@ -3305,13 +3305,25 @@ canvas.admin-timeline {
 
 .journey-widget [data-journey-report] h3 { margin-top: var(--space-5); }
 .journey-widget [data-journey-totals] { align-self: flex-start; }
-.journey-widget [data-preview] { scroll-margin-top: 9rem; }
+.journey-widget :is([data-preview], [data-adjust]) { scroll-margin-top: 9rem; }
+.journey-widget [data-adjust] > summary { margin-bottom: var(--space-4); }
+.journey-widget .journey-actions { margin-top: var(--space-4); }
+.journey-widget [data-assumptions] { max-width: none; }
+.journey-widget [data-edit-assumptions] { margin-bottom: var(--space-3); }
+.journey-widget [data-reserve-settings] .journey-fields { margin-block: var(--space-4); }
+.journey-widget [data-storage] { margin-bottom: var(--space-4); }
+.journey-widget [data-storage] > summary { margin-bottom: var(--space-2); }
 .journey-widget [data-energy-headline]:not(:empty) { margin-block: var(--space-4); }
-.journey-widget [data-energy-headline]:not(:empty) + [data-result] .journey-range {
+.journey-widget [data-energy-headline]:not(:empty) ~ [data-result] .journey-range {
   background: var(--color-bg);
   color: var(--color-primary);
 }
 .journey-widget [data-consumption] input { max-width: 12rem; }
+
+.journey-widget details > summary { gap: var(--space-2); }
+.journey-widget details:not([open]) > summary::after { content: '+'; }
+.journey-widget [data-file-list] summary { font-size: var(--text-sm); }
+.journey-widget [data-storage] .journey-note { margin-top: var(--space-4); }
 
 .journey-widget summary {
   cursor: pointer;
@@ -3400,6 +3412,18 @@ canvas.admin-timeline {
 .journey-widget input[type="file"] {
   width: 100%;
   font-size: var(--text-sm);
+}
+
+.journey-drop.has-files { position: relative; }
+.journey-drop.has-files p { display: none; }
+.journey-drop.has-files label { color: var(--color-accent); text-decoration: underline; }
+.journey-drop.has-files:focus-within { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.journey-drop.has-files input[type="file"] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .journey-widget input::file-selector-button {

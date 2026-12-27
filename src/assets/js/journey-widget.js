@@ -148,10 +148,59 @@
           get('#j-health-source').textContent = 'No SoH reading saved. Starting estimate: ' + fmt(suggestion.value) +
             '% (' + suggestion.measure + ' of ' + fmt(suggestion.count) + ' cars, ' + scope +
             '). Voluntary member readings, not a measurement of your battery. Adjust to suit your car.';
+          suggest();
           showHealth();
         }).catch(function () { /* Keep the explicit illustrative fallback. */ });
     }
     healthInput.addEventListener('input', function () { healthTouched = true; });
+    var adjust = get('[data-adjust]');
+    var averages, edited = {}, source = {};
+    function suggest() {
+      if (!data || !data.trips.length) return;
+      var factor = fields.unit.value === 'mi' ? engine.mile : 1;
+      var consumption = Math.round((averages.kwhPerKm || 0.4 / engine.mile) * factor * 1000) / 10;
+      if (!edited.speed) {
+        fields.speed.value = data.needsSpeed ? Math.round((averages.kmh || 30 * engine.mile) / factor) : '';
+        source.speed = averages.kmh ? 'from journeys' : 'assumed';
+      }
+      if (!edited.consumption) {
+        fields.consumption.value = fields.consumption.disabled || edited.range ? '' : consumption;
+      }
+      if (!edited.range) {
+        var rate = +fields.consumption.value || consumption;
+        var capacity = +get('#j-capacity').value;
+        var health = basis.value === 'new' ? 100 : +healthInput.value;
+        var estimate = Math.round(capacity * health / rate);
+        if (estimate < 10 || estimate > +fields.range.max) {
+          rate = 40 * factor / engine.mile;
+          estimate = Math.round(capacity * health / rate);
+          source.range = 'illustrative consumption';
+        } else {
+          source.range = edited.consumption && fields.consumption.value ? 'your consumption' :
+            averages.kwhPerKm ? 'journey consumption' : 'illustrative consumption';
+        }
+        fields.range.value = estimate;
+        source.rate = rate;
+      }
+    }
+    function describeAssumptions() {
+      var unit = options.unit;
+      var rangeSource = edited.range ? source.range :
+        source.range + ' of ' + fmt(source.rate) + ' kWh/100 ' + unit;
+      var parts = ['Full range ' + fmt(options.range) + ' ' + unit + ' (' + rangeSource + ')',
+        fmt(+get('#j-capacity').value) + ' kWh when new',
+        fmt(+healthInput.value) + '% battery health (' + (healthTouched ? 'your setting' : hasReading ? 'latest reading' : 'estimate') + ')'];
+      if (options.speed) parts.push(fmt(options.speed) + ' ' + speedUnit(unit) + ' for missing distances (' + source.speed + ')');
+      if (options.consumption && (edited.range || options.consumption !== source.rate)) parts.push(fmt(options.consumption) + ' kWh/100 ' + unit + ' for missing energy (' +
+        (edited.consumption ? source.consumption : averages.kwhPerKm ? 'from journeys' : 'assumed') + ')');
+      get('[data-assumptions]').textContent = parts.join(' · ');
+    }
+    get('[data-edit-assumptions]').onclick = function () {
+      adjust.hidden = false;
+      adjust.open = true;
+      adjust.querySelector('summary').focus({preventScroll:true});
+      adjust.scrollIntoView({block:'start'});
+    };
     function effectiveRange() {
       return engine.fullRange(+fields.range.value, +healthInput.value, basis.value);
     }
@@ -163,9 +212,9 @@
         fmt(health * 0.9) + '% of the original usable capacity.' +
         (range && fields.range.validity.valid ? ' Estimated range: ' + fmt(range) + ' ' + fields.unit.value +
           ' at full charge and ' + fmt(range * 0.9) + ' ' + fields.unit.value + ' at 90%.' : '');
-      get('#journey-range-note').textContent = basis.value === 'new' ?
+      get('#journey-range-note').textContent = 'Clear for an automatic estimate. ' + (basis.value === 'new' ?
         'We scale your range when new by SoH once, then apply the charge limit.' :
-        'Use actual range before the charge cap. Today’s range already reflects battery wear.';
+        'Use actual range before the charge cap. Today’s range already reflects battery wear.');
     }
     function compareLimits() {
       var capacity = get('#j-capacity'), reserve = get('#j-reserve'), custom = get('#j-custom');
@@ -175,6 +224,7 @@
       var bespoke = reserve.value === 'custom';
       get('[data-custom-reserve]').hidden = !bespoke;
       if (!summary) return;
+      get('[data-breakdown]').replaceChildren();
       delete summary.returns;
       delete summary.arrivalCharge10;
       repeat.replaceChildren();
@@ -200,7 +250,8 @@
       if (model.linked) { summary.returns = model.counts; summary.arrivalCharge10 = model.arrivalCharge10; }
       energyHeadline.innerHTML = '<div class="journey-range"><h3>New top-ups at 90% · ' + fmt(capped.extra) + ' of ' + count(total,noun) +
         '</h3><p>To arrive with ' + label + ' left, ' + fmt(full.over) +
-        ' would need a top-up from a full charge and ' + fmt(capped.over) + ' from 90%.</p></div>' +
+        ' would need a top-up from a full charge and ' + fmt(capped.over) + ' from 90%.</p></div>';
+      get('[data-breakdown]').innerHTML =
         (model.linked ? '<p>We linked consecutive legs back to your most frequent starting area, including stops across midnight. ' +
           count(model.unmatched,'unmatched leg') + ' left out.</p>' :
           '<p><strong>Individual legs only.</strong> We couldn’t match a return journey. Add overlapping exports with start and end locations to include both legs.</p>') +
@@ -228,16 +279,32 @@
             ' extra kWh away from home</p>' + (priced ? '<p>Cost difference vs 100% in your currency <b>' + cost.toFixed(2) + '</b></p>' : '')) + '</div>';
       }).join('') + '</div>';
     }
-    preview.addEventListener('input', compareLimits);
+    preview.addEventListener('input', function (event) {
+      if (event.target === get('#j-capacity') && event.target.validity.valid && event.target.value && !edited.range) {
+        suggest();
+        showHealth();
+        calculate(false);
+      } else {
+        compareLimits();
+        if (summary) describeAssumptions();
+      }
+    });
     function invalidate() {
       summary = null;
       preview.hidden = true;
+      get('[data-clear]').hidden = get('[data-save]').hidden = get('[data-contribution-note]').hidden = true;
       result.textContent = '';
       get('[data-energy-headline]').replaceChildren();
       status.textContent = '';
     }
     function reset() {
       batches = [];
+      edited = {};
+      source = {};
+      adjust.hidden = true;
+      get('[data-file-list]').open = false;
+      adjust.open = get('[data-storage]').open = get('[data-reserve-settings]').open = false;
+      get('[data-calculate]').textContent = 'Analyse';
       warning.textContent = '';
       data = null;
       files.value = '';
@@ -265,6 +332,7 @@
       fields.range.max = mi ? 621 : 1000;
       fields.speed.max = mi ? 124 : 200;
       fields.speed.disabled = get('[data-speed]').hidden = !(data && data.needsSpeed);
+      suggest();
       showHealth();
       fields.change.disabled = get('[data-change]').hidden = fields.period.value !== 'split';
       fields.change.required = !fields.change.disabled;
@@ -276,6 +344,15 @@
     function refresh() {
       invalidate();
       data = engine.mergeBatches(rows, batches);
+      averages = engine.journeyAverages(data.trips);
+      if (!edited.unit) {
+        var batchWithUnits = batches.find(function (batch) { return batch.unit; });
+        fields.unit.value = batchWithUnits ? batchWithUnits.unit : 'mi';
+      }
+      drop.classList.toggle('has-files', !!batches.length);
+      drop.querySelector('label').textContent = batches.length ? 'Add more files' : 'Drop InControl files here';
+      get('[data-file-list]').hidden = !batches.length;
+      get('[data-file-list] summary').textContent = 'Review ' + count(batches.length, 'file');
       list.replaceChildren();
       batches.forEach(function (batch, i) {
         var item = document.createElement('li'), info = document.createElement('div');
@@ -303,9 +380,9 @@
         count(days, 'driving day') + ' · ' + duration(time) + ' recorded. ' +
         (rows.length ? fmt(rows.length) + ' saved · ' + fmt(data.trips.length - rows.length) + ' new. ' : '') +
         (data.duplicates ? count(data.duplicates, 'duplicate journey') + ' counted once. ' : '') +
-        (data.needsSpeed ? 'Average speed is optional for missing distances. ' : '') +
-        (days && !data.trips.some(function (t) { return isFinite(t.energy); }) ? 'No usable energy readings.' : '');
-      get('[data-settings]').hidden = !days;
+        (data.needsSpeed ? 'We’ll estimate missing distances.' : '');
+      get('[data-storage]').hidden = get('[data-settings]').hidden = !days;
+      get('[data-calculate]').textContent = 'Analyse';
       fields.period.closest('.form-group').hidden = !batches.length;
       if (!batches.length) fields.period.value = 'unknown';
       settings();
@@ -323,14 +400,18 @@
       secret = response.tagKey;
       loaded = true;
       showSaved(response.summary);
-      if (rows.length && !response.summary) saved.innerHTML = '<p>Saved privately. Enter your range to analyse your journeys.</p><button class="btn btn--secondary btn--sm" data-remove type="button">Delete saved journeys</button>';
+      if (rows.length && !response.summary) saved.innerHTML = '<p>Saved privately. Select Analyse to see your results.</p><button class="btn btn--secondary btn--sm" data-remove type="button">Delete saved journeys</button>';
       reset();
       if (response.summary) {
         var value = response.summary;
+        edited.unit = true;
         fields.unit.value = value.unit;
         fields.range.value = value.range;
         fields.speed.value = value.speed || '';
         fields.consumption.value = value.consumptionTenths / 10 || '';
+        ['range','speed','consumption'].forEach(function (name) {
+          if (fields[name].value) { edited[name] = true; source[name] = 'saved setting'; }
+        });
         settings();
         if (!rows.length) warning.textContent = 'Your older summary has no individual journeys. Include all earlier exports before replacing it.';
       }
@@ -352,7 +433,7 @@
       }
       busy = true;
       invalidate();
-      get('[data-settings]').hidden = true;
+      get('[data-storage]').hidden = get('[data-settings]').hidden = true;
       get('[data-read]').textContent = 'Reading on this device…';
       var errors = [];
       var total = batches.reduce(function (n,b) { return n + b.trips.length + b.duplicates + b.skipped; },0);
@@ -395,6 +476,12 @@
       enqueue(Array.from(event.dataTransfer.files));
     });
     form.addEventListener('input', function (event) {
+      var name = event.target.dataset.setting;
+      if (['range','speed','consumption'].includes(name)) {
+        edited.unit = true;
+        edited[name] = true;
+        source[name] = 'your setting';
+      }
       if (event.target === healthInput) healthRecalc = !!summary || healthRecalc;
       else healthRecalc = false;
       invalidate();
@@ -408,6 +495,7 @@
       }
       if (event.target !== files) invalidate();
       if (event.target === fields.unit) {
+        edited.unit = true;
         var multiple = fields.unit.value === 'mi' ? 1 / engine.mile : engine.mile;
         var custom = get('#j-custom');
         if (custom.value) custom.value = Math.round(custom.value * multiple * 100) / 100;
@@ -420,9 +508,19 @@
       if (event.key === 'Enter' && event.target.type === 'number') get('[data-calculate]').click();
     });
     function calculate(scroll) {
-      if (!data || !Object.values(fields).every(function (input) { return input.reportValidity(); })) return;
+      if (!data) return;
+      if (!fields.range.value && !fields.range.validity.badInput) edited.range = false;
+      suggest();
+      showHealth();
+      var invalid = Object.values(fields).find(function (input) { return !input.validity.valid; });
+      if (invalid) {
+        adjust.hidden = false;
+        adjust.open = true;
+        invalid.reportValidity();
+        return;
+      }
       try {
-        options = {consumption: fields.consumption.disabled ? 0 : +fields.consumption.value, range: effectiveRange(), speed: +fields.speed.value, unit: fields.unit.value,
+        options = {consumption: fields.consumption.disabled ? 0 : +fields.consumption.value, range: effectiveRange(), speed: fields.speed.disabled ? 0 : +fields.speed.value, unit: fields.unit.value,
           period: fields.period.value, change: fields.change.value};
         if (options.range < 10) throw new Error('Check the range and SoH. The adjusted range must be at least 10 ' + options.unit + '.');
         summary = engine.analyse(data, options);
@@ -434,16 +532,22 @@
         if (omitted) result.querySelector('.journey-range').insertAdjacentHTML('beforeend',
           '<p>' + count(omitted,'day') + ' excluded from range comparisons because distance is missing. Add average speed for an estimate.</p>');
         get('[data-save]').hidden = get('[data-contribution-note]').hidden = !comparable;
-        result.innerHTML = '<details><summary>Distance and calendar-day statistics</summary>' + result.innerHTML + '</details>';
+        result.innerHTML = '<details><summary>Distance by day</summary>' + result.innerHTML + '</details>';
         explorer.hidden = !comparable && !data.trips.some(function (t) { return isFinite(t.energy); });
-        get('[data-energy-settings]').hidden = explorer.hidden;
+        get('[data-reserve-settings]').hidden = explorer.hidden;
+        describeAssumptions();
+        get('[data-calculate]').textContent = 'Analyse again';
         if (!explorer.hidden) compareLimits();
+        get('[data-clear]').hidden = false;
         preview.hidden = false;
         if (scroll) {
-          result.focus({preventScroll:true});
+          get('[data-file-list]').open = false;
+          adjust.open = false;
+          adjust.hidden = true;
+          (explorer.hidden ? result : get('[data-energy-headline]')).focus({preventScroll:true});
           preview.scrollIntoView({block:'start'});
         }
-      } catch (error) { invalidate(); status.textContent = error.message; }
+      } catch (error) { invalidate(); adjust.hidden = false; adjust.open = true; status.textContent = error.message; }
     }
     get('[data-calculate]').addEventListener('click', function () { calculate(true); });
     get('[data-clear]').addEventListener('click', function () { reset(); files.focus(); });
@@ -451,7 +555,12 @@
       var remove = event.target.closest('[data-remove]');
       var privateSave = event.target.closest('[data-private-save]');
       if (!remove && !privateSave && !event.target.closest('[data-save]')) return;
-      if (privateSave && !fields.change.reportValidity()) return;
+      if (privateSave && !fields.change.validity.valid) {
+        adjust.hidden = false;
+        adjust.open = true;
+        fields.change.reportValidity();
+        return;
+      }
       if (busy) { status.textContent = 'Please wait for the current request to finish.'; return; }
       if (remove && !window.confirm('Delete all saved journeys and the summary for this car?')) return;
       if (!remove && ((!privateSave && (!summary || !summary.groups.length)) || !secret || !loaded)) return;

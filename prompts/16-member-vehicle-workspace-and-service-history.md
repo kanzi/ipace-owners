@@ -430,6 +430,12 @@ Group repeated returns by distance rounded to 10 miles or km. Show public price,
   Validate in the browser before calculating. No navigation, save or network lookup
   on file choice or preview. Calendar-day totals remain a separate distance report.
 
+Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
+Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
+Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from
+84.7 kWh usable capacity, SoH and consumption. Leave the cap date unknown. Show assumptions with
+results and offer **Adjust assumptions** and **Analyse again** without reimporting or overwriting edits.
+
 Open the selected vehicle’s calculator by default once access is confirmed. Use an H2 with
 the question on a separate line. Keep it collapsible and preserve a manual collapse on
 access refresh. Only the `#journey-impact-calculator` shortcut should move focus and scroll to the calculator.

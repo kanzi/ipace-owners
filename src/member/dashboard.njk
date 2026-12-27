@@ -140,71 +140,77 @@ date: Last Modified
     <summary>
       <h2>H572 journey calculator<span>How would the 90% charge limit affect my journeys?</span></h2>
     </summary>
-    <p class="journey-note"><strong>Early access.</strong> Compare a full charge with a 90% limit using your Jaguar InControl trips. Your files, routes, addresses and individual times stay on this device.</p>
-    <div class="cluster cluster--sm">
-      <a href="/updates/90-percent-charge-limit/" class="btn btn--secondary btn--sm">Worked example and sample CSV</a>
-      <button type="button" class="btn btn--secondary btn--sm" data-report-bug hidden>Report a bug / suggest a feature</button>
-    </div>
+    <p class="journey-note">Compare a full charge with the 90% limit using your InControl journeys. Analysis runs on this device.</p>
     <div data-saved></div>
     <div class="journey-form">
       <div class="form-group journey-drop" data-drop>
         <label for="journey-files">Drop InControl files here</label>
-        <p>Each app export covers up to 300 journeys. Overlap your batches so you don’t miss any trips.</p>
+        <p>Choose an app CSV or a portal JSON file. You can add more files later.</p>
         <input type="file" id="journey-files" accept=".csv,.json,text/csv,application/json" multiple aria-describedby="journey-file-note">
-        <span class="form-hint" id="journey-file-note">App CSV or portal JSON · Add up to 30 files and 20 MB per batch. Matching start and end times count once.</span>
+        <span class="form-hint" id="journey-file-note">Up to 30 files · 20 MB total · Overlapping journeys count once.</span>
       </div>
-      <ul class="journey-files" data-batches></ul>
+      <details data-file-list hidden>
+        <summary>Review files</summary>
+        <ul class="journey-files" data-batches></ul>
+      </details>
       <p data-import-error role="alert"></p>
       <p data-read role="status"></p>
       <div data-settings hidden>
-        <div class="journey-fields">
-          <div class="form-group"><label for="journey-units">Distance unit</label>
-            <select id="journey-units" data-setting="unit"><option value="mi">Miles</option><option value="km">Kilometres</option></select>
+        <details data-adjust hidden>
+          <summary>Adjust assumptions</summary>
+          <div class="journey-fields">
+            <div class="form-group"><label for="journey-units">Distance unit</label>
+              <select id="journey-units" data-setting="unit"><option value="mi">Miles</option><option value="km">Kilometres</option></select>
+            </div>
+            <div class="form-group"><label for="j-health">Battery State of Health (SoH) <output for="j-health">95%</output></label>
+              <input id="j-health" type="range" min="0" max="100" step="0.1" value="95" aria-describedby="j-health-source">
+              <span class="form-hint" id="j-health-source"></span><span class="form-hint">Move the slider to explore different battery health values. Existing results update when you release it.</span>
+            </div>
+            <div class="form-group"><label for="j-basis">Range basis</label>
+              <select id="j-basis"><option value="current">My real range today</option><option value="new">My range when new</option></select>
+            </div>
+            <div class="form-group"><label for="journey-range">Full range (<span data-units>mi</span>)</label>
+              <input type="number" data-setting="range" id="journey-range" min="10" max="621" placeholder="Automatic" aria-describedby="journey-range-note">
+              <span class="form-hint" id="journey-range-note">Use actual driving range, before any charge cap. Today’s range already reflects battery wear.</span>
+            </div>
+            <div class="form-group" data-speed hidden><label for="journey-speed">Average speed (<span data-speed-unit>mph</span>, optional)</label>
+              <input type="number" id="journey-speed" data-setting="speed" min="1" max="124" aria-describedby="journey-speed-note">
+              <span class="form-hint" id="journey-speed-note">Clear this to exclude days with missing distances.</span>
+            </div>
+            <div class="form-group"><label for="journey-period">When did the 90% limit apply to these new journeys?</label>
+              <select id="journey-period" data-setting="period">
+                <option value="unknown">I’m not sure</option>
+                <option value="before">No limit yet</option>
+                <option value="after">Already limited</option>
+                <option value="split">From a certain date</option>
+              </select>
+              <span class="form-hint">Include any H570 or H571 limit. Saved days keep their original classification.</span>
+            </div>
+            <div class="form-group" data-change hidden><label for="journey-change">First day with the limit</label>
+              <input type="date" id="journey-change" data-setting="change">
+              <span class="form-hint">Your chosen date stays here. We save the period for each journey.</span>
+            </div>
           </div>
-          <div class="form-group"><label for="j-health">Battery State of Health (SoH) <output for="j-health">95%</output></label>
-            <input id="j-health" type="range" min="0" max="100" step="0.1" value="95" aria-describedby="j-health-source">
-            <span class="form-hint" id="j-health-source"></span><span class="form-hint">Move the slider to explore different battery health values. Existing results update when you release it.</span>
+          <p class="journey-note" data-health-report aria-live="polite"></p>
+          <div class="form-group" data-consumption>
+            <label for="journey-consumption">Average energy use in kWh per 100 <span data-energy-unit>mi</span> (optional)</label>
+            <input id="journey-consumption" type="number" data-setting="consumption" min="1" max="160" step="0.1" aria-describedby="journey-energy-note">
+            <span class="form-hint" id="journey-energy-note">Only used where energy readings are missing. Clear to use your range instead.</span>
           </div>
-          <div class="form-group"><label for="j-basis">Which full-charge range do you know?</label>
-            <select id="j-basis"><option value="current">My real range today</option><option value="new">My range when new</option></select>
-          </div>
-          <div class="form-group"><label for="journey-range">Usual range at 100% (<span data-units>mi</span>)</label>
-            <input type="number" data-setting="range" id="journey-range" min="10" max="621" required placeholder="Before the charge limit" aria-describedby="journey-range-note">
-            <span class="form-hint" id="journey-range-note">Use actual driving range, before any charge cap. Today’s range already reflects battery wear.</span>
-          </div>
-          <div class="form-group" data-speed hidden><label for="journey-speed">Average speed (<span data-speed-unit>mph</span>, optional)</label>
-            <input type="number" id="journey-speed" data-setting="speed" min="1" max="124" aria-describedby="journey-speed-note">
-            <span class="form-hint" id="journey-speed-note">Enter your trip computer average to estimate missing distances. Otherwise we leave incomplete days out of range comparisons.</span>
-          </div>
-          <div class="form-group"><label for="journey-period">When did the 90% limit apply to these new journeys?</label>
-            <select id="journey-period" data-setting="period">
-              <option value="unknown">I’m not sure</option>
-              <option value="before">No limit yet</option>
-              <option value="after">Already limited</option>
-              <option value="split">From a certain date</option>
-            </select>
-            <span class="form-hint">Include any H570 or H571 limit. Saved days keep their original classification.</span>
-          </div>
-          <div class="form-group" data-change hidden><label for="journey-change">First day with the limit</label>
-            <input type="date" id="journey-change" data-setting="change">
-            <span class="form-hint">Your chosen date stays here. We save the period for each journey.</span>
-          </div>
+        </details>
+        <div class="cluster journey-actions">
+          <button class="btn btn--primary" data-calculate type="button">Analyse</button>
+          <span class="form-hint">Private preview. Nothing is uploaded.</span>
         </div>
-        <p class="journey-note" data-health-report aria-live="polite"></p>
-        <div class="form-group" data-consumption>
-          <label for="journey-consumption">Average energy use in kWh per 100 <span data-energy-unit>mi</span> (optional)</label>
-          <input id="journey-consumption" type="number" data-setting="consumption" min="1" max="160" step="0.1" aria-describedby="journey-energy-note">
-          <span class="form-hint" id="journey-energy-note">Use your trip computer figure to estimate energy where readings are missing. Leave blank if unsure.</span>
-        </div>
-        <div class="cluster">
-          <button class="btn btn--primary" data-calculate type="button">See my results</button>
-          <button class="btn btn--secondary" data-private-save type="button" aria-describedby="journey-save-note">Save privately for later</button>
-        </div>
-        <p id="journey-save-note" class="form-hint">Preview without sending anything, or save journeys without entering a range. Private saving withdraws any previous group contribution for this car. We store duration, limit period and available distance, speed, energy and regeneration in sequence. Keyed hashes match days and trips. A number links legs of a return journey. Files, locations and actual dates and times stay here.</p>
       </div>
     </div>
     <div data-preview hidden>
-      <div class="journey-fields" data-energy-settings>
+      <div data-energy-headline tabindex="-1" aria-live="polite"></div>
+      <p class="journey-note" data-assumptions></p>
+      <button type="button" class="btn btn--secondary btn--sm" data-edit-assumptions>Adjust assumptions</button>
+      <details data-reserve-settings>
+        <summary>Battery capacity and arrival reserve</summary>
+        <div class="journey-fields" data-energy-settings>
           <div class="form-group"><label for="j-capacity">Usable kWh when new</label>
             <input id="j-capacity" type="number" min="1" max="150" step="0.1" value="84.7" aria-describedby="j-capacity-note">
             <span id="j-capacity-note" class="form-hint"><a href="https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2">Jaguar’s specification</a> gives 84.7 kWh usable when new. Adjust if needed.</span></div>
@@ -224,11 +230,12 @@ date: Last Modified
             </div>
             <span class="form-hint">Percentages refer to each scenario’s available usable charge. <a href="https://www.jaguar.com/en-us/jdx/all-models/i-pace/electric-vehicles/faqs.html">Jaguar’s FAQ</a> describes its first low-charge warning at 10%; the handbook does not specify a universal Low Power Mode threshold. These are planning estimates, not guaranteed safe range.</span>
           </div>
-      </div>
-      <div data-energy-headline aria-live="polite"></div>
+        </div>
+      </details>
+      <details><summary>Arrival estimates</summary><div data-breakdown></div></details>
       <div data-result tabindex="-1"></div>
       <details data-scenarios hidden>
-        <summary>Compare regular journeys, battery limits and charging costs</summary>
+        <summary>Charging costs and other limits</summary>
         <p class="journey-note">These settings stay on your device. Enter prices in the same currency, for example 0.90 per kWh.</p>
         <div class="journey-fields">
           <div class="form-group"><label for="j-limit">Charge limit for regular journeys</label>
@@ -245,10 +252,20 @@ date: Last Modified
         <div data-energy-report aria-live="polite"></div>
         <p class="journey-note">These are alternative limits. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start for each comparison at the selected limit. Costs assume only the extra energy is bought away from home, ignoring charging losses, fees and detours.</p>
       </details>
-      <p class="journey-note" data-contribution-note>Save the combined journeys for this car and contribute journey totals to group statistics. We include counts of matched returns below a 10% charge reserve before and after the 90% cap, and newly needing a top-up at 40, 20, 10 and zero miles. Your chosen reserve and prices stay on this device. Each record has a sequence number, keyed day and journey hashes, a return journey number where matched, duration, limit period and available distance, average speed, energy used and regeneration. Hashes let us match overlaps. These records are linked to your car. No files, locations, exact dates or clock times are sent. You can delete all saved journeys for this car here.</p>
-      <div class="cluster"><button class="btn btn--primary" data-save type="button">Save journeys and contribute</button>
-      <button class="btn btn--secondary" data-clear type="button">Discard preview</button></div>
     </div>
+    <details data-storage hidden>
+      <summary>Save options</summary>
+      <p id="journey-save-note" class="form-hint">Private saving withdraws any previous group contribution for this car. We store duration, limit period and available distance, speed, energy and regeneration in sequence. Keyed hashes match days and trips. A number links legs of a return journey. Files, locations and actual dates and times stay here.</p>
+      <button class="btn btn--secondary" data-private-save type="button" aria-describedby="journey-save-note">Save privately</button>
+      <p class="journey-note" data-contribution-note>Contribute estimates to group statistics only if the assumptions fit your driving. We include counts of matched returns below a 10% charge reserve before and after the 90% cap, and newly needing a top-up at 40, 20, 10 and zero miles. Your chosen reserve and prices stay on this device. Each record has a sequence number, keyed day and journey hashes, a return journey number where matched, duration, limit period and available distance, average speed, energy used and regeneration. Hashes let us match overlaps. These records are linked to your car. No files, locations, exact dates or clock times are sent. You can delete all saved journeys for this car here.</p>
+      <button class="btn btn--primary" data-save type="button">Save journeys and contribute</button>
+    </details>
+    <button class="btn btn--secondary btn--sm" data-clear type="button" hidden>Discard preview</button>
     <p data-status role="status"></p>
+    <div class="cluster cluster--sm">
+      <a href="/updates/90-percent-charge-limit/" class="btn btn--secondary btn--sm">Worked example and sample CSV</a>
+      <button type="button" class="btn btn--secondary btn--sm" data-report-bug hidden>Report a bug / suggest a feature</button>
+    </div>
+
   </details>
 </template>

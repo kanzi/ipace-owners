@@ -136,7 +136,7 @@
   }
 
   function parse(texts) {
-    var seen = new Map(), trips = [], skipped = 0, duplicates = 0, count = 0;
+    var firstUnit, seen = new Map(), trips = [], skipped = 0, duplicates = 0, count = 0;
     function accept(record) {
       if (++count > maxRows) throw new Error('Choose exports containing up to 100,000 journeys in total.');
       var seconds = (record.end - record.start) / 1000;
@@ -146,6 +146,7 @@
       if (!Number.isFinite(record.start) || !Number.isFinite(record.end) || record.end < record.start ||
           !(seconds > 0 && seconds <= 86400) ||
           (record.distance != null && record.distance !== '' && !(km > 0 && km <= 3000))) { skipped++; return; }
+      if (!firstUnit && km > 0) firstUnit = record.factor === 1 ? 'km' : 'mi';
       var key = record.start + '/' + record.end;
       var trip = seen.get(key);
       if (!trip) {
@@ -173,7 +174,7 @@
       var calculated = trip.km * trip.rate / 100;
       if (!isFinite(trip.energy) && calculated <= 500) trip.energy = calculated;
     });
-    return { trips: trips, skipped: skipped, duplicates: duplicates, needsSpeed: trips.some(function (t) { return !isFinite(t.km); }) };
+    return { unit: firstUnit, trips: trips, skipped: skipped, duplicates: duplicates, needsSpeed: trips.some(function (t) { return !isFinite(t.km); }) };
   }
 
   // These tags allow later batches to overlap without publishing a timeline.
@@ -276,6 +277,26 @@
       return {...(trip.outing ? {outing:trip.outing} : {}), key:trip.key, dayKey:trip.day, seconds:trip.seconds, period:periodFor(trip, options, change),
         metres:pack(trip.km,1000), energyWh:pack(trip.energy,1000), regenWh:pack(trip.regen,1000), speedTenths:pack(trip.speed,10)};
     });
+  }
+
+  // Work from distinct, merged journeys. Only pair measurements from the same trip.
+  function journeyAverages(trips) {
+    var distance = 0, seconds = 0, energy = 0, measured = 0;
+    trips.forEach(function (trip) {
+      if (trip.km > 0 && trip.energy > 0) {
+        energy += trip.energy;
+        measured += trip.km;
+      }
+      if (trip.seconds > 0 && (trip.km > 0 || trip.speed > 0)) {
+        distance += trip.km > 0 ? trip.km : trip.speed * trip.seconds / 3600;
+        seconds += trip.seconds;
+      }
+    });
+    var rate = energy / measured, speed = distance * 3600 / seconds;
+    return {
+      kwhPerKm: rate >= 0.01 && rate <= 0.99 ? rate : null,
+      kmh: speed >= mile && speed <= 199 ? speed : null
+    };
   }
 
   function fullRange(range, health, basis) {
@@ -432,5 +453,5 @@
     return stats && point(stats, stats.vehiclesWithSoh, 'all-model-years') || {value:95, scope:'illustrative'};
   }
 
-  window.ipaceJourneys = {sohSuggestion:sohSuggestion, fullRange:fullRange, tagTrips:tagTrips, mergeBatches:mergeBatches, project:project, compareReturns:compareReturns, parse: parse, analyse: analyse, limits: limits, mile: mile};
+  window.ipaceJourneys = {journeyAverages:journeyAverages, sohSuggestion:sohSuggestion, fullRange:fullRange, tagTrips:tagTrips, mergeBatches:mergeBatches, project:project, compareReturns:compareReturns, parse: parse, analyse: analyse, limits: limits, mile: mile};
 }());

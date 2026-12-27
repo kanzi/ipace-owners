@@ -65,7 +65,7 @@ This builds the site once. Restart after edits. Set `IMPACT_PORT` to change the 
 
 1. Download the sample CSV from the widget and select it in the file picker.
    You can also choose your own InControl CSV batches or portal JSON.
-2. For the sample, enter 200 miles and 50 mph. Choose **See my results**.
+2. Choose **Analyse**, then **Adjust assumptions**. For the sample, enter 200 miles and 50 mph and choose **Analyse again**.
    The 90% range is 180 miles. One of two driving days falls between the two ranges.
 3. Save, refresh and expand the saved summary. Remove it to reset the test.
 
@@ -1280,7 +1280,13 @@ after approval or revocation. Public Stories access has no effect on the calcula
 Under My I-PACE Data, choose a vehicle. The 90% comparison opens automatically for approved members. `journey-analysis.js`
 combines app CSV batches (up to 300 records each), previously downloaded InControl
 JSON arrays and the seven-column InControl format (ID, start date/time, end date/time, two addresses)
-locally. That format has no distance or energy measurements. Average speed is optional.
+locally. That format has no distance or energy measurements.
+Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
+Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
+Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from
+84.7 kWh usable capacity, SoH and consumption. Leave the cap date unknown. Show assumptions with
+results and offer **Adjust assumptions** and **Analyse again** without reimporting or overwriting edits.
+Speed can be cleared.
 Without it, exclude days with missing distances from range comparisons while retaining
 private records and complete returns. Consumption can estimate missing kWh.
 Use the selected car’s latest SoH or an editable estimate from the public SoH snapshot (same-model-year median where at least ten cars reported, otherwise all-model-year median or mean; 95% illustrative fallback). Do not override manual changes or an existing reading. Scale range when new

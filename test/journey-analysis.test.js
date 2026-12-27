@@ -268,3 +268,18 @@ test('arrival distances put 40 and 20 in the higher bands, exactly 10 in critica
   assert.deepEqual([...result.scenarios[0].arrivals],[1,1,1,2,1]);
   assert.deepEqual([...result.scenarios[1].arrivals],[0,1,0,3,2]);
 });
+
+test('automatic assumptions weight energy by distance and speed by time without treating gaps as zero', () => {
+  const averages = context.window.ipaceJourneys.journeyAverages;
+  const measured = averages([
+    {km: 10, seconds: 600, energy: 4},
+    {km: 90, seconds: 6600, energy: 16},
+    {km: 50, seconds: 3600, energy: NaN},
+    {km: NaN, seconds: 1800, energy: 20},
+  ]);
+  assert.equal(measured.kwhPerKm, 0.2);
+  assert.equal(measured.kmh, 50);
+  assert.equal(averages([{seconds: 600, speed: 35}]).kmh, 35);
+  assert.equal(averages([{seconds: 600}]).kmh, null);
+  assert.equal(averages([{km: 1, energy: 100}]).kwhPerKm, null);
+});
