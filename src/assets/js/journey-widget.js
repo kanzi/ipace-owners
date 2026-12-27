@@ -110,7 +110,7 @@
   }
 
   function homeReport(home,unit,range) {
-    var intro = '<p>We aim to get you home with <b>10% charge left</b> for essential local trips. ' +
+    var intro = '<p>We aim to get you home with <b>10% charge left</b> to ease range anxiety and leave enough for an essential local trip or two. ' +
       'At your estimated full range, that’s about <b>' + fmt(range * 0.1) + ' ' + unit +
       '</b> of estimated range. Actual range varies.</p>';
     if (!home) return intro + '<p>To estimate a direct drive home, we need an export with addresses, energy use and a clear most frequent starting address.</p>';

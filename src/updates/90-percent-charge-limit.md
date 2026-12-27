@@ -60,7 +60,7 @@ Suppose you’d get back with 30 miles left from a full charge and 15 miles from
 
 ## What if I needed to get home?
 
-We use your most frequent starting address as a guess for home. We look at direct trips from there and count each destination once. If you visited several times, we use the trip that took the most energy. We assume you turned straight back and used the same energy coming home. We aim to get you home with **10% charge left** for essential local trips. That leaves 80 percentage points for the round trip if you start at 90%, or 90 if you start at 100%. With a full-charge range of 200 miles, the remaining 10% represents about 20 miles. This calculation stays on your device and uses its own reserve.
+We use your most frequent starting address as a guess for home. We look at direct trips from there and count each destination once. If you visited several times, we use the trip that took the most energy. We assume you turned straight back and used the same energy coming home. We aim to get you home with **10% charge left** to ease range anxiety and leave enough for an essential local trip or two. That leaves 80 percentage points for the round trip if you start at 90%, or 90 if you start at 100%. With a full-charge range of 200 miles, the remaining 10% represents about 20 miles. This calculation stays on your device and uses its own reserve.
 
 ## Could you charge during a stop you already make?
 

@@ -527,7 +527,8 @@ as its neighbours. Use the extra journeys as the subheading, show both totals an
 place an Adjust Assumptions pill beside the labelled assumptions. Under What if I needed to get home? estimate
 direct round trips from the most frequent departure address (unique winner, at least two
 starts). Double the highest recorded outward energy per distinct destination and keep
-10% of usable battery capacity on arrival for essential local trips at either starting charge.
+10% of usable battery capacity on arrival at either starting charge. Explain that the reserve aims to ease
+range anxiety and leave enough for an essential local trip or two.
 Show its estimated distance as 10% of full range. No extra mileage allowance applies.
 This local comparison is independent of the main arrival reserve. Keep address hints in memory only.
 Give each question a separate disclosure, including “Could I charge during my usual stops?”.
