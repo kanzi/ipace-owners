@@ -11,7 +11,7 @@
 <dialog class="support-dialog" aria-labelledby="support-title" data-support-dialog>
   <div class="stack">
     <div class="support-heading">
-      <h2 id="support-title">Send feedback</h2>
+      <h2 id="support-title">Report a bug</h2>
       <button type="button" class="btn btn--secondary btn--sm" data-support-close>Close</button>
     </div>
     <form class="stack" data-support-create method="post" action="/api/support">
@@ -21,11 +21,7 @@
           <input id="support-email" type="email" name="replyEmail" maxlength="254" autocomplete="email" disabled>
           <p class="form-hint">Support can email you about this sign-in problem. Never include your sign-in link.</p>
         </div>
-        <div data-support-type>
-          <label for="support-kind">Feedback type</label>
-          <select id="support-kind" name="kind"><option value="Bug">Report a bug</option><option value="Feature request">Suggest a feature</option></select>
-        </div>
-        <label for="support-message">What went wrong, or what would you like to see?</label>
+        <label for="support-message">What went wrong?</label>
         <textarea id="support-message" name="message" required maxlength="1000" rows="4" aria-describedby="support-hint"></textarea>
         <p class="form-hint" id="support-hint">Leave out personal details, sign-in links, journey files and locations.</p>
         <input type="text" name="website" hidden tabindex="-1" autocomplete="off" aria-hidden="true">

@@ -748,7 +748,9 @@ rebuild:
 
 Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` accept signed-out sign-in problems
 only. Require a reply email and store it as unverified. Return a trace reference only. Admins
-may open an email draft manually. General reports and feature requests require a Firebase ID
+may open an email draft manually. The calculator, Support page and footer offer “Report a bug” only. Omit the feature
+suggestion selector and send kind Bug. Existing feature requests remain readable.
+General reports require a Firebase ID
 token. POST `/api/support` binds member creates, reads and replies to the verified UID and
 a 256-bit locator from the saved link. Existing ownerless threads are admin-only. Keep the
 original incident trace or fall back to the report trace. Record only approved sign-in hosts

@@ -1136,6 +1136,7 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.getByRole('link',{name:'Worked example and sample CSV'})).toHaveAttribute('href','/updates/90-percent-charge-limit/');
   if (await page.locator('[data-support-dialog]').count()) {
     await expect(widget.locator('[data-report-bug]')).toBeVisible();
+    await expect(widget.locator('[data-report-bug]')).toHaveText('Report a bug');
     await widget.locator('[data-report-bug]').click();
     await expect(page.locator('[data-support-details]')).toContainText('Impact calculator');
     await page.locator('[data-support-close]').click();
@@ -2240,7 +2241,7 @@ async function checkSupport(viewport) {
     const data = r.request().postDataJSON();
     assert.equal(r.request().headers().authorization, 'Bearer member-test');
     assert.match(data.locator, /^[a-f0-9]{64}$/);
-    assert.deepEqual(data, {action:'create', locator:data.locator, kind:'Feature request', message:'Add a range chart.', website:'', area:'Impact calculator', traceId:'', authTrace:data.authTrace});
+    assert.deepEqual(data, {action:'create', locator:data.locator, kind:'Bug', message:'The range chart is missing.', website:'', area:'Impact calculator', traceId:'', authTrace:data.authTrace});
     return r.fulfill({json:ticket});
   });
   // Exercise the contextual hook independently of the calculator PR; it
@@ -2259,9 +2260,10 @@ async function checkSupport(viewport) {
   });
   await page.getByRole('button',{name:'Calculator feedback'}).click();
   await expect(page.locator('[data-support-details]')).toContainText('Impact calculator');
-  await page.locator('#support-kind').selectOption('Feature request');
-  await page.locator('#support-message').fill('Add a range chart.');
-  await capture('feature-request');
+  await expect(page.locator('#support-title')).toHaveText('Report a bug');
+  await expect(page.locator('#support-kind')).toHaveCount(0);
+  await page.locator('#support-message').fill('The range chart is missing.');
+  await capture('calculator-bug');
   await page.locator('[data-support-create] button').click();
   await expect(page.locator('[data-support-link]')).toBeVisible();
   await page.close();

@@ -86,13 +86,11 @@
     var address = gate && gate.querySelector('input[type=email]');
     email.value = signIn && address ? address.value : '';
     dialog.querySelector('[data-support-contact]').hidden = !signIn;
-    dialog.querySelector('[data-support-type]').hidden = signIn;
-    dialog.querySelector('#support-title').textContent = signIn ? 'Report a sign-in problem' : 'Send feedback';
+    dialog.querySelector('#support-title').textContent = signIn ? 'Report a sign-in problem' : 'Report a bug';
     dialog.querySelector('[data-support-details]').textContent = 'Included · ' +
       [details.area, trace, details.authTrace].filter(Boolean).join(' · ');
     feedback.textContent = '';
     create.hidden = false;
-    create.elements.kind.value = trigger.dataset.supportKind === 'Feature request' ? 'Feature request' : 'Bug';
     sent.hidden = true;
     dialog.querySelector('[data-copy-link]').textContent = 'Copy link';
     dialog.showModal();
@@ -110,7 +108,7 @@
     feedback.textContent = 'Sending…';
     try {
       var signIn = details.area === 'Sign-in';
-      var submission = Object.assign({ action: 'create', kind: signIn ? 'Bug' : create.elements.kind.value,
+      var submission = Object.assign({ action: 'create', kind: 'Bug',
         message: create.elements.message.value, website: create.elements.website.value }, details);
       if (signIn) submission.replyEmail = create.elements.replyEmail.value.trim();
       else submission.locator = randomKey();

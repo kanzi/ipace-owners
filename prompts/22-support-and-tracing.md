@@ -7,7 +7,9 @@ create, Sign-in and Bug in this mode. Use a random server document ID and return
 trace reference. Show unverified addresses in the admin inbox with a manual mailto draft,
 no automatic sending, no thread replies and no member lookup. Reject unsafe recipient delimiters and encode each side of the single @ separately. Never disclose account details.
 
-General feedback, calculator suggestions and footer actions are signed-in only. For member
+The calculator, Support page and footer offer “Report a bug” to signed-in members.
+Ask only what went wrong. Submit kind Bug without a feature suggestion selector.
+Keep historical feature requests readable. For member
 create, read and reply at POST /api/support send a fresh Firebase token and 32-byte random
 hex locator from /support/#. Verify the UID server-side. Scope the Firestore ID to the
 SHA-256 digest of `support:v2:<locator>:member:<uid>`. Never fall back to old link-only IDs.
