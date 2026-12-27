@@ -382,16 +382,17 @@
   }
 
   var journeyLinkPending = window.location.hash === '#h572';
-  function openJourneyLink() {
-    if (!journeyLinkPending) return;
+  function initialiseJourneyPanel() {
     var panel = workspace.querySelector('[data-journey-root]:not([hidden]) details');
-    if (!panel) return;
-    journeyLinkPending = false;
+    if (!panel || panel.dataset.initialised) return;
+    panel.dataset.initialised = 'true';
     panel.open = true;
+    if (!journeyLinkPending) return;
+    journeyLinkPending = false;
     panel.querySelector('summary').focus({preventScroll: true});
     panel.scrollIntoView({block: 'center'});
   }
-  document.addEventListener('member:features', openJourneyLink);
+  document.addEventListener('member:features', initialiseJourneyPanel);
 
   function renderActiveVehicle(record) {
     var target = workspace.querySelector('[data-active-vehicle]');
@@ -427,7 +428,7 @@
     target.querySelector('.vehicle-workspace-header').after(document.getElementById('vehicle-management').content.cloneNode(true));
     if (window.ipaceJourneyWidget) window.ipaceJourneyWidget(target.querySelector('[data-journey-root]'), record.id, latest, vehicle.modelYear);
     if (window.ipaceRefreshMemberFeatures) window.ipaceRefreshMemberFeatures();
-    openJourneyLink();
+    initialiseJourneyPanel();
   }
 
   function render() {

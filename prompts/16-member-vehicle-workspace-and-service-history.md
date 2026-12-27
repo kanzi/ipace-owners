@@ -430,4 +430,8 @@ Group repeated returns by distance rounded to 10 miles or km. Show public price,
   Validate in the browser before calculating. No navigation, save or network lookup
   on file choice or preview. Calendar-day totals remain a separate distance report.
 
+Open the selected vehicle’s calculator by default once access is confirmed. Use an H2 with
+the question on a separate line. Keep it collapsible and preserve a manual collapse on
+access refresh. Only the `#h572` shortcut should move focus and scroll to the calculator.
+
 Show the H572 journey calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#h572` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
