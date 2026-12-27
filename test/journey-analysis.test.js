@@ -283,3 +283,22 @@ test('automatic assumptions weight energy by distance and speed by time without 
   assert.equal(averages([{seconds: 600}]).kmh, null);
   assert.equal(averages([{km: 1, energy: 100}]).kwhPerKm, null);
 });
+
+test('local legs and possible returns stay separate from recorded returns and saved data', async () => {
+  context.crypto = require('node:crypto').webcrypto;
+  context.TextEncoder = TextEncoder;
+  const batch = parse([[header + ',Start location,End location',
+    measured('01/02/2025','08:00','09:00',20,8)+',Base,Away',
+    measured('01/02/2025','09:30','10:00',20,8)+',Away,Base',
+    measured('01/02/2025','10:30','11:00',2,1)+',Base,Base',
+    measured('01/02/2025','12:30','14:00',80,38)+',Base,Away',
+    measured('02/02/2025','12:30','14:00',80,41)+',Base,Other'
+  ].join('\n')]);
+  await context.window.ipaceJourneys.tagTrips(batch.trips,'sample');
+  const data = mergeBatches([], [batch]);
+  const model = compareReturns(data,options,80,100,0,0);
+  assert.equal(model.counts[0],1);
+  assert.deepEqual({...model.coverage},{local:1,outward:2,assessed:2,already:1,extra:1});
+  assert.equal(compareReturns(data,options,80,100,0,0.1).coverage.already,2);
+  assert.doesNotMatch(JSON.stringify(project(data,options)),/departure|coverage|outward|local/);
+});

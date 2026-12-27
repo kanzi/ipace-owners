@@ -1173,8 +1173,6 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-energy-headline]')).toContainText('10% of available charge left');
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
   await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
-  await widget.locator('[data-scenarios] summary').click();
-  await widget.locator('[data-reserve-settings] summary').click();
   await widget.locator('#j-capacity').fill('84');
   await widget.locator('#j-home').fill('0.10');
   await widget.locator('#j-away').fill('0.80');
@@ -1183,7 +1181,15 @@ async function checkJourneyImpact(viewport) {
   assert.equal(writes,0);
   assert.equal(new URL(page.url()).search,'');
   await widget.locator('[data-scenarios]').screenshot({path:path.join(outputDir, `journey-energy-${viewport.width}.png`)});
-  await widget.locator('[data-storage] summary').click();
+  for (const selector of ['[data-breakdown]', '[data-result] .journey-range', '[data-energy-report]']) {
+    await expect(widget.locator(selector).first()).toBeVisible();
+  }
+  assert.equal(await widget.evaluate(el => el.querySelector('[data-storage]').getBoundingClientRect().bottom <= el.querySelector('.journey-form').getBoundingClientRect().top), true);
+  const actions = widget.locator('.journey-save-actions');
+  const buttons = await actions.getByRole('button').allTextContents();
+  assert.deepEqual(buttons, ['Save Privately', 'Share my results']);
+  assert.equal(await actions.evaluate(el => el.children[0].offsetTop === el.children[1].offsetTop), true);
+  await widget.locator('[data-storage]').screenshot({path:path.join(outputDir, 'journey-save-' + viewport.width + '.png')});
   await widget.locator('[data-save]').click();
   assert.equal(JSON.stringify(summary).includes('capacity'),false);
   await expect(widget.locator('[data-status]')).toContainText('Summary saved');
@@ -1194,7 +1200,6 @@ async function checkJourneyImpact(viewport) {
   assert.equal(returns[0],1);
   assert.equal(arrivalCharge10[0],1);
   page.once('dialog', (dialog) => dialog.accept());
-  await widget.locator('[data-storage] summary').click();
   await widget.locator('[data-private-save]').click();
   await expect(widget.locator('[data-status]')).toContainText('Journeys saved privately');
   assert.equal(summary, null);

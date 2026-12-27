@@ -195,12 +195,6 @@
         (edited.consumption ? source.consumption : averages.kwhPerKm ? 'from journeys' : 'assumed') + ')');
       get('[data-assumptions]').textContent = parts.join(' · ');
     }
-    get('[data-edit-assumptions]').onclick = function () {
-      adjust.hidden = false;
-      adjust.open = true;
-      adjust.querySelector('summary').focus({preventScroll:true});
-      adjust.scrollIntoView({block:'start'});
-    };
     function effectiveRange() {
       return engine.fullRange(+fields.range.value, +healthInput.value, basis.value);
     }
@@ -251,9 +245,17 @@
       energyHeadline.innerHTML = '<div class="journey-range"><h3>New top-ups at 90% · ' + fmt(capped.extra) + ' of ' + count(total,noun) +
         '</h3><p>To arrive with ' + label + ' left, ' + fmt(full.over) +
         ' would need a top-up from a full charge and ' + fmt(capped.over) + ' from 90%.</p></div>';
+      var coverage = model.coverage;
+      var possible = coverage.outward ? '<h4>Could I have got back?</h4><p>Of ' +
+        count(coverage.outward,'unmatched outward leg') + ', we could assess ' + fmt(coverage.assessed) +
+        '. With the selected reserve, ' + fmt(coverage.already) + ' would need a top-up even from full and ' +
+        fmt(coverage.extra) + ' more from 90%.</p><p>We assume the return uses the same energy as the outward leg. These estimates stay out of recorded returns and group totals.</p>' : '';
       get('[data-breakdown]').innerHTML =
         (model.linked ? '<p>We linked consecutive legs back to your most frequent starting area, including stops across midnight. ' +
-          count(model.unmatched,'unmatched leg') + ' left out.</p>' :
+          count(data.trips.length - model.unmatched,'leg') + ' matched out of ' + fmt(data.trips.length) + '.</p>' +
+          (model.unmatched ? '<p>Outside matched returns · ' + fmt(coverage.local) + ' within your usual starting area, ' +
+            fmt(coverage.outward) + ' leaving it and ' + fmt(model.unmatched - coverage.local - coverage.outward) +
+            ' other or unknown. These legs still count in daily totals where distance is available.</p>' : '') + possible :
           '<p><strong>Individual legs only.</strong> We couldn’t match a return journey. Add overlapping exports with start and end locations to include both legs.</p>') +
         '<p>' + count(model.omitted,'incomplete journey') + ' excluded. ' + fmt(model.estimated) +
         ' estimates use your speed, consumption or range to fill gaps. ' + (fraction ? 'The charge reserve is a fraction of each scenario’s available energy. ' : 'We use each journey’s energy per mile or kilometre for the distance reserve. ') +
@@ -291,7 +293,7 @@
     });
     function invalidate() {
       summary = null;
-      preview.hidden = true;
+      preview.hidden = get('[data-storage]').hidden = true;
       get('[data-clear]').hidden = get('[data-save]').hidden = get('[data-contribution-note]').hidden = true;
       result.textContent = '';
       get('[data-energy-headline]').replaceChildren();
@@ -303,7 +305,7 @@
       source = {};
       adjust.hidden = true;
       get('[data-file-list]').open = false;
-      adjust.open = get('[data-storage]').open = get('[data-reserve-settings]').open = false;
+      adjust.open = get('[data-storage]').open = false;
       get('[data-calculate]').textContent = 'Analyse';
       warning.textContent = '';
       data = null;
@@ -312,7 +314,7 @@
         if (field.tagName === 'SELECT') field.selectedIndex = 0;
         else field.value = field.defaultValue;
       });
-      explorer.open = false;
+      preview.querySelectorAll('details').forEach(function (panel) { panel.open = true; });
       get('[data-energy-report]').textContent = '';
       invalidate();
       refresh();
@@ -338,7 +340,7 @@
       fields.change.required = !fields.change.disabled;
     }
     function showSaved(value) {
-      saved.innerHTML = value ? '<details><summary>Saved summary · ' + fmt(value.range * 0.9) + ' ' + (value.unit === 'mi' ? 'mi' : 'km') +
+      saved.innerHTML = value ? '<details open><summary>Saved summary · ' + fmt(value.range * 0.9) + ' ' + (value.unit === 'mi' ? 'mi' : 'km') +
         ' at 90%</summary>' + chargeReport(value.arrivalCharge10) + (value.returns ? '<h4>New top-ups at 90% by distance reserve</h4>' + returnReport(value.returns,value.unit) : '') + report(value) + '<button type="button" class="btn btn--secondary" data-remove>Remove saved journeys and summary</button></details>' : '';
     }
     function refresh() {
@@ -381,7 +383,7 @@
         (rows.length ? fmt(rows.length) + ' saved · ' + fmt(data.trips.length - rows.length) + ' new. ' : '') +
         (data.duplicates ? count(data.duplicates, 'duplicate journey') + ' counted once. ' : '') +
         (data.needsSpeed ? 'We’ll estimate missing distances.' : '');
-      get('[data-storage]').hidden = get('[data-settings]').hidden = !days;
+      get('[data-settings]').hidden = !days;
       get('[data-calculate]').textContent = 'Analyse';
       fields.period.closest('.form-group').hidden = !batches.length;
       if (!batches.length) fields.period.value = 'unknown';
@@ -403,6 +405,10 @@
       if (rows.length && !response.summary) saved.innerHTML = '<p>Saved privately. Select Analyse to see your results.</p><button class="btn btn--secondary btn--sm" data-remove type="button">Delete saved journeys</button>';
       reset();
       if (response.summary) {
+        if (rows.length) {
+          get('[data-storage]').hidden = false;
+          get('[data-storage]').open = true;
+        }
         var value = response.summary;
         edited.unit = true;
         fields.unit.value = value.unit;
@@ -532,18 +538,19 @@
         if (omitted) result.querySelector('.journey-range').insertAdjacentHTML('beforeend',
           '<p>' + count(omitted,'day') + ' excluded from range comparisons because distance is missing. Add average speed for an estimate.</p>');
         get('[data-save]').hidden = get('[data-contribution-note]').hidden = !comparable;
-        result.innerHTML = '<details><summary>Distance by day</summary>' + result.innerHTML + '</details>';
+        result.innerHTML = '<details open><summary>Distance by day</summary>' + result.innerHTML + '</details>';
         explorer.hidden = !comparable && !data.trips.some(function (t) { return isFinite(t.energy); });
         get('[data-reserve-settings]').hidden = explorer.hidden;
         describeAssumptions();
         get('[data-calculate]').textContent = 'Analyse again';
         if (!explorer.hidden) compareLimits();
         get('[data-clear]').hidden = false;
-        preview.hidden = false;
+        preview.hidden = get('[data-storage]').hidden = false;
         if (scroll) {
+          get('[data-storage]').open = true;
           get('[data-file-list]').open = false;
           adjust.open = false;
-          adjust.hidden = true;
+          adjust.hidden = false;
           (explorer.hidden ? result : get('[data-energy-headline]')).focus({preventScroll:true});
           preview.scrollIntoView({block:'start'});
         }
@@ -576,7 +583,6 @@
         if (remove) response.tagKey = secret;
         restore(response);
         status.textContent = remove ? 'Summary removed. Saved journeys deleted.' : privateSave ? 'Journeys saved privately.' : 'Summary saved. Journeys saved for this car.';
-        if (!remove && saved.querySelector('details')) saved.firstChild.open = true;
       } catch (error) { status.textContent = error.message; }
       finally { busy = false; form.inert = false; }
     });

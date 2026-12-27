@@ -3309,8 +3309,22 @@ canvas.admin-timeline {
 .journey-widget [data-adjust] > summary { margin-bottom: var(--space-4); }
 .journey-widget .journey-actions { margin-top: var(--space-4); }
 .journey-widget [data-assumptions] { max-width: none; }
-.journey-widget [data-edit-assumptions] { margin-bottom: var(--space-3); }
 .journey-widget [data-reserve-settings] .journey-fields { margin-block: var(--space-4); }
+.journey-save-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+.journey-save-actions .btn {
+  min-width: 0;
+  padding-inline: var(--space-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 30rem) {
+  .journey-save-actions .btn { flex: 1; font-size: var(--text-sm); }
+}
+
 .journey-widget [data-storage] { margin-bottom: var(--space-4); }
 .journey-widget [data-storage] > summary { margin-bottom: var(--space-2); }
 .journey-widget [data-energy-headline]:not(:empty) { margin-block: var(--space-4); }

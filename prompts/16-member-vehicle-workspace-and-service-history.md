@@ -430,6 +430,14 @@ Group repeated returns by distance rounded to 10 miles or km. Show public price,
   Validate in the browser before calculating. No navigation, save or network lookup
   on file choice or preview. Calendar-day totals remain a separate distance report.
 
+Show saved summaries and result panels expanded by default. Place **Save Privately** and
+**Share my results** side by side after analysis, above file import and assumption controls.
+Keep sharing explicit. Allow switching a shared summary to private with confirmation.
+In the preview, distinguish same-area legs from unmatched departures from the most frequent
+starting area. For those departures with energy readings, model an equal-energy return at
+100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
+classifications from saved records and group counts. Keep daily totals unchanged.
+
 Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
 Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
 Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from

@@ -67,7 +67,7 @@ This builds the site once. Restart after edits. Set `IMPACT_PORT` to change the 
    You can also choose your own InControl CSV batches or portal JSON.
 2. Choose **Analyse**, then **Adjust assumptions**. For the sample, enter 200 miles and 50 mph and choose **Analyse again**.
    The 90% range is 180 miles. One of two driving days falls between the two ranges.
-3. Save, refresh and expand the saved summary. Remove it to reset the test.
+3. Share the sample results, refresh and check the expanded saved summary. Remove it to reset the test.
 
 The member, feature approval and EXAMPLE car are simulated. The actual dashboard,
 parser and calculator run in your browser. Saved records and any summary use tab session
@@ -1281,6 +1281,14 @@ Under My I-PACE Data, choose a vehicle. The 90% comparison opens automatically f
 combines app CSV batches (up to 300 records each), previously downloaded InControl
 JSON arrays and the seven-column InControl format (ID, start date/time, end date/time, two addresses)
 locally. That format has no distance or energy measurements.
+Show saved summaries and result panels expanded by default. Place **Save Privately** and
+**Share my results** side by side after analysis, above file import and assumption controls.
+Keep sharing explicit. Allow switching a shared summary to private with confirmation.
+In the preview, distinguish same-area legs from unmatched departures from the most frequent
+starting area. For those departures with energy readings, model an equal-energy return at
+100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
+classifications from saved records and group counts. Keep daily totals unchanged.
+
 Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
 Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
 Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from

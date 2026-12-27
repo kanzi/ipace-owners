@@ -796,6 +796,14 @@ Support overlapping app CSV batches and saved portal JSON. Follow prompt 16 for
 trip speed distributions, regeneration and browser-only energy scenarios. No native
 form submission or location lookup is allowed.
 
+Show saved summaries and result panels expanded by default. Place **Save Privately** and
+**Share my results** side by side after analysis, above file import and assumption controls.
+Keep sharing explicit. Allow switching a shared summary to private with confirmation.
+In the preview, distinguish same-area legs from unmatched departures from the most frequent
+starting area. For those departures with energy readings, model an equal-energy return at
+100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
+classifications from saved records and group counts. Keep daily totals unchanged.
+
 Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
 Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
 Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from

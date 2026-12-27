@@ -72,7 +72,6 @@ try {
     await page.click('[data-calculate]');
     await expect(page.locator('[data-result]')).toContainText('2 days excluded');
     await expect(page.locator('[data-save]')).toBeHidden();
-    await page.click('[data-storage] summary');
     await expect(page.locator('[data-private-save]')).toBeVisible();
     await page.click('[data-edit-assumptions]');
     await page.selectOption('#j-basis', 'current');
@@ -92,8 +91,6 @@ try {
     await dropSample();
     await expect(page.locator('[data-read]')).toContainText('3 saved · 1 new');
     await page.click('[data-calculate]');
-    await page.click('[data-scenarios] summary');
-    await page.click('[data-reserve-settings] summary');
     await page.fill('#j-capacity','84');
     await page.fill('#j-away','0.90');
     await page.fill('#j-home','0.10');
@@ -124,7 +121,6 @@ try {
         await page.locator(selector).screenshot({path:process.env.IMPACT_SHOTS + '/' + name + width + '.png'});
       }
     }
-    await page.click('[data-saved] summary');
     page.once('dialog', dialog => dialog.accept());
     await page.click('[data-remove]');
     await expect(page.locator('[data-saved]')).toBeEmpty();
@@ -147,7 +143,7 @@ try {
     await expect(page.locator('[data-assumptions]')).toContainText('184 mi');
     await page.click('[data-edit-assumptions]');
     await page.selectOption('#journey-period', 'after');
-    await page.click('[data-storage] summary');
+    await page.click('[data-calculate]');
     await page.click('[data-private-save]');
     await expect(page.locator('[data-saved]')).toContainText('Saved privately');
     await page.reload();
@@ -157,8 +153,6 @@ try {
     await page.fill('#journey-range', '200');
     await page.click('[data-calculate]');
     await expect(page.locator('[data-result]')).toContainText('Already limited');
-    await page.click('[data-scenarios] summary');
-    await page.click('[data-reserve-settings] summary');
     await page.fill('#j-capacity', '84');
     await expect(page.locator('[data-energy-report]')).toContainText('72%');
     expect(errors).toEqual([]);

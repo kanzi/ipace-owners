@@ -218,6 +218,7 @@
     var chain = [], last, end;
     legs.forEach(function (t) {
       var pair = endpoints.get(t);
+      if (pair && pair.from === base) t.record.departure = pair.to === base ? 'local' : 'outward';
       if (!pair || t.record.outing || pair.from !== last || t.start < end || pair.from === base) chain = [];
       if (!pair || t.record.outing) return;
       if (pair.from === base || chain.length) chain.push(t.record);
@@ -320,8 +321,21 @@
     var usable = capacity * health / 100;
     var linked = data.trips.some(function (t) { return t.outing; });
     var journeys = new Map(), unmatched = 0;
+    // Preview only. Never project inferred directions or hypothetical trips into saved records.
+    var coverage = {local:0, outward:0, assessed:0, already:0, extra:0};
+    function assessDeparture(t) {
+      if (t.departure === 'local') coverage.local++;
+      if (t.departure !== 'outward') return;
+      coverage.outward++;
+      if (!(usable > 0 && t.energy > 0 && isFinite(t.energy)) || (reserveKm && !(t.km > 0))) return;
+      coverage.assessed++;
+      var demand = 2 * t.energy + (reserveKm ? reserveKm * t.energy / t.km : 0);
+      var available = usable * (1 - reserveFraction);
+      if (demand > available + 1e-8) coverage.already++;
+      else if (demand > available * 0.9 + 1e-8) coverage.extra++;
+    }
     data.trips.forEach(function (t,i) {
-      if (linked && !t.outing) { unmatched++; return; }
+      if (linked && !t.outing) { unmatched++; assessDeparture(t); return; }
       var key = linked ? t.outing : i;
       var j = journeys.get(key) || {km:0, energy:0, estimated:false};
       var km = isFinite(t.km) ? t.km : options.speed ? options.speed * unit * t.seconds / 3600 : NaN;
@@ -382,7 +396,7 @@
       }).sort(function (a,b) { return b.affected-a.affected || b.extra-a.extra; });
       return {arrivals:arrivals,limit:limit,budget:budget,over:over,extra:extra,added:added,groups:groups};
     });
-    return {linked:linked, unmatched:unmatched, omitted:journeys.size-complete.length,
+    return {linked:linked, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
       estimated:estimated, counts:counts, arrivalCharge10:arrivalCharge10, scenarios:scenarios};
   }
 
