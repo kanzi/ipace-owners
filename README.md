@@ -1371,6 +1371,12 @@ Optional row field `outing` points to the one-based import index of the first le
 of a linked return. Require a self-referencing first leg and at least two rows.
 A contribution may include `returns`, five integers comprising matched comparable
 returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge. Also store optional `arrivalCharge10`: three integers (matched comparable returns, below 10% at 100%, below 10% at 90%). Count only new crossings; percentage reserves are a fraction of each scenario’s usable budget. Keep legacy summaries out of the percentage denominator.
+Store optional `distanceFull` with four full-charge top-up counts in descending reserve order.
+Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
+`returns` difference to each baseline for the capped total. Require both series to be bounded
+by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
+For admin comparisons, sum `pairedReturns` only from summaries with baselines. Retain overall
+`returns` for compatibility. Show dashes for unavailable totals in legacy-only summaries.
 Each count is independent and bounded by the matched total. Aggregate by distance
 source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
 

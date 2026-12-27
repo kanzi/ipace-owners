@@ -545,6 +545,12 @@ Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dash
 Keep optional `journeySummaries` and their `privateJourneys` pages keyed by vehicle ID
 outside public and member snapshots. Only explicit save sends keyed day and trip
 hashes, optional numeric return links and selected measurements. Contributions can include the four fixed distance reserve counts and matched total from prompt 16, plus optional fixed 10% arrival-charge counts before and after the cap. Private saves exclude this car from totals.
+Store optional `distanceFull` with four full-charge top-up counts in descending reserve order.
+Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
+`returns` difference to each baseline for the capped total. Require both series to be bounded
+by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
+For admin comparisons, sum `pairedReturns` only from summaries with baselines. Retain overall
+`returns` for compatibility. Show dashes for unavailable totals in legacy-only summaries.
 Follow prompts 15 and 16 for ownership, hashing, records and totals. Explicit save
 replaces a contribution. Vehicle deletion removes it in the same batch. No new bucket,
 index, secret, external service, file upload or public aggregate endpoint is required.

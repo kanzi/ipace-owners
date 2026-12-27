@@ -92,12 +92,19 @@
       '<p class="journey-note">Comparable ' + noun + ' with a 10% charge-reserve calculation only.' + (aggregate ? ' Earlier distance-only summaries are not included in this denominator.' : '') + '</p>';
   }
 
-  function returnReport(values,unit) {
+  function returnReport(values,unit,full,noun) {
     if (!values || !values[0]) return '';
-    return '<div class="journey-numbers journey-thresholds">' + [40,20,10,0].map(function (miles,i) {
-      var label = miles ? fmt(unit === 'mi' ? miles : miles * engine.mile) + ' ' + unit : 'No reserve';
-      return '<div>' + label + '<strong>' + fmt(values[i+1]) + ' of ' + fmt(values[0]) + '</strong></div>';
-    }).join('') + '</div><p class="journey-note">Each reserve is a separate comparison. Don’t add the counts together.</p>';
+    return '<table class="journey-arrivals journey-reserves"><caption>Top-ups by arrival reserve · ' +
+      count(values[0],noun || 'return journey') + '</caption><thead><tr><th scope="col">Arrival reserve</th>' +
+      '<th scope="col">At 100%</th><th scope="col">At 90%</th><th scope="col">Additional top-ups</th></tr></thead><tbody>' +
+      [40,20,10,0].map(function (miles,i) {
+        var label = miles ? fmt(unit === 'mi' ? miles : miles * engine.mile) + ' ' + unit : 'No reserve';
+        var extra = values[i+1];
+        return '<tr><th scope="row">' + label + '</th><td>' + (full ? fmt(full[i]) : '—') +
+          '</td><td>' + (full ? fmt(full[i] + extra) : '—') + '</td><td><strong>' + fmt(extra) + '</strong></td></tr>';
+      }).join('') + '</tbody></table><p class="journey-note">' +
+      (full ? 'The last column counts only journeys that need a top-up because of the 90% limit. A larger reserve can mean more journeys already need a top-up at 100%.' :
+        'Older summaries only recorded additional top-ups. The two totals are unavailable.') + '</p>';
   }
 
   function report(summary) {
@@ -244,6 +251,7 @@
       var keepOpen = breakdown.querySelector('details[open]');
       breakdown.replaceChildren();
       delete summary.returns;
+      delete summary.distanceFull;
       delete summary.arrivalCharge10;
       repeat.replaceChildren();
       output.replaceChildren();
@@ -267,7 +275,7 @@
         energyHeadline.textContent = 'No complete distances. Enter an average speed to estimate missing distances.';
         return;
       }
-      if (model.linked) { summary.returns = model.counts; summary.arrivalCharge10 = model.arrivalCharge10; }
+      if (model.linked) { summary.returns = model.counts; summary.distanceFull = model.distanceFull; summary.arrivalCharge10 = model.arrivalCharge10; }
       energyHeadline.innerHTML = '<div class="journey-range"><h3>New top-ups at 90% · ' + fmt(capped.extra) + ' of ' + count(total,noun) +
         '</h3><p>To arrive with ' + label + ' left, ' + fmt(full.over) +
         ' would need a top-up from a full charge and ' + fmt(capped.over) + ' from 90%.</p></div>';
@@ -302,7 +310,7 @@
         '<p>We used ' + fmt(+healthInput.value) + '% battery health for every journey. We assumed you didn’t charge along the way because the trip data doesn’t show charging stops.</p>' +
         (fraction ? '<p>Your reserve is ' + fmt(fraction*100) + '% of the energy you start with.</p>' : '') + '</details>' +
         (topUp.validity.valid ? breakReport(model.breaks, modelYear, minimum) : '') +
-        (fraction === 0.1 ? '' : chargeReport(model.arrivalCharge10,model.linked ? 'return journeys' : 'individual trips')) + arrivals(full,capped,options.unit) + '<h4>New top-ups at 90% by distance reserve</h4>' + returnReport(model.counts,options.unit);
+        (fraction === 0.1 ? '' : chargeReport(model.arrivalCharge10,model.linked ? 'return journeys' : 'individual trips')) + arrivals(full,capped,options.unit) + returnReport(model.counts,options.unit,model.distanceFull,noun);
       if (!topUp.validity.valid) {
         hint.textContent = 'Enter a whole percentage from 0 to 90.';
         return;
@@ -398,7 +406,7 @@
     }
     function showSaved(value) {
       saved.innerHTML = value ? '<details open><summary>Saved summary · ' + fmt(value.range * 0.9) + ' ' + (value.unit === 'mi' ? 'mi' : 'km') +
-        ' at 90%</summary>' + chargeReport(value.arrivalCharge10) + (value.returns ? '<h4>New top-ups at 90% by distance reserve</h4>' + returnReport(value.returns,value.unit) : '') + report(value) + '<button type="button" class="btn btn--secondary" data-remove>Remove saved journeys and summary</button></details>' : '';
+        ' at 90%</summary>' + chargeReport(value.arrivalCharge10) + returnReport(value.returns,value.unit,value.distanceFull) + report(value) + '<button type="button" class="btn btn--secondary" data-remove>Remove saved journeys and summary</button></details>' : '';
     }
     function refresh() {
       invalidate();
@@ -655,7 +663,7 @@
         var source = response[key];
         if (!source) return '';
         return '<h3>' + (key === 'measured' ? 'Recorded distances' : 'Includes estimated distances') + ' · ' + fmt(source.vehicles) +
-          (source.vehicles === 1 ? ' vehicle</h3>' : ' vehicles</h3>') + chargeReport(source.arrivalCharge10,'return journeys',true) + (source.returns ? '<h4>Return journeys newly needing a top-up at 90%</h4>' + returnReport(source.returns,'mi') : '') + source.groups.map(function (g) { return groupReport(g, 'mi'); }).join('');
+          (source.vehicles === 1 ? ' vehicle</h3>' : ' vehicles</h3>') + chargeReport(source.arrivalCharge10,'return journeys',true) + returnReport(source.pairedReturns || source.returns,'mi',source.distanceFull) + (source.pairedReturns && source.pairedReturns[0] < source.returns[0] ? '<p>Older summaries without both totals are excluded from this table.</p>' : '') + source.groups.map(function (g) { return groupReport(g, 'mi'); }).join('');
       }).join('') || 'No summaries contributed yet.';
     } catch { output.textContent = 'Group totals unavailable. Check your admin sign-in and try again.'; }
   });

@@ -3502,13 +3502,13 @@ canvas.admin-timeline {
 
 .journey-arrivals th:first-child { text-align: left; }
 
-.journey-numbers.journey-thresholds {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-block: var(--space-3);
-}
-
-@media (min-width: 56rem) {
-  .journey-numbers.journey-thresholds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 30rem) {
+  .journey-reserves thead th { text-wrap: balance; }
+  .journey-reserves th,
+  .journey-reserves td {
+    padding-inline: var(--space-1);
+    overflow-wrap: anywhere;
+  }
 }
 
 .journey-numbers div {

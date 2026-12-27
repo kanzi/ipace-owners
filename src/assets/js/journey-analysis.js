@@ -390,7 +390,7 @@
     });
     var complete = Array.from(journeys.values()).filter(function (j) { return j.km > 0; });
     var thresholds = [40*mile,20*mile,10*mile,0];
-    var counts = [complete.length,0,0,0,0];
+    var counts = [complete.length,0,0,0,0], distanceFull = [0,0,0,0];
     // Fixed comparison: total, below 10% at full charge, below 10% at 90%.
     var arrivalCharge10 = [complete.length,0,0];
     var estimated = 0;
@@ -423,7 +423,8 @@
           if (!measured || j.estimated) estimated++;
           thresholds.forEach(function (km,i) {
             var need = energy + km * rate;
-            if (need <= usable + 1e-8 && need > budget + 1e-8) counts[i+1]++;
+            if (need > usable + 1e-8) distanceFull[i]++;
+            else if (need > budget + 1e-8) counts[i+1]++;
           });
         }
         if (after) over++;
@@ -445,7 +446,7 @@
       return {arrivals:arrivals,limit:limit,budget:budget,over:over,extra:extra,added:added,groups:groups};
     });
     return {linked:linked, breaks:breaks, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
-      estimated:estimated, counts:counts, arrivalCharge10:arrivalCharge10, scenarios:scenarios};
+      estimated:estimated, counts:counts, distanceFull:distanceFull, arrivalCharge10:arrivalCharge10, scenarios:scenarios};
   }
 
   function group(period) {

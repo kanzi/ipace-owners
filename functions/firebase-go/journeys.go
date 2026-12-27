@@ -36,6 +36,8 @@ type journeyGroup struct {
 }
 
 type journeySummary struct {
+	// Full-charge top-ups at the four reserves, in the same order as Returns[1:].
+	DistanceFull []int64 `json:"distanceFull,omitempty" firestore:"distanceFull,omitempty"`
 	// Matched returns, then new top-ups at 40, 20, 10 and zero miles.
 	Returns []int64 `json:"returns,omitempty" firestore:"returns,omitempty"`
 	// Optional matched total, below 10% at full charge, below 10% at 90%.
@@ -93,6 +95,18 @@ func (s journeySummary) valid() bool {
 			if n < 0 || n > s.Returns[0] {
 				return false
 			}
+		}
+	}
+	if s.DistanceFull != nil {
+		if len(s.DistanceFull) != 4 || len(s.Returns) != 5 {
+			return false
+		}
+		full, capped := s.Returns[0], s.Returns[0]
+		for i, n := range s.DistanceFull {
+			if n < 0 || n > full || n+s.Returns[i+1] > capped {
+				return false
+			}
+			full, capped = n, n+s.Returns[i+1]
 		}
 	}
 	if s.ArrivalCharge10 != nil {
@@ -196,6 +210,8 @@ func storeJourneys(ctx context.Context, uid, method string, input journeyRequest
 }
 
 type journeyTotals struct {
+	DistanceFull    []int64        `json:"distanceFull,omitempty"`
+	PairedReturns   []int64        `json:"pairedReturns,omitempty"`
 	Returns         []int64        `json:"returns,omitempty"`
 	ArrivalCharge10 []int64        `json:"arrivalCharge10,omitempty"`
 	Vehicles        int            `json:"vehicles"`
@@ -223,6 +239,19 @@ func aggregateJourneys(summaries []journeySummary) map[string]*journeyTotals {
 			}
 			for i, n := range summary.Returns {
 				t.Returns[i] += n
+			}
+		}
+		// Only compare like-for-like totals when older contributions lack baselines.
+		if summary.DistanceFull != nil {
+			if t.DistanceFull == nil {
+				t.DistanceFull = make([]int64, 4)
+				t.PairedReturns = make([]int64, 5)
+			}
+			for i, n := range summary.DistanceFull {
+				t.DistanceFull[i] += n
+			}
+			for i, n := range summary.Returns {
+				t.PairedReturns[i] += n
 			}
 		}
 		if summary.ArrivalCharge10 != nil {

@@ -224,6 +224,9 @@ func journeyHistory(ctx context.Context, tx *firestore.Transaction, ref *firesto
 		if s.Returns != nil {
 			fields["returns"] = s.Returns
 		}
+		if s.DistanceFull != nil {
+			fields["distanceFull"] = s.DistanceFull
+		}
 		if s.ArrivalCharge10 != nil {
 			fields["arrivalCharge10"] = s.ArrivalCharge10
 		}

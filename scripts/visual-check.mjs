@@ -1177,6 +1177,9 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('#j-reserve')).toHaveValue('charge10');
   await expect(widget.locator('[data-breakdown]')).toContainText('Could I charge during my usual stops?');
   await expect(widget.locator('[data-breakdown]')).toContainText('22.5 kWh');
+  const reserves = widget.locator('[data-breakdown] .journey-reserves');
+  await expect(reserves.locator('thead th')).toHaveText(['Arrival reserve','At 100%','At 90%','Additional top-ups']);
+  await reserves.screenshot({path:path.join(outputDir, 'journey-reserves-' + viewport.width + '.png')});
   await expect(widget.getByRole('rowheader', {name:/11 kW AC/})).toHaveCount(viewport.width < 600 ? 0 : 1);
   await expect(widget.locator('[data-energy-headline]')).toContainText('10% of available charge left');
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
@@ -1214,6 +1217,9 @@ async function checkJourneyImpact(viewport) {
   assert.equal(writes, 1);
   const groups = summary.groups;
   const returns = summary.returns;
+  const distanceFull = summary.distanceFull;
+  assert.equal(distanceFull.length,4);
+  await expect(widget.locator('[data-saved] .journey-reserves tbody tr')).toHaveCount(4);
   const arrivalCharge10 = summary.arrivalCharge10;
   assert.equal(returns[0],1);
   assert.equal(arrivalCharge10[0],1);
@@ -1226,7 +1232,7 @@ async function checkJourneyImpact(viewport) {
   await widget.locator('[data-remove]').click();
   await expect(widget.locator('[data-status]')).toContainText('Summary removed');
   assert.equal(summary, null);
-  await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{vehicles:1, groups, returns, arrivalCharge10}}}));
+  await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{vehicles:1, groups, returns, pairedReturns:returns, distanceFull, arrivalCharge10}}}));
   await page.goto(baseURL + '/admin/', {waitUntil:'networkidle'});
   await revealAdminState(page);
   await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-admin-token'; });

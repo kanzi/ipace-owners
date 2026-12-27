@@ -54,6 +54,10 @@ To arrive home with at least 10% of the capped battery available, we’d need to
 
 The same principle applies to any regular journey: if the outward leg used 45% of the unrestricted usable charge, it now uses half the capped energy. The same energy on the way back leaves **zero reserve**. If the return needs more energy, you cannot complete it without charging. At a 10% arrival reserve, the maximum comparable round-trip energy falls from 90% to 81% of the unrestricted usable charge. A same-energy outward leg above 40.5% can therefore consume too much to retain that reserve under the cap; actual recorded returns are a fairer measure than assuming both legs use the same energy.
 
+## Why can a larger reserve mean fewer additional top-ups?
+
+Suppose you’d get back with 30 miles left from a full charge and 15 miles from a 90% charge. With a 20-mile reserve, only the 90% start requires a top-up. With a 40-mile reserve, both starts require one. The table counts that journey in both totals, so it adds nothing to the **Additional top-ups** column at 40 miles.
+
 ## Could you charge during a stop you already make?
 
 For return journeys that need a top-up at 90%, we check the time between trips. A 15-minute stop could add about 0.5 kWh at 2.3 kW, 1.6 kWh at 7 kW or 11.3 kWh at 50 kW. We allow 10% for losses and stop adding energy at 90%. We also check you could reach each stop and finish with your chosen reserve.

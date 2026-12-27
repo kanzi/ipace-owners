@@ -223,6 +223,8 @@ test('distance reserve compares each threshold independently, including exact eq
     const model=compareReturns(data,{...options,unit},100,100,10*mile);
     assert.equal(model.linked,false);
     assert.deepEqual([...model.counts],[2,0,1,0,1]);
+    assert.deepEqual([...model.distanceFull],[2,1,1,0]);
+    assert.deepEqual(Array.from(model.distanceFull,(n,i)=>n+model.counts[i+1]),[2,2,1,1]);
     assert.equal(model.scenarios[1].over,1);
     assert.equal(model.scenarios[1].extra,0);
     assert.equal(model.scenarios[1].added,10);

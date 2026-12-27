@@ -276,3 +276,25 @@ func TestJourneyHistoryBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestDistanceReserveBaselines(t *testing.T) {
+	s := sampleJourneySummary()
+	s.Returns = []int64{2, 0, 1, 0, 1}
+	s.DistanceFull = []int64{2, 1, 1, 0}
+	legacy := s
+	legacy.DistanceFull = nil
+	totals := aggregateJourneys([]journeySummary{s, s, legacy})["measured"]
+	if totals == nil || len(totals.DistanceFull) != 4 || totals.DistanceFull[0] != 4 || totals.PairedReturns[0] != 4 || totals.Returns[0] != 6 {
+		t.Fatal("mixed baseline coverage")
+	}
+	for _, bad := range [][]int64{{1}, {3, 1, 1, 0}, {2, 1, 1, -1}, {2, 1, 0, 0}, {1, 1, 1, 0}, {2, 0, 1, 0}} {
+		s.DistanceFull = bad
+		if s.valid() {
+			t.Fatalf("invalid baseline accepted %v", bad)
+		}
+	}
+	s.Returns = nil
+	if s.valid() {
+		t.Fatal("unpaired baseline")
+	}
+}
