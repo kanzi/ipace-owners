@@ -2,11 +2,13 @@ package ipace
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"errors"
 	"fmt"
 	"mime"
 	"net/http"
+	"net/mail"
 	"regexp"
 	"strings"
 	"time"
@@ -18,16 +20,17 @@ import (
 )
 
 type supportInput struct {
-	Action    string `json:"action"`
-	Key       string `json:"key"`
-	ID        string `json:"id"`
-	Message   string `json:"message"`
-	TraceID   string `json:"traceId"`
-	AuthTrace string `json:"authTrace"`
-	Area      string `json:"area"`
-	Kind      string `json:"kind"`
-	Website   string `json:"website"`
-	Version   int    `json:"version"`
+	Action     string `json:"action"`
+	Key        string `json:"locator"`
+	ReplyEmail string `json:"replyEmail"`
+	ID         string `json:"id"`
+	Message    string `json:"message"`
+	TraceID    string `json:"traceId"`
+	AuthTrace  string `json:"authTrace"`
+	Area       string `json:"area"`
+	Kind       string `json:"kind"`
+	Website    string `json:"website"`
+	Version    int    `json:"version"`
 }
 
 type supportMessage struct {
@@ -37,15 +40,17 @@ type supportMessage struct {
 }
 
 type supportTicket struct {
-	ID        string           `json:"id" firestore:"-"`
-	Area      string           `json:"area" firestore:"area"`
-	Kind      string           `json:"kind,omitempty" firestore:"kind"`
-	TraceID   string           `json:"traceId,omitempty" firestore:"traceId"`
-	AuthTrace string           `json:"authTrace,omitempty" firestore:"authTrace"`
-	Status    string           `json:"status" firestore:"status"`
-	Version   int              `json:"version" firestore:"version"`
-	Updated   time.Time        `json:"updated" firestore:"updated"`
-	Messages  []supportMessage `json:"messages" firestore:"messages"`
+	ReplyEmail   string           `json:"replyEmail,omitempty" firestore:"replyEmail,omitempty"`
+	MemberThread bool             `json:"memberThread" firestore:"memberThread"`
+	ID           string           `json:"id" firestore:"-"`
+	Area         string           `json:"area" firestore:"area"`
+	Kind         string           `json:"kind,omitempty" firestore:"kind"`
+	TraceID      string           `json:"traceId,omitempty" firestore:"traceId"`
+	AuthTrace    string           `json:"authTrace,omitempty" firestore:"authTrace"`
+	Status       string           `json:"status" firestore:"status"`
+	Version      int              `json:"version" firestore:"version"`
+	Updated      time.Time        `json:"updated" firestore:"updated"`
+	Messages     []supportMessage `json:"messages" firestore:"messages"`
 }
 
 var supportKey = regexp.MustCompile("^[0-9a-f]{64}$")
@@ -58,7 +63,7 @@ func (in *supportInput) valid(admin bool) bool {
 		return false
 	}
 	if admin {
-		if in.Key != "" {
+		if in.Key != "" || in.ReplyEmail != "" {
 			return false
 		}
 		if in.Action == "list" {
@@ -74,7 +79,13 @@ func (in *supportInput) valid(admin bool) bool {
 			return false
 		}
 	} else {
-		if in.ID != "" || !supportKey.MatchString(in.Key) {
+		if in.ReplyEmail != "" {
+			address, err := mail.ParseAddress(in.ReplyEmail)
+			if err != nil || address.Address != in.ReplyEmail || !isEmail(in.ReplyEmail) || len(in.ReplyEmail) > 254 ||
+				strings.ContainsAny(in.ReplyEmail, "%?#&,;:") || in.Action != "create" || in.Area != "Sign-in" || in.Kind != "Bug" || in.Key != "" || in.ID != "" {
+				return false
+			}
+		} else if in.ID != "" || !supportKey.MatchString(in.Key) {
 			return false
 		}
 		if in.Action == "read" {
@@ -110,6 +121,31 @@ func Support(w http.ResponseWriter, r *http.Request)      { serveSupport(w, r, f
 func AdminSupport(w http.ResponseWriter, r *http.Request) { serveSupport(w, r, true) }
 
 var supportStore = storeSupport
+var supportRequireUser = requireUser
+
+// Scope every reporter lookup to a verified principal. Never fall back to
+// legacy link-only document IDs, even when the caller knows the fragment.
+func bindSupportOwner(r *http.Request, in *supportInput) bool {
+	if in.ReplyEmail != "" {
+		if r.Header.Get("Authorization") != "" {
+			return false
+		}
+		var id [32]byte
+		rand.Read(id[:])
+		in.ID = fmt.Sprintf("%x", id)
+		return true
+	}
+	if r.Header.Get("Authorization") == "" {
+		return false
+	}
+	user, err := supportRequireUser(r.Context(), r)
+	if err != nil || user == nil || user.UID == "" {
+		return false
+	}
+	in.ID = fmt.Sprintf("%x", sha256.Sum256([]byte("support:v2:"+in.Key+":member:"+user.UID)))
+	in.Key = ""
+	return true
+}
 
 func serveSupport(w http.ResponseWriter, r *http.Request, admin bool) {
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -134,12 +170,15 @@ func serveSupport(w http.ResponseWriter, r *http.Request, admin bool) {
 		fail(400, "Check your message and remove private links or codes.")
 		return
 	}
-	if !admin {
-		in.ID = fmt.Sprintf("%x", sha256.Sum256([]byte(in.Key)))
-		in.Key = ""
+	if !admin && !bindSupportOwner(r, &in) {
+		fail(401, "Sign in with the account that created the report.")
+		return
 	}
 	ctx, span := apiTracing().Tracer("ipace").Start(r.Context(), "Firestore support "+in.Action)
 	defer span.End()
+	if in.Action == "create" && in.TraceID == "" {
+		in.TraceID = span.SpanContext().TraceID().String()
+	}
 	result, err := supportStore(ctx, in, admin)
 	switch {
 	case errors.Is(err, supportBusy):
@@ -151,6 +190,10 @@ func serveSupport(w http.ResponseWriter, r *http.Request, admin bool) {
 	case err != nil:
 		fail(503, "Support is unavailable. Please try again.")
 	default:
+		if in.ReplyEmail != "" {
+			writeJSON(w, 200, map[string]string{"traceId": in.TraceID})
+			return
+		}
 		writeJSON(w, 200, result)
 	}
 }
@@ -165,7 +208,7 @@ func updateSupport(t *supportTicket, in supportInput, admin bool, now time.Time)
 	case "reopen":
 		t.Status = "Open"
 	case "reply":
-		if t.Status == "Closed" || len(t.Messages) >= 100 {
+		if !t.MemberThread || t.Status == "Closed" || len(t.Messages) >= 100 {
 			return supportConflict
 		}
 		author := "Reporter"
@@ -260,7 +303,7 @@ func storeSupport(ctx context.Context, in supportInput, admin bool) (any, error)
 				if e = tx.Set(bucket, counter); e != nil {
 					return e
 				}
-				t = supportTicket{Area: in.Area, Kind: in.Kind, TraceID: in.TraceID, AuthTrace: authTraceCode(in.AuthTrace), Updated: now, Status: "Open", Version: 1, Messages: []supportMessage{{"Reporter", in.Message, now}}}
+				t = supportTicket{ReplyEmail: in.ReplyEmail, MemberThread: in.ReplyEmail == "", Area: in.Area, Kind: in.Kind, TraceID: in.TraceID, AuthTrace: authTraceCode(in.AuthTrace), Updated: now, Status: "Open", Version: 1, Messages: []supportMessage{{"Reporter", in.Message, now}}}
 				return tx.Create(ref, t)
 			}
 			if e != nil {

@@ -92,9 +92,10 @@ type magicLinkRequest struct {
 }
 
 type authDiagnosticRequest struct {
-	TraceCode string `json:"traceCode"`
-	Stage     string `json:"stage"`
-	Outcome   string `json:"outcome"`
+	LandingPath string `json:"landingPath,omitempty"`
+	TraceCode   string `json:"traceCode"`
+	Stage       string `json:"stage"`
+	Outcome     string `json:"outcome"`
 }
 
 type contactRecord struct {

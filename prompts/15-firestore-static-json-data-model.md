@@ -203,4 +203,4 @@ Use SHA-256 of the normalised HTTPS URL without fragments or tracking parameters
 
 ## Support
 
-Keep supportTickets and supportLimits private. Never expose keys or tickets in member or public snapshots. See `22-support-and-tracing.md`.
+Keep supportTickets (including memberThread and optional unverified replyEmail) and supportLimits private. Never expose keys or tickets in member or public snapshots. See `22-support-and-tracing.md`.

@@ -7,8 +7,9 @@ eleventyExcludeFromCollections: true
 ---
 <div class="section"><div class="container stack support-page" data-support-thread>
   <h1>Support</h1>
-  <p>Use the private link you saved to read replies.</p>
-  <div class="cluster"><button class="btn btn--secondary" type="button" data-report-bug>Report a bug / suggest a feature</button>
+  <p>Open your saved link while signed in to the account that created the report.</p>
+  <p data-requires-guest><a href="/member/account/">Sign in or report a sign-in problem</a></p>
+  <div class="cluster"><button data-requires-auth style="display:none" class="btn btn--secondary" type="button" data-report-bug>Report a bug / suggest a feature</button>
   <button class="btn btn--secondary" type="button" data-support-refresh hidden>Refresh</button></div>
   <p role="status" data-support-status></p>
   <div data-support-list class="stack"></div>

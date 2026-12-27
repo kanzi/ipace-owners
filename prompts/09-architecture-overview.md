@@ -444,12 +444,16 @@ sheet and chart format without exposing member data.
 
 ## Support and trace correlation
 
-Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` open a short
-bug report without sign-in. POST `/api/support` accepts create, read and reply with a browser
-generated 256-bit key. Save the private `/support/` fragment link to follow replies. Only the
-key digest is stored. Anyone holding the link can participate. There is no email delivery.
+Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` accept signed-out sign-in problems
+only. Require a reply email and store it as unverified. Return a trace reference only. Admins
+may open an email draft manually. General reports and feature requests require a Firebase ID
+token. POST `/api/support` binds member creates, reads and replies to the verified UID and
+a 256-bit locator from the saved link. Existing ownerless threads are admin-only. Keep the
+original incident trace or fall back to the report trace. Record only approved sign-in hosts
+and paths in diagnostics, never full links, query parameters or codes.
+
 At `/admin/support/` the server verifies an admin claim on POST `/api/admin/support` for list,
-reply, close and reopen. Keep Firestore `supportTickets` (area, traceId, authTrace, status,
+reply, close and reopen. Keep Firestore `supportTickets` (memberThread, replyEmail, area, traceId, authTrace, status,
 version, updated, messages) private and include them in restricted recovery backups.
 `supportLimits` holds transient minute counters. Never publish these collections in snapshots.
 

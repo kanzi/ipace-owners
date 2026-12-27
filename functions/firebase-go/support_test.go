@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel/trace"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestSupportAccessAndTrace(t *testing.T) {
@@ -29,6 +31,9 @@ func TestSupportAccessAndTrace(t *testing.T) {
 		if trace.SpanContextFromContext(ctx).TraceID().String() != id {
 			t.Fatal("lost W3C context")
 		}
+		if in.Action == "create" && in.TraceID != id {
+			t.Fatal("missing fallback trace")
+		}
 		if in.Action == "create" && in.Kind != "Bug" && in.Kind != "Feature request" {
 			t.Fatal("invalid feedback kind reached storage")
 		}
@@ -37,18 +42,23 @@ func TestSupportAccessAndTrace(t *testing.T) {
 		}
 		return map[string]any{"ok": true}, nil
 	}
-	create := `{"action":"create","message":"Link expired","area":"Sign-in","key":"` + key + `","authTrace":"IP-ABCD-2345"}`
+	create := `{"action":"create","message":"Link expired","area":"Sign-in","kind":"Bug","replyEmail":"owner@example.org","authTrace":"IP-ABCD-2345"}`
 	for _, tc := range []struct {
 		path, body string
 		want       int
 	}{
 		{"/api/support", create, 200},
-		{"/api/support", strings.Replace(create, `"area":"Sign-in"`, `"area":"Impact calculator","kind":"Feature request"`, 1), 200},
-		{"/api/support", strings.Replace(create, `"area":"Sign-in"`, `"area":"Impact calculator","kind":"anything else"`, 1), 400},
-		{"/api/support", `{"action":"read","key":"` + key + `"}`, 200},
+		{"/api/support", `{"action":"read","locator":"` + key + `"}`, 401},
+		{"/api/support", `{"action":"reply","locator":"` + key + `","version":1,"message":"test"}`, 401},
+		{"/api/support", `{"action":"read","key":"` + key + `"}`, 400},
+		{"/api/support", strings.Replace(create, "Sign-in", "Website", 1), 400},
+		{"/api/support", strings.Replace(create, "Bug", "Feature request", 1), 400},
+		{"/api/support", strings.Replace(create, "owner@example.org", "bad", 1), 400},
+		{"/api/support", strings.Replace(create, "owner@example.org", "owner@example.org?bcc=test", 1), 400},
+		{"/api/support", `{"action":"create","locator":"` + key + `","area":"Website","message":"Hello"}`, 401},
 		{"/api/support", `{"action":"list"}`, 400},
 		{"/api/support", `{"action":"read","id":"` + key + `"}`, 400},
-		{"/api/support", `{"action":"close","key":"` + key + `"}`, 400},
+		{"/api/support", `{"action":"close","locator":"` + key + `"}`, 400},
 		{"/api/support", strings.Replace(create, "Link expired", "oobCode=secret", 1), 400},
 		{"/api/support", strings.Replace(create, "Link expired", strings.Repeat("z", 1001), 1), 400},
 		{"/api/support", strings.Replace(create, "Link expired", " ", 1), 400},
@@ -84,7 +94,12 @@ func TestSupportAccessAndTrace(t *testing.T) {
 	}
 }
 func TestSupportThread(t *testing.T) {
-	ticket := supportTicket{Status: "Open", Version: 1}
+	for _, tkt := range []supportTicket{{ReplyEmail: "owner@example.org"}, {}} {
+		if updateSupport(&tkt, supportInput{Action: "reply"}, true, time.Now()) == nil {
+			t.Fatal("replied to non-member report")
+		}
+	}
+	ticket := supportTicket{MemberThread: true, Status: "Open", Version: 1}
 	for _, tc := range []struct {
 		action  string
 		admin   bool
@@ -118,5 +133,92 @@ func TestAPITraceFallback(t *testing.T) {
 	id := w.Header().Get("X-Trace-Id")
 	if !cloudTraceRE.MatchString(id) || !strings.Contains(w.Body.String(), id) {
 		t.Fatal(id)
+	}
+}
+
+func TestSupportOwnerIsolation(t *testing.T) {
+	old := supportRequireUser
+	t.Cleanup(func() { supportRequireUser = old })
+	supportRequireUser = func(_ context.Context, r *http.Request) (*firebaseUser, error) {
+		switch r.Header.Get("Authorization") {
+		case "Bearer A", "Bearer B":
+			return &firebaseUser{UID: r.Header.Get("Authorization")}, nil
+		}
+		return nil, context.Canceled
+	}
+	locator := strings.Repeat("f", 64)
+	id := func(token string) string {
+		r := httptest.NewRequest("POST", "/api/support", nil)
+		if token != "" {
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
+		in := supportInput{Key: locator}
+		if !bindSupportOwner(r, &in) {
+			return ""
+		}
+		if in.Key != "" {
+			t.Fatal("raw credential retained")
+		}
+		return in.ID
+	}
+	if id("A") == "" || id("B") == "" || id("A") == id("B") || id("A") != id("A") || id("invalid") != "" || id("") != "" {
+		t.Fatal("reporter isolation failed")
+	}
+}
+
+func TestSafeSignInRoute(t *testing.T) {
+	for _, route := range []string{"/member/account/", "/auth/action", "/__/auth/action"} {
+		base := "https://ipace-owners.org" + route
+		if signInRoute(base+"?oobCode=private&email=test#secret") != base {
+			t.Fatal("safe route missing")
+		}
+	}
+	for _, raw := range []string{"https://bad.example/member/account/", "https://ipace-owners.org/private/", "https://user@ipace-owners.org/auth/action", "https://ipace-owners.org/%61uth/action"} {
+		if signInRoute(raw) != "" {
+			t.Fatal("unexpected route accepted")
+		}
+	}
+}
+
+func TestSupportMemberRequestsAreOwnerScoped(t *testing.T) {
+	oldStore, oldAuth := supportStore, supportRequireUser
+	t.Cleanup(func() { supportStore, supportRequireUser = oldStore, oldAuth })
+	supportRequireUser = func(_ context.Context, r *http.Request) (*firebaseUser, error) {
+		if r.Header.Get("Authorization") == "Bearer invalid" {
+			return nil, context.Canceled
+		}
+		return &firebaseUser{UID: r.Header.Get("Authorization")}, nil
+	}
+	var ownerID string
+	supportStore = func(_ context.Context, in supportInput, admin bool) (any, error) {
+		if admin || in.Key != "" || in.ID == "" {
+			t.Fatal("unexpected storage input")
+		}
+		if in.Action == "create" {
+			ownerID = in.ID
+		}
+		if in.ID != ownerID {
+			return nil, status.Error(codes.NotFound, "missing")
+		}
+		return map[string]string{"status": "Open"}, nil
+	}
+	for _, action := range []string{"create", "read", "reply"} {
+		for _, token := range []string{"owner", "other", "invalid", ""} {
+			if action == "create" && token != "owner" {
+				continue
+			}
+			r := httptest.NewRequest("POST", "/api/support", strings.NewReader(`{"action":"`+action+`","locator":"`+strings.Repeat("a", 64)+`","message":"test","version":1,"area":"Member"}`))
+			r.Header.Set("Origin", "https://ipace-owners.org")
+			r.Header.Set("Content-Type", "application/json")
+			if token != "" {
+				r.Header.Set("Authorization", "Bearer "+token)
+			}
+			w := httptest.NewRecorder()
+			Api(w, r)
+			want := map[string]int{"owner": 200, "other": 404, "invalid": 401, "": 401}[token]
+			if w.Code != want {
+				t.Fatalf("%s %s got %d want %d", action, token, w.Code, want)
+			}
+		}
 	}
 }

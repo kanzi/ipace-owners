@@ -16,8 +16,15 @@
     </div>
     <form class="stack" data-support-create method="post" action="/api/support">
       <div class="form-group stack stack--sm">
-        <label for="support-kind">Feedback type</label>
-        <select id="support-kind" name="kind"><option value="Bug">Report a bug</option><option value="Feature request">Suggest a feature</option></select>
+        <div data-support-contact hidden>
+          <label for="support-email">Email for a reply</label>
+          <input id="support-email" type="email" name="replyEmail" maxlength="254" autocomplete="email" disabled>
+          <p class="form-hint">Support can email you about this sign-in problem. Never include your sign-in link.</p>
+        </div>
+        <div data-support-type>
+          <label for="support-kind">Feedback type</label>
+          <select id="support-kind" name="kind"><option value="Bug">Report a bug</option><option value="Feature request">Suggest a feature</option></select>
+        </div>
         <label for="support-message">What went wrong, or what would you like to see?</label>
         <textarea id="support-message" name="message" required maxlength="1000" rows="4" aria-describedby="support-hint"></textarea>
         <p class="form-hint" id="support-hint">Leave out personal details, sign-in links, journey files and locations.</p>
@@ -27,8 +34,8 @@
       <button class="btn btn--primary" type="submit">Send to Support</button>
     </form>
     <div data-support-sent hidden class="stack">
-      <p><strong>Report sent.</strong> Save this private link to read replies. Anyone with it can join the conversation.</p>
-      <div class="cluster"><button class="btn btn--primary" type="button" data-copy-link>Copy link</button><a data-support-link>View report</a></div>
+      <p><strong>Report sent.</strong> <span data-support-owner></span></p>
+      <div class="cluster" data-support-actions><button class="btn btn--primary" type="button" data-copy-link>Copy link</button><a data-support-link>View report</a></div>
     </div>
     <p role="status" data-support-feedback></p>
   </div>

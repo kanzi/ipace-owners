@@ -22,8 +22,13 @@ For privacy questions or requests, email
 
 We store your description, feedback type, replies, timestamps, site area and available sign-in and request
 references in a private support inbox. These help administrators investigate problems.
-Anyone with your private report link can read and reply, so keep it safe. Leave out personal
-details and sign-in links. Support does not send email.
+Only the account that opened a member conversation and authorised administrators can read
+and reply to it. A saved link alone does not grant access.
+
+If you cannot sign in, you can send a sign-in problem with a reply email address. An
+administrator may email you about it. This does not give anyone access to an account or a
+conversation. To diagnose sign-in problems we record the site and recognised sign-in paths
+with a support reference. We exclude link parameters and sign-in codes from these diagnostics.
 
 ## Data we collect
 

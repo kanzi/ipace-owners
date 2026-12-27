@@ -35,12 +35,21 @@
     var ref = trace || (areaFor(target) === 'Sign-in' ? window.ipaceAuthTraceCode : '');
     panel.querySelector('[data-error-message]').textContent = message;
     panel.querySelector('[data-error-ref]').textContent = ref ? 'Reference ' + ref : '';
-    panel.querySelector('[data-report-bug]').dataset.trace = trace;
+    var report = panel.querySelector('[data-report-bug]');
+    report.dataset.trace = trace;
+    if (areaFor(target) === 'Sign-in') report.textContent = 'Report a sign-in problem';
+    else report.hidden = !window.ipaceIdentityUser;
     var button = panel.querySelector('[data-copy-ref]');
     button.hidden = !ref;
     button.onclick = function () { copy(button, ref); };
     target.replaceChildren(panel);
   };
+
+  function randomKey() {
+    return Array.from(window.crypto.getRandomValues(new Uint8Array(32)), function (b) {
+      return b.toString(16).padStart(2, '0');
+    }).join('');
+  }
 
   async function request(body, admin) {
     var headers = { 'Content-Type': 'application/json' };
@@ -48,11 +57,17 @@
       var user = window.firebase && window.firebase.auth().currentUser;
       if (!user) throw new Error('Sign in again.');
       headers.Authorization = 'Bearer ' + await user.getIdToken();
+    } else if (!body.replyEmail) {
+      await window.ipaceIdentityReadyPromise;
+      var token = await window.ipaceGetIdentityToken();
+      if (!token) throw new Error('Sign in with the account that created this report.');
+      headers.Authorization = 'Bearer ' + token;
     }
     var response = await fetch(admin ? '/api/admin/support' : '/api/support', {
       method: 'POST', headers: headers, body: JSON.stringify(body), cache: 'no-store', referrerPolicy: 'no-referrer'
     });
     var data = await response.json();
+    if (!admin && response.status === 404) throw new Error('Report unavailable. Check that you are using the original account.');
     if (!response.ok) throw new Error((data.error || 'Please try again.') + (data.traceId ? ' Reference ' + data.traceId : ''));
     return data;
   }
@@ -62,6 +77,17 @@
     if (!trigger) return;
     var trace = trigger.dataset.trace || '';
     details = { area: areaFor(trigger), traceId: trace, authTrace: /^IP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(window.ipaceAuthTraceCode) ? window.ipaceAuthTraceCode : '' };
+    var signIn = details.area === 'Sign-in';
+    if (!signIn && !window.ipaceIdentityUser) return;
+    var email = create.elements.replyEmail;
+    email.disabled = !signIn;
+    email.required = signIn;
+    var gate = trigger.closest('[data-auth-login-gate], [data-magic-link-form]');
+    var address = gate && gate.querySelector('input[type=email]');
+    email.value = signIn && address ? address.value : '';
+    dialog.querySelector('[data-support-contact]').hidden = !signIn;
+    dialog.querySelector('[data-support-type]').hidden = signIn;
+    dialog.querySelector('#support-title').textContent = signIn ? 'Report a sign-in problem' : 'Send feedback';
     dialog.querySelector('[data-support-details]').textContent = 'Included · ' +
       [details.area, trace, details.authTrace].filter(Boolean).join(' · ');
     feedback.textContent = '';
@@ -83,17 +109,23 @@
     button.disabled = close.disabled = true;
     feedback.textContent = 'Sending…';
     try {
-      var key = Array.from(window.crypto.getRandomValues(new Uint8Array(32)), function (b) {
-        return b.toString(16).padStart(2, '0');
-      }).join('');
-      await request(Object.assign({ action: 'create', key: key, kind: create.elements.kind.value, message: create.elements.message.value,
-        website: create.elements.website.value }, details));
-      link.href = '/support/#' + key;
+      var signIn = details.area === 'Sign-in';
+      var submission = Object.assign({ action: 'create', kind: signIn ? 'Bug' : create.elements.kind.value,
+        message: create.elements.message.value, website: create.elements.website.value }, details);
+      if (signIn) submission.replyEmail = create.elements.replyEmail.value.trim();
+      else submission.locator = randomKey();
+      var response = await request(submission);
+      dialog.querySelector('[data-support-owner]').textContent = signIn
+        ? 'Support can reply by email. Reference ' + response.traceId
+        : 'Save this link and sign in with the same account to read replies.';
+      dialog.querySelector('[data-support-actions]').hidden = signIn;
+      if (signIn) link.removeAttribute('href');
+      else link.href = '/support/#' + submission.locator;
       create.reset();
       create.hidden = true;
       sent.hidden = false;
       feedback.textContent = '';
-      dialog.querySelector('[data-copy-link]').focus();
+      (signIn ? close : dialog.querySelector('[data-copy-link]')).focus();
     } catch (err) { feedback.textContent = err.message; }
     finally { button.disabled = close.disabled = false; }
   };
@@ -141,7 +173,15 @@
     var form = append(card, 'form', '', 'stack stack--sm');
     var closed = ticket.status === 'Closed';
     var field;
-    if (!closed) {
+    var canReply = !closed && ticket.memberThread;
+    if (inbox && ticket.replyEmail) {
+      append(card, 'p', 'Unverified address · ' + ticket.replyEmail);
+      if (!closed) {
+        var email = append(card, 'a', 'Draft email reply', 'btn btn--secondary');
+        email.href = 'mailto:' + encodeURIComponent(ticket.replyEmail).replace('%40', '@');
+      }
+    }
+    if (canReply) {
       var label = append(form, 'label', 'Reply');
       field = append(label, 'textarea', '');
       field.rows = 3;
@@ -149,7 +189,7 @@
       field.required = true;
     }
     var buttons = append(form, 'div', '', 'cluster');
-    if (!closed) append(buttons, 'button', 'Send reply', 'btn btn--primary').type = 'submit';
+    if (canReply) append(buttons, 'button', 'Send reply', 'btn btn--primary').type = 'submit';
     if (inbox) {
       var toggle = append(buttons, 'button', closed ? 'Reopen' : 'Close report', 'btn btn--secondary');
       toggle.type = 'button';
@@ -157,11 +197,11 @@
     }
     var notice = append(form, 'p', '');
     notice.setAttribute('role', 'status');
-    form.onsubmit = function (event) { event.preventDefault(); change('reply'); };
+    form.onsubmit = function (event) { event.preventDefault(); if (canReply) change('reply'); };
     async function change(action) {
       var body = { action: action, version: ticket.version };
       if (inbox) body.id = ticket.id;
-      else body.key = key;
+      else body.locator = key;
       if (action === 'reply') body.message = field.value;
       buttons.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
       try {
@@ -183,7 +223,7 @@
     refresh.disabled = true;
     if (more) more.disabled = true;
     try {
-      var data = await request(inbox ? { action: 'list', id: older ? cursor : '' } : { action: 'read', key: key }, inbox);
+      var data = await request(inbox ? { action: 'list', id: older ? cursor : '' } : { action: 'read', locator: key }, inbox);
       if (current !== run) return;
       if (!older) list.replaceChildren();
       var tickets = inbox ? data.tickets : [data];
@@ -202,7 +242,29 @@
     window.addEventListener('hashchange', function () { location.reload(); });
     if (/^[0-9a-f]{64}$/.test(key)) {
       refresh.hidden = false;
-      load(false);
+      function changeOwner() {
+        run++;
+        list.replaceChildren();
+        status.textContent = '';
+        refresh.disabled = false;
+      }
+      var currentUID;
+      document.addEventListener('identity:logout', function () {
+        currentUID = '';
+        changeOwner();
+      });
+      document.addEventListener('identity:login', function () {
+        var uid = window.ipaceIdentityUser && window.ipaceIdentityUser.uid;
+        if (uid === currentUID) return;
+        currentUID = uid;
+        changeOwner();
+        load(false);
+      });
+      document.addEventListener('DOMContentLoaded', async function () {
+        await window.ipaceIdentityReadyPromise;
+        currentUID = window.ipaceIdentityUser && window.ipaceIdentityUser.uid;
+        load(false);
+      });
     }
   }
 })();

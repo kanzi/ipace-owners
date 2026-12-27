@@ -87,7 +87,8 @@
 		window.fetch('/api/auth-diagnostics', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', 'X-Ipace-Auth-Trace': authTrace },
-			body: JSON.stringify({ traceCode: authTrace, stage: stage, outcome: outcome }),
+			body: JSON.stringify({ traceCode: authTrace, stage: stage, outcome: outcome,
+				landingPath: window.location.pathname === '/member/account/' ? '/member/account/' : undefined }),
 			keepalive: true
 		}).catch(function () {});
 	};

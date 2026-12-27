@@ -330,6 +330,20 @@ var authDiagnosticOutcomes = map[string]bool{
 
 const authDiagnosticsMaxBodyBytes = 1024
 
+// Only recognised routes may enter sign-in diagnostics. Drop credentials,
+// parameters, fragments and unrecognised paths before logging.
+func signInRoute(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.User != nil || u.Scheme != "https" || !originAllowed("https://"+u.Host) {
+		return ""
+	}
+	switch u.EscapedPath() {
+	case "/auth/action", "/__/auth/action", "/member/account/":
+		return "https://" + u.Host + u.EscapedPath()
+	}
+	return ""
+}
+
 // AuthDiagnostics records a deliberately small, PII-free lifecycle event for a
 // passwordless sign-in. It allows support to correlate a member-reported code
 // with Function logs without recording their email address, Firebase token, or
@@ -364,10 +378,11 @@ func AuthDiagnostics(w http.ResponseWriter, r *http.Request) {
 	}
 
 	logEvent("auth-diagnostics", "info", "passwordless sign-in lifecycle", map[string]any{
-		"authTrace": traceCode,
-		"stage":     req.Stage,
-		"outcome":   req.Outcome,
-		"origin":    r.Header.Get("Origin"),
+		"authTrace":    traceCode,
+		"landingRoute": signInRoute(r.Header.Get("Origin") + req.LandingPath),
+		"stage":        req.Stage,
+		"outcome":      req.Outcome,
+		"origin":       r.Header.Get("Origin"),
 	})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
@@ -810,6 +825,8 @@ func sendFirebaseEmailLinkRequest(ctx context.Context, email string, origin stri
 	}
 	fields := emailLogFields(email)
 	fields["continueHost"] = urlHost(continueURL)
+	fields["continueRoute"] = signInRoute(continueURL)
+	fields["authTrace"] = authTraceFromContext(ctx)
 	if linkDomain != "" {
 		fields["linkDomain"] = linkDomain
 	}
@@ -818,6 +835,7 @@ func sendFirebaseEmailLinkRequest(ctx context.Context, email string, origin stri
 		logEvent("firebase-email-link", "info", "custom email link request prepared", fields)
 		actionLink, err := generateFirebaseEmailSignInLink(ctx, email, continueURL, linkDomain)
 		if err == nil {
+			fields["actionRoute"] = signInRoute(actionLink)
 			err = sendResendMagicLinkEmail(ctx, email, actionLink, continueURL)
 		}
 		if err == nil {

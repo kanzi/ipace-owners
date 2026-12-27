@@ -233,3 +233,8 @@ Approval rechecks current interest against the verified, enabled Firebase accoun
 preserves unrelated claims, and reports failures separately; never grant to accounts
 whose status is unknown. Approval alone does not send email. Sign out and back in
 refreshes feature access.
+
+For sign-in support correlate the custom sender’s actionRoute, intended continueRoute
+and browser landingRoute by authTrace. Allow only approved HTTPS origins and known
+/auth/action, /__/auth/action or /member/account/ paths. Never log codes, query strings,
+fragments or raw redirect URLs. Treat reply addresses as unverified (prompt 22).

@@ -1071,6 +1071,7 @@ async function checkJourneyImpact(viewport) {
   // Also exercise an ordinary dashboard visit without the calculator shortcut.
   if (viewport.width < 600) await page.goto(baseURL + '/member/dashboard/', {waitUntil:'networkidle'});
   await page.evaluate(() => {
+    window.ipaceIdentityUser = { uid: 'visual-member' };
     window.ipaceGetIdentityToken = async () => 'visual-member-token';
     document.querySelectorAll('[data-auth-content]').forEach((element) => { element.hidden = false; });
     document.querySelectorAll('[data-auth-pending], [data-auth-login-gate]').forEach((element) => { element.hidden = true; });
@@ -1971,9 +1972,10 @@ async function checkSupport(viewport) {
   const page = await browser.newPage({ viewport });
   const traceId = 'abcdef0123456789abcdef0123456789';
   const message = 'The sign-in link did not arrive. <a href="https://example.org/">Help</a>';
-  const ticket = { area: 'Sign-in', kind: 'Bug', traceId, status: 'Open', version: 1, id: 'a'.repeat(64),
+  const ticket = { memberThread:true, area: 'Member', kind: 'Bug', traceId, status: 'Open', version: 1, id: 'a'.repeat(64),
     messages: [{ text: message, author: 'Reporter', at: '2026-12-23T10:00:00Z' }] };
-  let key;
+  const key = 'c'.repeat(64);
+  const signIn = {...ticket, area:'Sign-in', id:'b'.repeat(64), memberThread:false, replyEmail:'example@example.com'};
   const capture = async (name) => {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
     await page.screenshot({ path: path.join(outputDir, 'support-' + name + '-' + viewport.width + '.png') });
@@ -1982,15 +1984,16 @@ async function checkSupport(viewport) {
   await page.route('**/api/send-magic-link', r => r.fulfill({ status: 503, json: { traceId } }));
   await page.route('**/api/support', r => {
     const data = r.request().postDataJSON();
-    assert.equal(r.request().headers().authorization, undefined);
     if (data.action === 'create') {
-      assert.match(data.key, /^[a-f0-9]{64}$/);
+      assert.equal(r.request().headers().authorization, undefined);
       assert.match(data.authTrace, /^IP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
-      key = data.key;
       assert.deepEqual(data, {
-        action: 'create', key, kind: 'Bug', message, website: '', area: 'Sign-in', traceId, authTrace: data.authTrace
+        action: 'create', replyEmail:signIn.replyEmail, kind: 'Bug', message, website: '', area: 'Sign-in', traceId, authTrace: data.authTrace
       });
-    } else { assert.deepEqual(data, { action: 'read', key }); }
+      return r.fulfill({json:{traceId}});
+    }
+    assert.equal(r.request().headers().authorization, 'Bearer member-test');
+    assert.deepEqual(data, { action: 'read', locator:key });
     return r.fulfill({ json: ticket });
   });
   await page.goto(baseURL + '/member/account/', { waitUntil: 'networkidle' });
@@ -2010,15 +2013,16 @@ async function checkSupport(viewport) {
   await page.locator('#support-message').fill(message);
   await capture('report');
   await page.locator('[data-support-create] button').click();
-  await expect(page.locator('[data-support-link]')).toBeVisible();
-  assert.equal(await page.locator('[data-support-link]').getAttribute('href'), '/support/#' + key);
-  await page.locator('[data-support-link]').click();
-  await expect(page.locator('.support-message')).toContainText(message);
-  await expect(page.locator('.support-message a')).toHaveCount(0);
+  await expect(page.locator('[data-support-owner]')).toContainText(traceId);
+  await expect(page.locator('[data-support-link]')).toBeHidden();
+  await page.goto(baseURL + '/support/#' + key, {waitUntil:'networkidle'});
+  await expect(page.locator('[data-support-status]')).toContainText('Sign in');
+  await expect(page.locator('.support-message')).toHaveCount(0);
+  await expect(page.locator('[data-report-bug]:visible')).toHaveCount(0);
   await page.route('**/api/admin/support', r => {
     assert.equal(r.request().headers().authorization, 'Bearer admin-test');
     const data = r.request().postDataJSON();
-    if (data.action === 'list') return r.fulfill({ json: { tickets: [ticket], more: false } });
+    if (data.action === 'list') return r.fulfill({ json: { tickets: [ticket, signIn], more: false } });
     assert.equal(data.id, ticket.id);
     assert.equal(data.version, ticket.version);
     ticket.version++;
@@ -2031,10 +2035,16 @@ async function checkSupport(viewport) {
   await page.goto(baseURL + '/admin/support/', { waitUntil: 'networkidle' });
   await revealAdminState(page);
   await page.evaluate(() => {
+    window.ipaceIdentityUser = {uid:'admin'};
     window.firebase = { auth: () => ({ currentUser: { getIdToken: async () => 'admin-test' } }) };
     document.dispatchEvent(new CustomEvent('admin:data'));
   });
-  await page.locator('[data-support-list] summary').click();
+  const cards = page.locator('[data-support-list] details');
+  await cards.last().locator('summary').click();
+  await expect(cards.last().getByText('Draft email reply')).toHaveAttribute('href','mailto:example@example.com');
+  await expect(cards.last().locator('textarea')).toHaveCount(0);
+  await cards.last().locator('summary').click();
+  await cards.first().locator('summary').click();
   await expect(page.locator('[data-support-list] summary a, .support-message a')).toHaveCount(0);
   await page.locator('[data-support-list] textarea').fill('Please try requesting a fresh link. <b>https://example.org/</b>');
   await capture('admin');
@@ -2044,10 +2054,19 @@ async function checkSupport(viewport) {
   await page.getByRole('button', { name: 'Close report' }).click();
   await expect(page.getByRole('button', { name: 'Reopen' })).toBeVisible();
   await page.goto(baseURL + '/support/#' + key, {waitUntil: 'networkidle'});
+  await page.evaluate(() => {
+    window.ipaceIdentityUser = {uid:'member'};
+    window.ipaceGetIdentityToken = async () => 'member-test';
+    document.dispatchEvent(new CustomEvent('identity:login'));
+  });
+  await expect(page.locator('.support-message').first()).toContainText(message);
+  await expect(page.locator('.support-message a')).toHaveCount(0);
   await expect(page.locator('.support-message--reply')).toContainText('<b>https://example.org/</b>');
   await expect(page.locator('.support-message--reply :is(a, b)')).toHaveCount(0);
   await expect(page.locator('[data-support-thread] textarea')).toHaveCount(0);
   await capture('reply');
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('identity:logout')));
+  await expect(page.locator('.support-message')).toHaveCount(0);
 
   // The original incident failed before a generation job was reserved.
   await page.route('**/api/admin/instagram-generate', route =>
@@ -2055,6 +2074,7 @@ async function checkSupport(viewport) {
   await page.goto(baseURL + '/admin/instagram-campaigns/', { waitUntil: 'networkidle' });
   await revealAdminState(page);
   await page.evaluate(() => {
+    window.ipaceIdentityUser = {uid:'admin'};
     window.firebase = { auth: () => ({ currentUser: { getIdToken: async () => 'admin-test' } }) };
   });
   await page.locator('[data-veo-prompt]').fill('Mock generation only');
@@ -2070,14 +2090,16 @@ async function checkSupport(viewport) {
   await page.unroute('**/api/support');
   await page.route('**/api/support', r => {
     const data = r.request().postDataJSON();
-    assert.equal(r.request().headers().authorization, undefined);
-    assert.match(data.key, /^[a-f0-9]{64}$/);
-    assert.deepEqual(data, {action:'create', key:data.key, kind:'Feature request', message:'Add a range chart.', website:'', area:'Impact calculator', traceId:'', authTrace:data.authTrace});
+    assert.equal(r.request().headers().authorization, 'Bearer member-test');
+    assert.match(data.locator, /^[a-f0-9]{64}$/);
+    assert.deepEqual(data, {action:'create', locator:data.locator, kind:'Feature request', message:'Add a range chart.', website:'', area:'Impact calculator', traceId:'', authTrace:data.authTrace});
     return r.fulfill({json:ticket});
   });
   // Exercise the contextual hook independently of the calculator PR; it
   // becomes visible only when this shared support dialog is available.
   await page.evaluate(() => {
+    window.ipaceIdentityUser = {uid:'member'};
+    window.ipaceGetIdentityToken = async () => 'member-test';
     const region = document.createElement('div');
     region.setAttribute('data-journey-root','');
     const button = document.createElement('button');
