@@ -510,7 +510,7 @@ after approval or revocation. Public Stories access has no effect on the calcula
 
 Open the selected vehicle’s calculator by default once access is confirmed. Use an H2 with
 the question on a separate line. Keep it collapsible and preserve a manual collapse on
-access refresh. Only the `#h572` shortcut should move focus and scroll to the calculator.
+access refresh. Only the `#journey-impact-calculator` shortcut should move focus and scroll to the calculator.
 
 Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dashboards.
 Keep optional `journeySummaries` and their `privateJourneys` pages keyed by vehicle ID

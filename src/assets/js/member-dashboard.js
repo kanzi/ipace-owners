@@ -381,10 +381,17 @@
     }).join('') + '</div>';
   }
 
-  var journeyLinkPending = window.location.hash === '#h572';
+  function isJourneyLink() {
+    return window.location.hash === '#journey-impact-calculator';
+  }
+  var journeyLinkPending = isJourneyLink();
+  window.addEventListener('hashchange', function () {
+    journeyLinkPending = isJourneyLink();
+    if (journeyLinkPending) initialiseJourneyPanel();
+  });
   function initialiseJourneyPanel() {
     var panel = workspace.querySelector('[data-journey-root]:not([hidden]) details');
-    if (!panel || panel.dataset.initialised) return;
+    if (!panel || (panel.dataset.initialised && !journeyLinkPending)) return;
     panel.dataset.initialised = 'true';
     panel.open = true;
     if (!journeyLinkPending) return;

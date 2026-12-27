@@ -22,7 +22,7 @@ A little Boxing Day gift for I-PACE owners: we’re inviting members to register
 
 1. [Join the group](/join/) if you have not already done so.
 2. Sign in to [your Account](/member/account/), choose **Edit preferences**, tick **I want to try new member features before wider release**, and save your changes.
-3. Once your preview access is approved and the calculator is available, sign in again and open [My I-PACE Data](/member/dashboard/#h572). Select your registered car and expand the H572 journey calculator.
+3. Once your preview access is approved and the calculator is available, sign in again and open [My I-PACE Data](/member/dashboard/#journey-impact-calculator). Select your registered car and expand the H572 journey calculator.
 
 Your original files, locations and precise journey times remain on your device. You can preview your results without submitting them; saving journeys privately and contributing to group statistics are separate choices. Use the slider to change SoH, including an initial same-model-year estimate when enough members have reported readings and you have not supplied your own. Estimates do not override vehicle-specific recall or safety advice.
 

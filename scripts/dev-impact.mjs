@@ -30,7 +30,7 @@ const server = createServer(async (req, res) => {
   const path = req.url.split('?')[0];
   if (path === '/member/account') return res.writeHead(302, {Location: '/member/account/'}).end();
   if (path === '/member/dashboard') return res.writeHead(302, {Location: '/member/dashboard/'}).end();
-  if (path === '/') return res.writeHead(302, {Location: '/member/dashboard/#h572'}).end();
+  if (path === '/') return res.writeHead(302, {Location: '/member/dashboard/#journey-impact-calculator'}).end();
   if (path === '/sample.csv') {
     return res.writeHead(200, {'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="sample.csv"'}).end([
       '1000000000001,01/02/2025,08:00,01/02/2025,10:00,Start,Stop',
@@ -50,5 +50,5 @@ const server = createServer(async (req, res) => {
   }
 });
 server.listen(Number(process.env.IMPACT_PORT || 8090), '127.0.0.1', () => {
-  console.log('Local H572 calculator http://127.0.0.1:' + server.address().port + '/member/dashboard/#h572');
+  console.log('Local H572 calculator http://127.0.0.1:' + server.address().port + '/member/dashboard/#journey-impact-calculator');
 });

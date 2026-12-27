@@ -1072,7 +1072,7 @@ async function checkJourneyImpact(viewport) {
   await shortcut.locator('..').screenshot({path:path.join(outputDir, 'journey-shortcut-' + viewport.width + '.png')});
   approved = false;
   await shortcut.click();
-  await page.waitForURL('**/member/dashboard/#h572', {waitUntil:'networkidle'});
+  await page.waitForURL('**/member/dashboard/#journey-impact-calculator', {waitUntil:'networkidle'});
   // Also exercise an ordinary dashboard visit without the calculator shortcut.
   if (viewport.width < 600) await page.goto(baseURL + '/member/dashboard/', {waitUntil:'networkidle'});
   await page.evaluate(() => {
@@ -1131,7 +1131,9 @@ async function checkJourneyImpact(viewport) {
   await widget.locator('summary').first().click();
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:features')));
   await expect(widget.locator('details').first()).toHaveJSProperty('open', false);
-  await widget.locator('summary').first().click();
+  await page.evaluate(() => { window.history.replaceState(null, '', window.location.pathname); window.location.hash = '#journey-impact-calculator'; });
+  await expect(widget.locator('details').first()).toHaveJSProperty('open', true);
+  await expect(widget.locator('summary').first()).toBeFocused();
   await widget.locator('input[type=file]').setInputFiles([{name:'Private.csv', mimeType:'text/csv', buffer:Buffer.from([
     '9876543210123,01/02/2025,02:00,01/02/2025,04:00,"Private, address",End',
     '9876543210124,01/02/2025,09:00,01/02/2025,10:50,End,Private',

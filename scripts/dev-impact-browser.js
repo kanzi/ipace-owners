@@ -12,7 +12,7 @@
   const notice = document.createElement('aside');
   notice.className = 'container callout';
   notice.innerHTML = '<div><strong>Local preview · EXAMPLE</strong><p>No sign-in or uploads. Saved journeys stay in this tab.</p>' +
-    '<a href="/member/account/">Account</a> · <a href="/member/dashboard/#h572">Calculator</a> · ' +
+    '<a href="/member/account/">Account</a> · <a href="/member/dashboard/#journey-impact-calculator">Calculator</a> · ' +
     '<a href="/sample.csv" download>Download sample CSV</a> (try 200 miles and 50 mph).</div>';
   const template = document.getElementById('journey-template');
   if (template) {
