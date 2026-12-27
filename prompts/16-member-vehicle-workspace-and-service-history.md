@@ -442,13 +442,15 @@ Use editable UK examples in GBP/kWh: 0.2632 home (Ofgem GB Direct Debit Oct–De
 0.54 public below 50 kW or 0.83 from 50 kW (Zapmap PAYG Nov 2026). Preserve manual
 overrides. Include 10% charging losses in costs. Keep prices local.
 Lead with the collapsible, initially expanded “What will the 90% capacity limit mean for me?” section in the same style
-as its neighbours. Use the extra journeys as the subheading, show both totals and
+as its neighbours. Lead with “42 new return journeys now need top-ups under the 90% cap”
+using the actual additional count without a denominator. Keep the zero case, show both totals and
 place an Adjust Assumptions pill beside the labelled assumptions. Under What if I needed to get home? estimate
 direct round trips from the most frequent departure address (unique winner, at least two
 starts). Double the highest recorded outward energy per distinct destination and keep
 the selected daily reserve on arrival at either starting charge. Explain that the reserve aims to ease
 range anxiety and leave enough for an essential local trip or two.
-Lead the home comparison with recorded outward trips strictly over 50 miles, then
+Head the long-drive section “Destinations over 50 miles from home”. Include recorded
+outward trips strictly over 50 miles, then
 show all destinations for context. Count distinct destinations by peak energy within
 each group. Count each long visit separately using its own energy. Include percentages
 and highlight a unique most visited long destination with repeat visits when there

@@ -133,7 +133,7 @@ try {
     await expect(page.locator('[data-save]')).toBeDisabled();
     await page.fill('#j-custom','5');
     await expect(page.locator('[data-energy-headline]')).toContainText('5 mi left');
-    await expect(page.locator('[data-energy-headline]')).toContainText('2 of 2');
+    await expect(page.locator('[data-energy-headline]')).toContainText('2 new return journeys now need top-ups under the 90% cap');
     await expect(page.locator('[data-repeat]')).toContainText('Minimum extra charging time');
     await expect(page.locator('[data-repeat]')).toContainText('difference vs home');
     if (process.env.IMPACT_SHOTS) {

@@ -1322,6 +1322,7 @@ async function checkJourneyImpact(viewport) {
   await widget.locator('[data-calculate]').click();
   await widget.locator('[data-home-panel] summary').click();
   const home = widget.locator('[data-home-report]');
+  await expect(home.locator('h4').first()).toHaveText('Destinations over 50 miles from home');
   await expect(home).toContainText('1 of 2 destinations (50%)');
   await expect(home).toContainText('1 of 3 destinations (33.3%)');
   await expect(home).toContainText('1 of 3 visits (33.3%)');

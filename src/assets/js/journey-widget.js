@@ -101,8 +101,8 @@
 
   function impactHeadline(total,noun,full,capped,target) {
     var extra = capped - full;
-    var headline = extra ? fmt(extra) + ' of ' + count(total,noun) +
-      (total === 1 ? ' now needs a top-up' : ' now need top-ups') + ' under the 90% cap' :
+    var headline = extra ? count(extra,'new ' + noun) +
+      (extra === 1 ? ' now needs a top-up' : ' now need top-ups') + ' under the 90% cap' :
       'No additional top-ups across ' + count(total,noun);
     return '<div class="journey-impact"><h3>' + headline + '</h3>' +
       '<p>To finish' + (target ? ' with ' + target + ' left' : '') + ', ' + fmt(full) +
@@ -132,7 +132,7 @@
       return 'You’d need a top-up on ' + fraction(g.capped,g.total,'visit') + ' at 90%, compared with ' + fmt(g.full) + ' at 100%.';
     }
     var threshold = unit === 'mi' ? '50 miles' : '80.47 km (50 miles)';
-    var longer = '<h4>Over ' + threshold + ' from home</h4>';
+    var longer = '<h4>Destinations over ' + threshold + ' from home</h4>';
     if (home.long.total) {
       longer += destinations(home.long);
       if (home.visits.total > home.long.total) longer += '<p><strong>Counting repeat visits</strong> · ' + visits(home.visits) + '</p>';
