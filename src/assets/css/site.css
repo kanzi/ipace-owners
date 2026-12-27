@@ -3457,6 +3457,7 @@ canvas.admin-timeline {
   border-radius: var(--radius-md);
 }
 
+.journey-range p + h3 { margin-top: var(--space-4); }
 .journey-range h3,
 .journey-range p { color: inherit; }
 .journey-range p { max-width: none; margin: var(--space-3) 0 var(--space-1); }

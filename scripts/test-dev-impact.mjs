@@ -96,14 +96,14 @@ try {
     await page.fill('#j-home','0.10');
     await page.fill('#j-power','100');
     await expect(page.locator('#j-reserve')).toHaveValue('charge10');
-    await expect(page.locator('[data-energy-headline]')).toContainText('10% of available charge left');
+    await expect(page.locator('[data-energy-headline]')).toContainText('10% of your starting charge left');
     if (process.env.IMPACT_SHOTS) await page.locator('[data-energy-settings]').screenshot({path:process.env.IMPACT_SHOTS + '/reserve' + width + '.png'});
     await page.selectOption('#j-reserve','charge20');
-    await expect(page.locator('[data-breakdown]')).toContainText('10% charge reserve on arrival');
-    await expect(page.locator('[data-energy-headline]')).toContainText('20% of available charge left');
+    await expect(page.locator('[data-energy-headline]')).toContainText('Could I finish without charging?');
+    await expect(page.locator('[data-energy-headline]')).toContainText('20% of your starting charge left');
     await page.selectOption('#j-reserve','20');
     await expect(page.locator('[data-energy-headline]')).toContainText('20 mi left');
-    await expect(page.getByRole('table',{name:/Estimated range on arrival/}).locator('tbody tr')).toHaveCount(5);
+    await expect(page.getByRole('table',{name:/Range left without charging/}).locator('tbody tr')).toHaveCount(5);
     await page.selectOption('#j-reserve','40');
     await expect(page.locator('[data-energy-headline]')).toContainText('40 mi left');
     await page.selectOption('#j-reserve','10');
@@ -111,8 +111,8 @@ try {
     await page.selectOption('#j-reserve','custom');
     await expect(page.locator('[data-save]')).toBeDisabled();
     await page.fill('#j-custom','0');
-    await expect(page.locator('[data-energy-headline]')).toContainText('0 mi left');
-    await expect(page.locator('[data-energy-headline]')).toContainText('2 of 2 return journeys');
+    await expect(page.locator('[data-energy-headline]')).not.toContainText('To finish with');
+    await expect(page.locator('[data-energy-headline]')).toContainText('2 of 2');
     await expect(page.locator('[data-repeat]')).toContainText('Minimum extra charging time');
     await expect(page.locator('[data-repeat]')).toContainText('difference vs home');
     if (process.env.IMPACT_SHOTS) {

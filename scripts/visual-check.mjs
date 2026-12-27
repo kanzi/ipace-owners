@@ -1155,6 +1155,8 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-assumptions]')).toContainText('154 mi');
   await expect(widget.locator('[data-assumptions]')).toContainText('48 mph');
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
+  await expect(widget.locator('[data-energy-headline]')).toContainText('whether you started at 100% or 90%');
+  await expect(widget.locator('[data-energy-headline]')).not.toContainText('0 more');
   const explanation = widget.locator('[data-breakdown] details');
   await expect(explanation).toHaveJSProperty('open', false);
   await expect(explanation).toContainText('2 of your 3 trips into 1 return journey');
@@ -1181,11 +1183,11 @@ async function checkJourneyImpact(viewport) {
   await expect(reserves.locator('thead th')).toHaveText(['Arrival reserve','At 100%','At 90%','Additional top-ups']);
   await reserves.screenshot({path:path.join(outputDir, 'journey-reserves-' + viewport.width + '.png')});
   await expect(widget.getByRole('rowheader', {name:/11 kW AC/})).toHaveCount(viewport.width < 600 ? 0 : 1);
-  await expect(widget.locator('[data-energy-headline]')).toContainText('10% of available charge left');
+  await expect(widget.locator('[data-energy-headline]')).toContainText('10% of your starting charge left');
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
   await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
   assert.deepEqual(await widget.locator('[data-preview] > details > summary, [data-result] > details > summary').allTextContents(),
-    ['Arrival Estimates','Distance by Day','Battery Capacity and Arrival Reserve','Charging Costs']);
+    ['Charging on Your Journeys','Daily Distance Check','Battery Capacity and Arrival Reserve','Charging Costs']);
   await expect(widget.locator('[data-energy-report]')).toContainText('Minimum extra charging time at 7 kW');
   await expect(widget.locator('#j-minimum')).toHaveValue('25');
   await expect(widget.locator('#j-minimum-hint')).toContainText('16.2 kWh');

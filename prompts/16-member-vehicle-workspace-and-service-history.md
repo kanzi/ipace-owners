@@ -444,7 +444,12 @@ ceiling and final reserve. Require original timings and never save breaks or cha
 totals based on hypothetical charging. Explain availability and taper. Only show the optional
 11 kW AC comparison for known MY2021 or later, subject to onboard support and three-phase supply.
 
-Order expanded panels as Arrival Estimates, Distance by Day, Battery Capacity and Arrival
+Lead with the extra journeys requiring energy to finish, then compare that same set
+against the selected reserve separately. Avoid adding the two differences. Omit the
+second comparison at zero reserve. Distinguish a calendar day's combined distance at
+fixed range from return journeys using trip energy. Show reserve comparisons before
+hypothetical trips and explain that each arrival band counts journeys.
+Order expanded panels as Charging on Your Journeys, Daily Distance Check, Battery Capacity and Arrival
 Reserve, then Charging Costs. Show minimum extra charging time versus 100% for scenarios
 and repeated journeys, assuming 90% efficiency at an editable 7 kW default, capped at 100 kW.
 Default Minimum top-up to 25 percentage points of current usable capacity. Allow whole
