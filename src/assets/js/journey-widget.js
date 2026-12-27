@@ -13,13 +13,12 @@
   }
   function breakReport(report, modelYear, minimum) {
     if (!report.assessed && !report.missing) return '';
-    var heading = '<h4>Could I charge during my usual stops?</h4>';
     var missing = report.missing ? '<p>Import the original files to check stop times for ' +
       count(report.missing,'journey') + '. We don’t save those times.</p>' : '';
-    if (!report.assessed) return heading + missing;
+    if (!report.assessed) return missing;
     var focus = report.newlyAffected > 0 && report.newlyAffected < report.assessed;
     var labels = ['13 A socket (2.3 kW)', '7 kW AC', '11 kW AC (three-phase)', '50 kW DC', '100–150 kW DC'];
-    return heading + '<p>We assume a working charger is available at every stop, including your destination. Starting at 90%, ' + count(report.assessed,'return journey') +
+    return '<p>We assume a working charger is available at every stop, including your destination. Starting at 90%, ' + count(report.assessed,'return journey') +
       ' would need a top-up to meet your target. We checked ' + count(report.stops,'break') + ' to see if you could get back with your chosen reserve without stopping for longer.</p>' +
       (minimum ? '<p>We only count stops where you could add at least ' + fmt(minimum) + '% of the battery. Change this in Charging Costs.</p>' : '') +
       (focus ? '<p>The last column shows the ' + fmt(report.newlyAffected) + ' journeys affected by the limit.</p>' : '') +
@@ -101,19 +100,22 @@
     var headline = extra ? fmt(extra) + ' of ' + count(total,noun) +
       (total === 1 ? ' now needs a top-up' : ' now need top-ups') + ' under the 90% cap' :
       'No additional top-ups across ' + count(total,noun);
-    return '<div class="journey-range"><b>H57x 90% Cap Summary</b><h3>' + headline + '</h3>' +
+    return '<div class="journey-impact"><h3>' + headline + '</h3>' +
       '<p>To finish' + (target ? ' with ' + target + ' left' : '') + ', ' + fmt(full) +
       ' would need a top-up from a full charge and ' + fmt(capped) + ' with the 90% cap.</p></div>';
   }
 
-  function homeReport(home) {
-    if (!home) return '<p>To estimate a direct drive home, we need an export with addresses, energy use and a clear most frequent starting address.</p>';
-    return '<p><b>For ' + fmt(home.capped) + ' of ' + count(home.total,'destination') +
-      ', a round trip from 90% could require charging.</b> Starting at 100%, that figure is ' + fmt(home.full) +
+  function homeReport(home,unit,range) {
+    var miles = unit === 'mi' ? 15 : 15 * engine.mile;
+    var reserve = unit === 'mi' ? '15 miles' : fmt(miles) + ' km';
+    var intro = '<p>We allow <b>' + reserve + ' of range</b> for another local trip after you get home. That’s about <b>' +
+      fmt(100 * miles / range) + '% state of charge</b> at your estimated full range of ' + fmt(range) + ' ' + unit + '.</p>';
+    if (!home) return intro + '<p>To estimate a direct drive home, we need an export with addresses, energy use and a clear most frequent starting address.</p>';
+    return intro + '<p><b>Starting at 90%, you’d need to charge on a round trip to ' +
+      fmt(home.capped) + ' of ' + count(home.total,'destination') + '.</b> Starting at 100%, that figure is ' + fmt(home.full) +
       (home.capped > home.full ? '. That’s ' + count(home.capped - home.full,'additional destination') + ' under the cap' : '') +
-      '.</p><p>Imagine you had to turn straight back. We guessed home from your most frequent starting address. ' +
-      'For each destination we doubled the energy used on your most demanding direct trip there, with no charging or reserve. ' +
-      'We count each address once. These estimates stay on this device.</p>';
+      '.</p><p class="journey-note">We estimate home from your most frequent starting address. We double the energy used on your most demanding direct trip to each destination, then set aside ' +
+      reserve + ' using your full-charge range. This separate estimate stays on your device.</p>';
   }
 
   function returnReport(values,unit,full,noun) {
@@ -211,6 +213,20 @@
     }
     healthInput.addEventListener('input', function () { healthTouched = true; });
     var adjust = get('[data-adjust]');
+    var expand = get('[data-expand-results]');
+    var panels = Array.from(preview.querySelectorAll('details:not([data-impact])')).concat(get('[data-storage]'));
+    function syncExpand() {
+      var allOpen = panels.every(function (panel) { return panel.hidden || panel.open; });
+      expand.textContent = allOpen ? 'Collapse all sections' : 'Expand all sections';
+    }
+    function setExpanded(open) {
+      panels.forEach(function (panel) { panel.open = open && !panel.hidden; });
+      syncExpand();
+    }
+    panels.forEach(function (panel) { panel.addEventListener('toggle',syncExpand); });
+    expand.addEventListener('click', function () {
+      setExpanded(panels.some(function (panel) { return !panel.hidden && !panel.open; }));
+    });
     root.addEventListener('click', function (event) {
       if (!event.target.closest('[data-adjust-link]')) return;
       event.preventDefault();
@@ -284,7 +300,9 @@
       get('[data-custom-reserve]').hidden = !bespoke;
       if (!summary) return;
       var breakdown = get('[data-breakdown]');
-      var keepOpen = breakdown.querySelector('details[open]');
+      var homePanel = get('[data-home-panel]'), breakPanel = get('[data-break-panel]');
+      var arrivalPanel = get('[data-arrival-panel]'), methodPanel = get('[data-method-panel]');
+      homePanel.hidden = breakPanel.hidden = arrivalPanel.hidden = methodPanel.hidden = true;
       breakdown.replaceChildren();
       delete summary.returns;
       delete summary.distanceFull;
@@ -312,8 +330,7 @@
         return;
       }
       if (model.linked) { summary.returns = model.counts; summary.distanceFull = model.distanceFull; summary.arrivalCharge10 = model.arrivalCharge10; }
-      energyHeadline.innerHTML = impactHeadline(total,noun,full.over,capped.over,fraction || km ? label : '') +
-        '<a href="#journey-assumptions" data-adjust-link>Adjust assumptions</a>';
+      energyHeadline.innerHTML = impactHeadline(total,noun,full.over,capped.over,fraction || km ? label : '');
       var coverage = model.coverage;
       var other = model.unmatched - coverage.local - coverage.outward;
       var possible = '';
@@ -335,18 +352,21 @@
           (coverage.outward ? '<li>' + fmt(coverage.outward) + ' left the area without a matching trip back.</li>' : '') +
           (other ? '<li>' + fmt(other) + ' started elsewhere or lacked location data.</li>' : '') +
           '</ul><p>We still count these trips in daily mileage when we can work out the distance.</p>' : '') : '';
-      breakdown.innerHTML = homeReport(model.home) +
-        (topUp.validity.valid ? breakReport(model.breaks, modelYear, minimum) : '') +
-        '<h4>Arrival Estimates</h4>' +
-        (model.linked ? '' : '<p>We couldn’t identify any round trips, so we compared individual trips instead.</p>') +
-        returnReport(model.counts,options.unit,model.distanceFull,noun) +
-        '<details' + (keepOpen ? ' open' : '') + '><summary>How we counted your trips</summary>' + explanation + possible +
+      homePanel.hidden = arrivalPanel.hidden = methodPanel.hidden = false;
+      get('[data-home-report]').innerHTML = homeReport(model.home,options.unit,options.range);
+      var stops = topUp.validity.valid ? breakReport(model.breaks, modelYear, minimum) : '';
+      get('[data-break-report]').innerHTML = stops || '<p>No matched return journeys need a top-up at your selected reserve.</p>';
+      breakPanel.hidden = !model.linked || !topUp.validity.valid;
+      syncExpand();
+      get('[data-method]').innerHTML = explanation + possible +
         (coverage.outward > coverage.assessed ? '<p>We lacked enough data to estimate the drive back for ' +
           count(coverage.outward - coverage.assessed,'outward trip') + '.</p>' : '') +
         (model.omitted ? '<p>We left out ' + count(model.omitted,'journey') + ' because the distance was missing.</p>' : '') +
         (model.estimated ? '<p>We estimated missing distance or energy use for ' + count(model.estimated,'journey') + '.</p>' : '') +
         '<p>We used ' + fmt(+healthInput.value) + '% battery health for every journey. We assumed you didn’t charge along the way because the trip data doesn’t show charging stops.</p>' +
-        (fraction ? '<p>Your reserve is ' + fmt(fraction*100) + '% of the energy you start with.</p>' : '') + '</details>' +
+        (fraction ? '<p>Your reserve is ' + fmt(fraction*100) + '% of the energy you start with.</p>' : '');
+      breakdown.innerHTML = (model.linked ? '' : '<p>We couldn’t identify any round trips, so we compared individual trips instead.</p>') +
+        returnReport(model.counts,options.unit,model.distanceFull,noun) +
         '<p>Each journey appears once in each column below. The numbers count journeys, not miles.</p>' +
         arrivals(full,capped,options.unit);
       if (!topUp.validity.valid) {
@@ -421,7 +441,7 @@
         if (field.tagName === 'SELECT') field.selectedIndex = 0;
         else field.value = field.defaultValue;
       });
-      preview.querySelectorAll('details').forEach(function (panel) { panel.open = true; });
+      setExpanded(false);
       get('[data-energy-report]').textContent = '';
       invalidate();
       refresh();
@@ -647,20 +667,26 @@
         if (omitted) result.querySelector('.journey-range').insertAdjacentHTML('beforeend',
           '<p>' + count(omitted,'day') + ' excluded from range comparisons because distance is missing. Add average speed for an estimate.</p>');
         get('[data-save]').hidden = get('[data-contribution-note]').hidden = !comparable;
-        result.innerHTML = '<details open><summary>Daily Distance Check</summary>' + result.innerHTML + '</details>';
         explorer.hidden = !comparable && !data.trips.some(function (t) { return isFinite(t.energy); });
         get('[data-reserve-settings]').hidden = explorer.hidden;
         describeAssumptions();
         get('[data-calculate]').textContent = 'Analyse again';
         if (!explorer.hidden) compareLimits();
+        else {
+          get('[data-energy-headline]').textContent = 'Add an average speed under Adjust Assumptions to estimate missing distances.';
+          get('[data-home-panel]').hidden = get('[data-break-panel]').hidden = true;
+          get('[data-arrival-panel]').hidden = get('[data-method-panel]').hidden = true;
+        }
         get('[data-clear]').hidden = false;
         preview.hidden = get('[data-storage]').hidden = false;
         if (scroll) {
-          get('[data-storage]').open = true;
+          get('[data-impact]').open = true;
+          if (saved.querySelector('details')) saved.querySelector('details').open = false;
+          setExpanded(false);
           get('[data-file-list]').open = false;
           adjust.open = false;
           adjust.hidden = false;
-          (explorer.hidden ? result : get('[data-energy-headline]')).focus({preventScroll:true});
+          get('[data-energy-headline]').focus({preventScroll:true});
           preview.scrollIntoView({block:'start'});
         }
       } catch (error) { invalidate(); adjust.hidden = false; adjust.open = true; status.textContent = error.message; }

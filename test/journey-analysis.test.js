@@ -345,7 +345,11 @@ test('home estimates use direct journeys, distinct addresses and the highest dem
     measured('0'+(i+1)+'/02/2025','08:00','09:00',80,n)+','+a+','+b)].join('\n')]);
   await context.window.ipaceJourneys.tagTrips(batch.trips,'test');
   const data = mergeBatches([],[batch]);
-  assert.deepEqual({...compareReturns(data,options,100,100,0).home},{total:3,full:1,capped:2});
+  // 15 miles at a full range of 200 miles requires 7.5 kWh here.
+  const result = compareReturns(data,options,100,100,0);
+  assert.deepEqual({...result.home},{total:3,full:1,capped:3});
+  assert.deepEqual({...compareReturns(data,{...options,unit:'km',range:200*mile},100,100,0,0.1).home},{...result.home});
+  assert.deepEqual({...compareReturns(data,{...options,range:100},100,100,0).home},{total:3,full:3,capped:3});
   assert.doesNotMatch(JSON.stringify(data),/House|Shop|School|Clinic/);
   assert.equal(compareReturns(mergeBatches(project(data,options),[]),options,100,100,0).home,null);
 });

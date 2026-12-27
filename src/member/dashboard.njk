@@ -143,11 +143,23 @@ date: Last Modified
     <p class="journey-note">Compare a full charge with the 90% limit using your InControl journeys. Analysis runs on this device.</p>
     <div data-saved></div>
     <div data-preview hidden>
-      <div data-energy-headline tabindex="-1" aria-live="polite"></div>
-      <p class="journey-note" data-assumptions></p>
-      <details open><summary>What if I needed to get home?</summary><div data-breakdown></div></details>
-      <div data-result tabindex="-1"></div>
-      <details open data-reserve-settings>
+      <details open data-impact>
+        <summary>What’s the impact of a 90% cap?</summary>
+        <div data-energy-headline tabindex="-1" aria-live="polite"></div>
+        <div class="journey-assumptions">
+          <p class="journey-note"><strong>Assumptions</strong> <span data-assumptions></span></p>
+          <div class="journey-pills">
+            <a class="btn btn--secondary btn--sm" href="#journey-assumptions" data-adjust-link>Adjust Assumptions</a>
+            <button class="btn btn--secondary btn--sm" type="button" data-expand-results>Expand all sections</button>
+          </div>
+        </div>
+      </details>
+      <details data-home-panel><summary>What if I needed to get home?</summary><div data-home-report></div></details>
+      <details data-break-panel><summary>Could I charge during my usual stops?</summary><div data-break-report></div></details>
+      <details data-arrival-panel><summary>Arrival Estimates</summary><div data-breakdown></div></details>
+      <details><summary>Daily Distance Check</summary><div data-result tabindex="-1"></div></details>
+      <details data-method-panel><summary>How we counted your trips</summary><div data-method></div></details>
+      <details data-reserve-settings>
         <summary>Battery Capacity and Arrival Reserve</summary>
         <div class="journey-fields" data-energy-settings>
           <div class="form-group"><label for="j-capacity">Usable kWh when new</label>
@@ -171,7 +183,7 @@ date: Last Modified
           </div>
         </div>
       </details>
-      <details open data-scenarios hidden>
+      <details data-scenarios hidden>
         <summary>Charging Costs</summary>
         <p class="journey-note">UK examples per kWh. Home is <a href="https://www.ofgem.gov.uk/news/changes-energy-price-cap-between-1-october-and-31-december-2026">26.32p on a standard GB Direct Debit tariff</a> (Oct–Dec 2026). Public PAYG is <a href="https://www.zapmap.com/ev-stats/charging-price-index">54p below 50 kW or 83p from 50 kW</a> (Nov 2026). Enter your own rates in pounds, e.g. 0.07 for 7p. Changes stay on this device.</p>
         <div class="journey-fields">

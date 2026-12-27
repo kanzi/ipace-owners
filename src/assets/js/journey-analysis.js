@@ -325,7 +325,7 @@
 
   // The most frequent departure address is only a proxy for home. Never
   // include the addresses or inferred routes in projected or saved data.
-  function homeReturns(trips, usable) {
+  function homeReturns(trips, usable, rangeKm) {
     var starts = new Map(), destinations = new Map();
     trips.forEach(function (trip) {
       var pair = addresses.get(trip);
@@ -336,7 +336,9 @@
       if (n > highest) { home = place; highest = n; }
       else if (n === highest) home = null;
     });
-    if (!home || !(usable > 0)) return null;
+    if (!home || !(usable > 0 && rangeKm > 0)) return null;
+    // Set aside the same energy for local travel at either starting charge.
+    var onward = usable * (15 * mile / rangeKm);
     trips.forEach(function (trip) {
       var pair = addresses.get(trip);
       if (!pair || pair.start !== home || pair.finish === home || !(trip.energy > 0)) return;
@@ -345,8 +347,8 @@
     if (!destinations.size) return null;
     var full = 0, capped = 0;
     destinations.forEach(function (energy) {
-      if (2 * energy > usable + 1e-8) full++;
-      if (2 * energy > usable * 0.9 + 1e-8) capped++;
+      if (2 * energy + onward > usable + 1e-8) full++;
+      if (2 * energy + onward > usable * 0.9 + 1e-8) capped++;
     });
     return {total:destinations.size, full:full, capped:capped};
   }
@@ -502,7 +504,7 @@
       }).sort(function (a,b) { return b.affected-a.affected || b.extra-a.extra; });
       return {arrivals:arrivals,limit:limit,budget:budget,over:over,extra:extra,added:added,groups:groups};
     });
-    return {linked:linked, home:homeReturns(data.trips,usable), breaks:breaks, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
+    return {linked:linked, home:homeReturns(data.trips,usable,options.range * unit), breaks:breaks, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
       estimated:estimated, counts:counts, distanceFull:distanceFull, arrivalCharge10:arrivalCharge10, scenarios:scenarios};
   }
 

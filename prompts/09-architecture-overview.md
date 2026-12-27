@@ -522,19 +522,24 @@ totals based on hypothetical charging. Explain availability and taper. Only show
 Use editable UK examples in GBP/kWh: 0.2632 home (Ofgem GB Direct Debit Oct–Dec 2026),
 0.54 public below 50 kW or 0.83 from 50 kW (Zapmap PAYG Nov 2026). Preserve manual
 overrides. Include 10% charging losses in costs. Keep prices local.
-Lead with H57x 90% Cap Summary, additional journeys to maintain the chosen reserve,
-both totals and an Adjust assumptions link. Under What if I needed to get home? estimate
+Lead with the expanded “What’s the impact of a 90% cap?” section in the same style
+as its neighbours. Use the extra journeys as the subheading, show both totals and
+place an Adjust Assumptions pill beside the labelled assumptions. Under What if I needed to get home? estimate
 direct round trips from the most frequent departure address (unique winner, at least two
-starts). Double the highest recorded outward energy per distinct destination, without
-reserve. Keep address hints in memory only. Include usual stops and Arrival Estimates
-as subsections. Order subsequent panels as Daily Distance Check, Battery Capacity and Arrival
+starts). Double the highest recorded outward energy per distinct destination and add
+energy for a further 15 miles (24.1 km) using the selected full-charge range.
+This onward allowance is independent of the main arrival reserve. Show its equivalent SoC as 15 divided by the full range in miles. Keep address hints in memory only.
+Give each question a separate disclosure, including “Could I charge during my usual stops?”.
+Follow with Arrival Estimates, Daily Distance Check, How we counted your trips, Battery Capacity and Arrival
 Reserve, then Charging Costs. Show minimum extra charging time versus 100% for scenarios
 and repeated journeys, assuming 90% efficiency at an editable 7 kW default, capped at 100 kW.
 Default Minimum top-up to 25 percentage points of current usable capacity. Allow whole
 percentages from 0 (just enough) to 90. Apply the floor to required top-ups for costs
 and time in both scenarios, bounded by each limit. Ignore breaks that cannot supply the
 minimum or lack battery space. Keep this preference local and the arrival reserve separate.
-Show saved summaries and result panels expanded by default. Place **Save Privately** and
+After analysis open only the impact summary. Add an Expand all sections pill beside
+Adjust Assumptions, toggling the remaining results and save options together. Keep the
+summary open on collapse. Close a previous saved summary when showing a new analysis. Place **Save Privately** and
 **Share my results** side by side after analysis, above file import and assumption controls.
 Keep sharing explicit. Allow switching a shared summary to private with confirmation.
 In the preview, distinguish same-area legs from unmatched departures from the most frequent

@@ -72,6 +72,7 @@ try {
     await page.click('[data-calculate]');
     await expect(page.locator('[data-result]')).toContainText('2 days excluded');
     await expect(page.locator('[data-save]')).toBeHidden();
+    await page.click('[data-storage] summary');
     await expect(page.locator('[data-private-save]')).toBeVisible();
     await page.click('[data-edit-assumptions]');
     await page.selectOption('#j-basis', 'current');
@@ -80,9 +81,10 @@ try {
     await expect(page.locator('[data-result]')).toContainText('1 of 2 driving days');
     await page.click('[data-edit-assumptions]');
     await page.locator('#j-health').fill('85');
-    await expect(page.locator('[data-breakdown]')).toContainText('85% battery health');
+    await expect(page.locator('[data-method]')).toContainText('85% battery health');
     await expect(page.locator('[data-preview]')).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('local-impact-summary'))).toBeNull();
+    await page.click('[data-expand-results]');
     await page.click('[data-save]');
     await expect(page.locator('[data-saved]')).toContainText('180 mi');
     const saved = await page.evaluate(() => sessionStorage.getItem('local-impact-summary'));
@@ -91,6 +93,7 @@ try {
     await dropSample();
     await expect(page.locator('[data-read]')).toContainText('3 saved · 1 new');
     await page.click('[data-calculate]');
+    await page.click('[data-expand-results]');
     await page.fill('#j-capacity','84');
     await page.fill('#j-away','0.90');
     await page.fill('#j-home','0.10');
@@ -99,7 +102,7 @@ try {
     await expect(page.locator('[data-energy-headline]')).toContainText('10% of your starting charge left');
     if (process.env.IMPACT_SHOTS) await page.locator('[data-energy-settings]').screenshot({path:process.env.IMPACT_SHOTS + '/reserve' + width + '.png'});
     await page.selectOption('#j-reserve','charge20');
-    await expect(page.locator('[data-energy-headline]')).toContainText('H57x 90% Cap Summary');
+    await expect(page.locator('[data-impact] summary')).toHaveText('What’s the impact of a 90% cap?');
     await expect(page.locator('[data-energy-headline]')).toContainText('20% of your starting charge left');
     await page.selectOption('#j-reserve','20');
     await expect(page.locator('[data-energy-headline]')).toContainText('20 mi left');
@@ -122,6 +125,7 @@ try {
       }
     }
     page.once('dialog', dialog => dialog.accept());
+    await page.click('[data-saved] summary');
     await page.click('[data-remove]');
     await expect(page.locator('[data-saved]')).toBeEmpty();
     await page.reload();
@@ -144,6 +148,7 @@ try {
     await page.click('[data-edit-assumptions]');
     await page.selectOption('#journey-period', 'after');
     await page.click('[data-calculate]');
+    await page.click('[data-expand-results]');
     await page.click('[data-private-save]');
     await expect(page.locator('[data-saved]')).toContainText('Saved privately');
     await page.reload();
@@ -153,6 +158,7 @@ try {
     await page.fill('#journey-range', '200');
     await page.click('[data-calculate]');
     await expect(page.locator('[data-result]')).toContainText('Already limited');
+    await page.click('[data-expand-results]');
     await page.fill('#j-capacity', '84');
     await expect(page.locator('[data-energy-report]')).toContainText('72%');
     expect(errors).toEqual([]);

@@ -60,7 +60,7 @@ Suppose you’d get back with 30 miles left from a full charge and 15 miles from
 
 ## What if I needed to get home?
 
-We use your most frequent starting address as a guess for home. We look at direct trips from there and count each destination once. If you visited several times, we use the trip that took the most energy. We assume you turned straight back and used the same energy coming home. This comparison allows no charging or reserve. It stays on your device.
+We use your most frequent starting address as a guess for home. We look at direct trips from there and count each destination once. If you visited several times, we use the trip that took the most energy. We assume you turned straight back and used the same energy coming home. We also allow **15 miles of range on arrival** for a further local trip. With a full-charge range of 200 miles, that means setting aside 7.5% of the battery. This calculation stays on your device and uses its own reserve.
 
 ## Could you charge during a stop you already make?
 
