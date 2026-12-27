@@ -466,11 +466,15 @@ Default Minimum top-up to 25 percentage points of current usable capacity. Allow
 percentages from 0 (just enough) to 90. Apply the floor to required top-ups for costs
 and time in both scenarios, bounded by each limit. Ignore breaks that cannot supply the
 minimum or lack battery space. Keep this preference local and the arrival reserve separate.
-After analysis open only the impact summary. Add an Expand all sections pill beside
-Adjust Assumptions, toggling the remaining results and save options together. Keep the
-summary open on collapse. Close a previous saved summary when showing a new analysis. Place **Save Privately** and
-**Share my results** side by side after analysis, above file import and assumption controls.
-Keep sharing explicit. Allow switching a shared summary to private with confirmation.
+After analysis open the impact summary and Save options. Expand all sections toggles the
+remaining results independently of Save options. Close a previous saved summary when showing
+a new analysis. Place **Share my results** first, with an outlined **Save Privately** alongside.
+Explain the value of sharing, account storage for both choices and withdrawal on private save.
+Keep sharing explicit. Confirm withdrawal before replacing a contribution with a private save.
+Offer a collapsed preview built from the same request body as saving. Show readable JSON
+as plain text with a preview-only choice between available modes. Include vehicle ID, revision,
+projected rows and summary (null for private). Never show authentication headers or matching
+secrets. Previewing must send nothing. Clear stale previews when inputs or records change.
 In the preview, distinguish same-area legs from unmatched departures from the most frequent
 starting area. For those departures with energy readings, model an equal-energy return at
 100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure

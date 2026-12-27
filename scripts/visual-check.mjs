@@ -1012,6 +1012,7 @@ async function checkJourneyImpact(viewport) {
   let summary = null;
   let rows = [];
   let writes = 0;
+  let expectedBody;
   await page.route('**/api/member/journeys**', async (route) => {
     const request = route.request();
     assert.equal(request.headers().authorization, 'Bearer visual-member-token');
@@ -1019,6 +1020,7 @@ async function checkJourneyImpact(viewport) {
       writes++;
       assert.doesNotMatch(request.postData(), /Private|01\/02\/202[56]|02:00|9876543210123|csv|address|latitude/i);
       const body = request.postDataJSON();
+      assert.deepEqual(body, expectedBody);
       assert.equal(body.vehicleId, 'vehicle-example');
       rows = body.rows;
       assert.equal(rows.length, 3);
@@ -1157,6 +1159,8 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
   await expect(widget.locator('[data-energy-headline]')).toContainText('No additional top-ups');
   await expect(widget.locator('[data-energy-headline]')).not.toContainText('0 more');
+  await expect(widget.locator('[data-storage]')).toHaveJSProperty('open',true);
+  await expect(widget.locator('[data-payload]')).toHaveJSProperty('open',false);
   const explanation = widget.locator('[data-method-panel]');
   await expect(explanation).toHaveJSProperty('open', false);
   await expect(explanation).toContainText('2 of your 3 trips into 1 return journey');
@@ -1233,9 +1237,21 @@ async function checkJourneyImpact(viewport) {
   assert.equal(await widget.evaluate(el => el.querySelector('[data-storage]').getBoundingClientRect().bottom <= el.querySelector('.journey-form').getBoundingClientRect().top), true);
   const actions = widget.locator('.journey-save-actions');
   const buttons = await actions.getByRole('button').allTextContents();
-  assert.deepEqual(buttons, ['Save Privately', 'Share my results']);
+  assert.deepEqual(buttons, ['Share my results', 'Save Privately']);
   assert.equal(await actions.evaluate(el => el.children[0].offsetTop === el.children[1].offsetTop), true);
   await widget.locator('[data-storage]').screenshot({path:path.join(outputDir, 'journey-save-' + viewport.width + '.png')});
+  const payload = widget.locator('[data-payload-json]');
+  await widget.locator('[data-payload] summary').click();
+  await expect(payload).toContainText('vehicle-example');
+  expectedBody = JSON.parse(await payload.textContent());
+  assert.ok(expectedBody.summary);
+  await widget.locator('#journey-preview-mode').selectOption('private');
+  const privateBody = JSON.parse(await payload.textContent());
+  assert.deepEqual(privateBody, {...expectedBody,summary:null});
+  await widget.locator('#journey-preview-mode').selectOption('share');
+  assert.equal(writes,0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await widget.locator('[data-storage]').screenshot({path:path.join(outputDir, 'journey-payload-' + viewport.width + '.png')});
   await widget.locator('[data-save]').click();
   assert.equal(JSON.stringify(summary).includes('capacity'),false);
   await expect(widget.locator('[data-status]')).toContainText('Summary saved');
@@ -1249,6 +1265,11 @@ async function checkJourneyImpact(viewport) {
   assert.equal(returns[0],1);
   assert.equal(arrivalCharge10[0],1);
   page.once('dialog', (dialog) => dialog.accept());
+  await expect(payload).toBeEmpty();
+  await widget.locator('[data-payload] summary').click();
+  await expect(widget.locator('#journey-preview-mode')).toHaveValue('private');
+  expectedBody = JSON.parse(await payload.textContent());
+  assert.equal(expectedBody.summary,null);
   await widget.locator('[data-private-save]').click();
   await expect(widget.locator('[data-status]')).toContainText('Journeys saved privately');
   assert.equal(summary, null);

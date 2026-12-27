@@ -212,7 +212,7 @@
     healthInput.addEventListener('input', function () { healthTouched = true; });
     var adjust = get('[data-adjust]');
     var expand = get('[data-expand-results]');
-    var panels = Array.from(preview.querySelectorAll('details:not([data-impact])')).concat(get('[data-storage]'));
+    var panels = Array.from(preview.querySelectorAll('details:not([data-impact])'));
     function syncExpand() {
       var allOpen = panels.every(function (panel) { return panel.hidden || panel.open; });
       expand.textContent = allOpen ? 'Collapse all sections' : 'Expand all sections';
@@ -290,6 +290,7 @@
         'Use actual range before the charge cap. Today’s range already reflects battery wear.');
     }
     function compareLimits() {
+      clearPayload();
       var capacity = get('#j-capacity'), reserve = get('#j-reserve'), custom = get('#j-custom');
       var home = get('#j-home'), away = get('#j-away'), output = get('[data-energy-report]');
       var energyHeadline = get('[data-energy-headline]'), repeat = get('[data-repeat]');
@@ -416,7 +417,42 @@
         if (summary) describeAssumptions();
       }
     });
+    var disclosure = get('[data-payload]'), mode = get('#journey-preview-mode');
+    var json = get('[data-payload-json]'), description = get('[data-payload-description]');
+    function saveBody(privateOnly) {
+      return {
+        vehicleId:id, summary:privateOnly ? null : summary,
+        rows:engine.project(data, privateOnly ? {period:fields.period.value, change:fields.change.value} : options),
+        revision:revision
+      };
+    }
+    function clearPayload() {
+      disclosure.open = false;
+      json.textContent = description.textContent = '';
+      mode.value = 'share';
+    }
+    function showPayload() {
+      json.textContent = description.textContent = '';
+      if (!disclosure.open || !data || get('[data-storage]').hidden) return;
+      var share = get('[data-save]');
+      mode.options[0].disabled = share.hidden || share.disabled || !summary;
+      if (mode.options[0].disabled) mode.value = 'private';
+      if (get('[data-private-save]').disabled || !fields.change.validity.valid) {
+        description.textContent = 'Saving is unavailable. Check your files and settings.';
+        return;
+      }
+      var privateOnly = mode.value === 'private';
+      var body = saveBody(privateOnly);
+      description.textContent = 'This would save ' + count(body.rows.length,'trip') + (privateOnly ?
+        ' to your account without a summary. These results would stay out of group statistics.' :
+        ' to your account and contribute a summary of range assumptions, trip statistics and top-up counts.');
+      json.textContent = JSON.stringify(body,null,2);
+      json.scrollTop = json.scrollLeft = 0;
+    }
+    disclosure.addEventListener('toggle',showPayload);
+    mode.addEventListener('change',showPayload);
     function invalidate() {
+      clearPayload();
       summary = null;
       preview.hidden = get('[data-storage]').hidden = true;
       get('[data-clear]').hidden = get('[data-save]').hidden = get('[data-contribution-note]').hidden = true;
@@ -641,6 +677,7 @@
       if (event.key === 'Enter' && event.target.type === 'number') get('[data-calculate]').click();
     });
     function calculate(scroll) {
+      clearPayload();
       if (!data) return;
       if (!fields.range.value && !fields.range.validity.badInput) edited.range = false;
       suggest();
@@ -679,6 +716,7 @@
         preview.hidden = get('[data-storage]').hidden = false;
         if (scroll) {
           get('[data-impact]').open = true;
+          get('[data-storage]').open = true;
           if (saved.querySelector('details')) saved.querySelector('details').open = false;
           setExpanded(false);
           get('[data-file-list]').open = false;
@@ -709,10 +747,7 @@
       form.inert = true;
       status.textContent = remove ? 'Removing…' : 'Saving…';
       try {
-        var response = remove ? await request(path, 'DELETE') : await request(endpoint + '?history=1', 'POST', {
-          vehicleId:id, summary:privateSave ? null : summary,
-          rows:engine.project(data, privateSave ? {period:fields.period.value, change:fields.change.value} : options), revision:revision
-        });
+        var response = remove ? await request(path, 'DELETE') : await request(endpoint + '?history=1', 'POST', saveBody(!!privateSave));
         if (remove) response.tagKey = secret;
         restore(response);
         status.textContent = remove ? 'Summary removed. Saved journeys deleted.' : privateSave ? 'Journeys saved privately.' : 'Summary saved. Journeys saved for this car.';

@@ -208,13 +208,24 @@ date: Last Modified
     </div>
     <details data-storage hidden>
       <summary>Save options</summary>
-      <p id="journey-save-note" class="form-hint">Both options save journey records against your car. Saving privately withdraws any previous group contribution. Files, locations and exact dates and times stay on this device.</p>
-      <p id="journey-share-note" class="journey-note" data-contribution-note>Sharing adds your results to group statistics. Only share if the assumptions reflect your driving.</p>
+      <p id="journey-share-note" class="journey-note" data-contribution-note><strong>Help us show how the cap affects owners.</strong> If these estimates reflect your driving, please share your results. Your summary will count towards the group statistics.</p>
+      <p id="journey-save-note" class="journey-note">You’re welcome to save privately. This also withdraws any previous contribution for this car.</p>
+      <p class="journey-note">Both options save journey records to your account, linked to your car. Your original files, addresses, exact dates and times stay on this device.</p>
       <div class="journey-save-actions">
+        <button class="btn btn--primary" data-save type="button" aria-describedby="journey-share-note">Share my results</button>
         <button class="btn btn--secondary" data-private-save type="button" aria-describedby="journey-save-note">Save Privately</button>
-        <button class="btn btn--primary" data-save type="button" aria-describedby="journey-save-note journey-share-note">Share my results</button>
       </div>
-      <p class="journey-note">Records include trip order, duration, limit period, distance, speed, energy and regeneration where available. Keyed hashes match days and trips. Numbers link return legs. Shared totals include matched returns below a 10% reserve and top-ups from 100% and 90% with 40, 20, 10 and zero miles in reserve. Your reserve setting, prices and hypothetical returns stay here. You can delete saved journeys at any time.</p>
+      <details data-payload>
+        <summary>Preview exactly what we’ll send</summary>
+        <p class="journey-note">Nothing is sent until you choose a save button. Both options include your vehicle ID, record version and trips in order. Each trip includes its duration, charge limit period and available distance, speed, energy and regeneration. Coded identifiers match trips and days across files. Return journeys have a linking number.</p>
+        <label for="journey-preview-mode">Preview only</label>
+        <select id="journey-preview-mode">
+          <option value="share">Share my results</option>
+          <option value="private">Save Privately</option>
+        </select>
+        <p class="journey-note" data-payload-description></p>
+        <pre tabindex="0" aria-label="Data to send as JSON" data-payload-json></pre>
+      </details>
     </details>
     <button class="btn btn--secondary btn--sm" data-clear type="button" hidden>Discard preview</button>
     <p data-status role="status"></p>

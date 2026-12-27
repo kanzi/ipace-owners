@@ -72,7 +72,7 @@ try {
     await page.click('[data-calculate]');
     await expect(page.locator('[data-result]')).toContainText('2 days excluded');
     await expect(page.locator('[data-save]')).toBeHidden();
-    await page.click('[data-storage] summary');
+    await expect(page.locator('[data-storage]')).toHaveJSProperty('open',true);
     await expect(page.locator('[data-private-save]')).toBeVisible();
     await page.click('[data-edit-assumptions]');
     await page.selectOption('#j-basis', 'current');

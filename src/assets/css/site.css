@@ -3318,6 +3318,22 @@ canvas.admin-timeline {
 .journey-impact h3 { margin: var(--space-3) 0 var(--space-2); }
 .journey-impact p { margin: 0; }
 .journey-widget [data-reserve-settings] .journey-fields { margin-block: var(--space-4); }
+.journey-save-actions [data-private-save]:not(:hover) {
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+.journey-widget [data-payload] > summary { font-size: var(--text-md, 1rem); }
+.journey-widget [data-payload-json] {
+  max-height: 24rem;
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre;
+  padding: var(--space-3);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
 .journey-save-actions {
   display: flex;
   gap: var(--space-2);
