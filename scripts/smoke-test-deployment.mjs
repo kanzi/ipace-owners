@@ -88,6 +88,12 @@ async function main() {
   const storyPage = await fetchText(storyPath);
   assertIncludes(storyPage, 'data-public-stories', `published story route ${storyPath}`);
 
+  for (const html of [publicStories, storyPage]) {
+    assertIncludes(html, 'property="og:title" content="Owners’ stories', 'story social title');
+    assertIncludes(html, 'name="twitter:title" content="Owners’ stories', 'story card title');
+    assertNotIncludes(html, 'Page Not Found', 'public story HTML');
+  }
+
   const identityJs = await fetchText('/assets/js/identity.js');
   assertIncludes(identityJs, '/api/send-magic-link', 'identity.js');
   assertNotIncludes(identityJs, 'identity.open(', 'identity.js');

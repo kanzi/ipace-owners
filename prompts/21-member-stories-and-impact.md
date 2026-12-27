@@ -27,7 +27,7 @@ Build a member-experience workflow that turns personal experience into consented
 - Admins may edit the title, Markdown and attribution, keep private review notes, and send a separate clarification message visible to the member. Members may reopen drafts, submitted/in-progress stories and clarification requests, see the editorial sentiment summary, then resubmit them. Never expose private admin notes or detailed editorial analysis through the member API.
 - Retain story, consent and editorial revisions so changes can be audited.
 - AI analysis is admin-triggered only. Store the prompt version, model and result. It suggests grammar, structure and keywords, identifies sentiment, claims needing evidence, and possible privacy, safety or defamation concerns. It must preserve the author's language and never publish automatically.
-- The Owners’ stories catalogue, story content and signed media URLs use the single `owners-stories` entry in `MEMBER_FEATURE_ACCESS`. Both deployments use `public` for anonymous reading and signed-in member submissions; hide both desktop and mobile navigation until resolved. With a restricted rule, anonymous and unapproved visitors see the normal Page Not Found content instead of the story heading or an access message; Firebase Hosting serves a static shell with HTTP 200, not an actual HTTP 404. `/api/stories` must enforce the rule before fetching stories or issuing signed URLs and set private no-store caching. `public` permits anonymous viewing; `all` permits signed-in members. Authoring and uploads always require a verified user, including when the rule is `public` or `all`. Signed media URLs are bearer links valid for one hour. Only published, website-consented fields are returned. Never expose member UID, email, private name, review notes or private model analysis.
+- The Owners’ stories catalogue, story content and signed media URLs use the single `owners-stories` entry in `MEMBER_FEATURE_ACCESS`. Both deployments use `public` for anonymous reading and signed-in member submissions; show public navigation without waiting for authentication. `/api/stories` must enforce the rule before fetching stories or issuing signed URLs and set private no-store caching. `public` permits anonymous viewing; `all` permits signed-in members. Authoring and uploads always require a verified user, including when the rule is `public` or `all`. Signed media URLs are bearer links valid for one hour. Only published, website-consented fields are returned. Never expose member UID, email, private name, review notes or private model analysis.
 - Store pending and completed objects under `pending/<storyId>/<mediaId>` and
   `member-stories/<storyId>/<mediaId>` using Firestore-generated identifiers. Never include
   a member UID or original filename. Before individual or bulk publication, copy legacy
@@ -59,10 +59,23 @@ Build a member-experience workflow that turns personal experience into consented
 - Do not use story analytics for advertising. Do not store raw IP addresses in the analytics record.
 - Campaign-specific links should make it possible to compare which story and message led to registrations, survey participation or evidence contributions.
 
+### Public story links
+
+Show Owners’ stories in public desktop and mobile navigation before authentication.
+Request `/api/stories` anonymously without credentials. Only retry with a member
+token if the server requires one. Keep submissions, uploads and private records
+protected. Only published stories with website consent may appear.
+Hosting serves the same HTML for the catalogue and every story slug. Give it an
+indexable Owners’ stories title, description and social card without a fixed
+canonical or og:url that would collapse shared links to the catalogue. Never bake
+member content or temporary media URLs into this HTML. Set the browser title after
+matching a published story. Show a link back to the catalogue for unavailable stories.
+Check both paths before JavaScript in deployment smoke tests.
+
 ## Security and infrastructure
 
 - Verify Firebase ID tokens server-side for member APIs and admin claims for editorial APIs.
-- Resolve feature access through the features API, allowing an anonymous response only for `public`, and enforce the same rule on the protected feature APIs. Support `public`, `all`, `off`, `admin`, and future Firebase role names. Both environments default to `admin,early-adopter,member-experiences-preview` for viewing and authoring; existing preview role claims remain valid.
+- Resolve feature access through the features API, allowing an anonymous response only for `public`, and enforce the same rule on the protected feature APIs. Support `public`, `all`, `off`, `admin`, and future Firebase role names. Both environments use public for story viewing. Authoring still requires a verified user.
 - Permit `blob:` only for CSP image and media sources so selected local files can be previewed before upload; do not allow blob scripts or a general blob default source.
 - Use a dedicated private, versioned member-story media bucket with public access prevention and CORS limited to configured site origins.
 - Give the runtime service account object access and self `signBlob` permission for signed URLs; pass its email as the non-secret `STORAGE_SIGNING_SERVICE_ACCOUNT` runtime setting and do not store a signing key.
