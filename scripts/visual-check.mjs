@@ -1293,6 +1293,8 @@ async function checkJourneyImpact(viewport) {
   await expect(payload).toBeEmpty();
   await widget.locator('[data-save]').click();
   await expect(widget.locator('[data-status]')).toContainText('Results shared');
+  await expect(widget.locator('[data-storage] [data-withdraw]')).toBeVisible();
+  await widget.locator('[data-storage]').screenshot({path:path.join(outputDir, 'journey-shared-' + viewport.width + '.png')});
   assert.equal(writes,2);
   expectedBody = privateBody;
   await widget.locator('[data-private-save]').click();
@@ -1303,7 +1305,8 @@ async function checkJourneyImpact(viewport) {
   await widget.locator('[data-remove]').click();
   await expect(widget.locator('[data-status]')).toContainText('Private journeys deleted');
   assert.ok(contribution);
-  await widget.locator('[data-manage] summary').click();
+  await widget.locator('[data-storage] > summary').click();
+  await expect(widget.locator('[data-private-save]')).toBeHidden();
   page.once('dialog', dialog => dialog.accept());
   await widget.locator('[data-withdraw]').click();
   await expect(widget.locator('[data-status]')).toContainText('withdrawn');

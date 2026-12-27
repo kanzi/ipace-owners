@@ -486,6 +486,9 @@
           localStorage.setItem(receiptKey, code);
         }
         withdraw.hidden = !code;
+        get('[data-code-note]').textContent = code
+          ? 'Keep your code private. Anyone with calculator access and the code can replace or withdraw your counts. We can’t recover it. Withdraw before deleting your car or account.'
+          : 'Already shared on another device? Use your code first to avoid counting twice.';
         codeButton.textContent = code ? 'Show private code' : 'Use existing code';
         return code;
       } catch { throw new Error('Enable browser storage to manage your shared results.'); }
@@ -511,7 +514,7 @@
     }
     function showPayload() {
       json.textContent = description.textContent = '';
-      if (!disclosure.open || !data || get('[data-storage]').hidden) return;
+      if (!disclosure.open || !data || get('[data-save-content]').hidden) return;
       var share = get('[data-save]');
       mode.options[0].disabled = share.hidden || share.disabled || !summary;
       if (mode.options[0].disabled) mode.value = 'private';
@@ -532,7 +535,7 @@
     function invalidate() {
       clearPayload();
       summary = null;
-      preview.hidden = get('[data-storage]').hidden = true;
+      preview.hidden = get('[data-save-content]').hidden = true;
       get('[data-clear]').hidden = get('[data-save]').hidden = get('[data-contribution-note]').hidden = true;
       result.textContent = '';
       get('[data-energy-headline]').replaceChildren();
@@ -647,7 +650,7 @@
       reset();
       if (response.summary) {
         if (rows.length) {
-          get('[data-storage]').hidden = false;
+          get('[data-save-content]').hidden = false;
           get('[data-storage]').open = true;
         }
         var value = response.summary;
@@ -680,7 +683,7 @@
       }
       busy = true;
       invalidate();
-      get('[data-storage]').hidden = get('[data-settings]').hidden = true;
+      get('[data-save-content]').hidden = get('[data-settings]').hidden = true;
       get('[data-read]').textContent = 'Reading on this device…';
       var errors = [];
       var total = batches.reduce(function (n,b) { return n + b.trips.length + b.duplicates + b.skipped; },0);
@@ -791,7 +794,7 @@
           get('[data-arrival-panel]').hidden = get('[data-method-panel]').hidden = true;
         }
         get('[data-clear]').hidden = false;
-        preview.hidden = get('[data-storage]').hidden = false;
+        preview.hidden = get('[data-save-content]').hidden = false;
         if (scroll) {
           get('[data-impact]').open = true;
           get('[data-storage]').open = true;
@@ -835,7 +838,7 @@
             receipt(false);
           }
           clearPayload();
-          status.textContent = withdrawing ? 'Any results under this code have been withdrawn.' : 'Results shared. Keep your private code under Manage shared results.';
+          status.textContent = withdrawing ? 'Any results under this code have been withdrawn.' : 'Results shared. Copy your private code from Save options.';
           return;
         }
         var response = remove ? await request(path, 'DELETE') : await request(endpoint + '?history=1', 'POST', saveBody(true));

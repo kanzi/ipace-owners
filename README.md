@@ -1342,7 +1342,9 @@ for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
 hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
 code alone. Store counts only, without account links. Never log codes. Keep the
 code per car in localStorage and offer explicit backup, restore and confirmed
-withdrawal. Sharing replaces counts for that code. Private history changes and
+withdrawal within Save options, including without a journey import. Only show
+backup and withdrawal when a code is stored. Otherwise offer code recovery
+from another device by pasting the saved code. Sharing replaces counts for that code. Private history changes and
 vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
 across devices and possible identification via logs or rare counts. Admin totals
 count contributions, not unique cars.
