@@ -1051,6 +1051,11 @@ async function checkJourneyImpact(viewport) {
     else await nav.locator('.nav-group > a').filter({hasText:name}).hover();
     await expect(button).toHaveAttribute('aria-expanded', 'true');
     await expect(nav.locator('.nav-group__links:visible').getByText(name === 'Home' ? 'FAQ' : 'Vehicles')).toBeVisible();
+    if (name === 'My Account') {
+      const logout = nav.getByRole('button', {name:'Sign out', exact:true});
+      await expect(logout).toHaveCSS('background-color', 'rgb(185, 28, 28)');
+      await expect(logout).toHaveCSS('color', 'rgb(255, 255, 255)');
+    }
     await page.screenshot({path:path.join(outputDir, 'navigation-' + name.toLowerCase().replace(' ', '-') + '-' + viewport.width + '.png')});
     await page.keyboard.press('Escape');
     await expect(button).toBeFocused();

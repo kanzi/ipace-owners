@@ -89,6 +89,7 @@ Create a small, maintainable Eleventy 3 site that can be deployed to Firebase Ho
   aggregate statistics, with no real seed/test owner data committed to the repository.
 
 Keep Home and My Account as direct links with separate accessible disclosure buttons.
+Use a red Sign out button with white text in both My Account menus.
 Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus to the
 button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
 under Home. Place Support (/support/) and the add/edit contact button with the other

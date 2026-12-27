@@ -665,6 +665,14 @@ a.site-context-nav__section:focus-visible {
   color: white;
 }
 
+.nav-group__links > .nav-group__logout {
+  background: var(--color-danger);
+  color: var(--color-surface);
+  font-weight: 600;
+}
+
+.nav-group__logout:is(:hover, :focus-visible) { text-decoration: underline; }
+
 .nav-group > .btn { margin-right: var(--space-1); }
 .mobile-nav .nav-group { flex-wrap: wrap; }
 .mobile-nav .nav-group > a { flex: 1; }
