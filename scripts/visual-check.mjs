@@ -2022,7 +2022,7 @@ async function checkSupport(viewport) {
   await page.route('**/api/admin/support', r => {
     assert.equal(r.request().headers().authorization, 'Bearer admin-test');
     const data = r.request().postDataJSON();
-    if (data.action === 'list') return r.fulfill({ json: { tickets: [ticket, signIn], more: false } });
+    if (data.action === 'list') return r.fulfill({ json: { tickets: [ticket, {...signIn, replyEmail:'bad@example.org?bcc=other@example.org'}, signIn], more: false } });
     assert.equal(data.id, ticket.id);
     assert.equal(data.version, ticket.version);
     ticket.version++;
@@ -2040,6 +2040,7 @@ async function checkSupport(viewport) {
     document.dispatchEvent(new CustomEvent('admin:data'));
   });
   const cards = page.locator('[data-support-list] details');
+  await expect(cards.nth(1).locator('a[href^="mailto:"]')).toHaveCount(0);
   await cards.last().locator('summary').click();
   await expect(cards.last().getByText('Draft email reply')).toHaveAttribute('href','mailto:example@example.com');
   await expect(cards.last().locator('textarea')).toHaveCount(0);

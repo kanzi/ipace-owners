@@ -176,9 +176,10 @@
     var canReply = !closed && ticket.memberThread;
     if (inbox && ticket.replyEmail) {
       append(card, 'p', 'Unverified address · ' + ticket.replyEmail);
-      if (!closed) {
+      var address = /^([^\s@%?#&,;:]+)@([^\s@%?#&,;:]+)$/.exec(ticket.replyEmail);
+      if (!closed && address) {
         var email = append(card, 'a', 'Draft email reply', 'btn btn--secondary');
-        email.href = 'mailto:' + encodeURIComponent(ticket.replyEmail).replace('%40', '@');
+        email.href = 'mailto:' + encodeURIComponent(address[1]) + '@' + encodeURIComponent(address[2]);
       }
     }
     if (canReply) {

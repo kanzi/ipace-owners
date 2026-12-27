@@ -5,7 +5,7 @@ Only sign-in problems may be submitted without authentication. Use a separate si
 with a required, editable replyEmail, prefilled from the gate when available. Accept only
 create, Sign-in and Bug in this mode. Use a random server document ID and return only a
 trace reference. Show unverified addresses in the admin inbox with a manual mailto draft,
-no automatic sending, no thread replies and no member lookup. Never disclose account details.
+no automatic sending, no thread replies and no member lookup. Reject unsafe recipient delimiters and encode each side of the single @ separately. Never disclose account details.
 
 General feedback, calculator suggestions and footer actions are signed-in only. For member
 create, read and reply at POST /api/support send a fresh Firebase token and 32-byte random
