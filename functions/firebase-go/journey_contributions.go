@@ -20,6 +20,8 @@ type capCounts struct {
 	LongTrips  int64  `json:"longTrips" firestore:"longTrips"`
 }
 type journeyCounts struct {
+	// Earlier preview submissions used the entire range. Never mix the two baselines.
+	DailyReserve    int64       `json:"dailyReserve" firestore:"dailyReserve"`
 	Estimated       bool        `json:"estimated" firestore:"estimated"`
 	Groups          []capCounts `json:"groups" firestore:"groups"`
 	Returns         []int64     `json:"returns,omitempty" firestore:"returns,omitempty"`
@@ -35,7 +37,7 @@ func capKey(cap *int64) int64 {
 	return *cap
 }
 func (c journeyCounts) valid() bool {
-	if len(c.Groups) == 0 || len(c.Groups) > 101 {
+	if c.DailyReserve != 10 || len(c.Groups) == 0 || len(c.Groups) > 101 {
 		return false
 	}
 	seen := map[int64]bool{}
@@ -146,6 +148,7 @@ func aggregateCounts(summaries []journeyCounts) map[string]*contributionTotals {
 		t := totals[source]
 		if t == nil {
 			t = &contributionTotals{}
+			t.DailyReserve = c.DailyReserve
 			t.Estimated = c.Estimated
 			totals[source] = t
 		}

@@ -45,8 +45,8 @@ test('InControl seven-column CSV keeps only day, elapsed time and numeric measur
 });
 
 test('count a round trip once per driving day and do not compound an existing cap', () => {
-  const rows = [header, measured('01/01/2025','01:00','03:00',90,30),measured('01/01/2025','12:00','14:00',100,34),
-    measured('02/01/2025','06:00','10:00',180,61), measured('03/01/2025','06:00','10:00',200,68),
+  const rows = [header, measured('01/01/2025','01:00','03:00',70,30),measured('01/01/2025','12:00','14:00',100,34),
+    measured('02/01/2025','06:00','10:00',160,61), measured('03/01/2025','06:00','10:00',180,68),
     measured('04/01/2025','06:00','10:00',201,69)];
   const summary = analyse(parse([rows.join('\n')]), {...options,capLimit:'split',change:'2025-01-02'});
   const [before,after] = summary.groups;
@@ -92,7 +92,7 @@ test('time fields can precede dates or hold entire timestamps', () => {
 });
 
 test('estimate blank distances alongside measured legs, but skip invalid values', () => {
-  const csv = [header, measured('01/04/2025','06:00','07:30',90,30),
+  const csv = [header, measured('01/04/2025','06:00','07:30',70,30),
     measured('01/04/2025','13:00','15:00',' ',32),
     measured('01/04/2025','16:00','17:00','bad',10)].join('\n');
   const data = parse([csv]);
@@ -179,8 +179,8 @@ test('70–80% SoH scales new range once and leaves current real range alone', (
 });
 
 test('optional speed never turns a partial return day into a short trip', () => {
-  const data = parse([[header,measured('01/02/2025','08:00','10:00',190,60),
-    measured('01/02/2025','12:00','13:00','',5),measured('02/02/2025','08:00','10:00',190,60)].join('\n')]);
+  const data = parse([[header,measured('01/02/2025','08:00','10:00',170,60),
+    measured('01/02/2025','12:00','13:00','',5),measured('02/02/2025','08:00','10:00',170,60)].join('\n')]);
   const opts = {...options,speed:0};
   const summary = analyse(data,opts);
   assert.equal(summary.groups[0].days,1);
@@ -347,7 +347,12 @@ test('home estimates use direct journeys, distinct addresses and the highest dem
   const data = mergeBatches([],[batch]);
   // A fixed 10% on arrival allows exactly 80 or 90 kWh of travel on a 100 kWh battery.
   const result = compareReturns(data,options,100,100,0);
-  assert.deepEqual({...result.home},{total:4,full:1,capped:3});
+  assert.equal(compareReturns(data,{...options,dailyReserve:5},100,100,0).home.all.capped,2);
+  assert.deepEqual({...result.home.all},{total:4,full:1,capped:3});
+  assert.deepEqual({...result.home.long},{total:4,full:1,capped:3});
+  assert.deepEqual({...result.home.visits},{total:5,full:1,capped:3});
+  assert.deepEqual({...result.home.frequent},{total:2,full:0,capped:1});
+  assert.doesNotMatch(JSON.stringify(result.home),/House|Shop|School|Clinic/);
   assert.deepEqual({...compareReturns(data,{...options,unit:'km',range:200*mile},100,100,0,0.1).home},{...result.home});
   assert.deepEqual({...compareReturns(data,{...options,range:100},100,100,0).home},{...result.home});
   assert.doesNotMatch(JSON.stringify(data),/House|Shop|School|Clinic/);
@@ -363,4 +368,15 @@ test('DC charging ramps up, tapers at higher charge and stops at the cap', () =>
   assert.equal(gain(100,0.25,71,80,72),1);
   assert.equal(gain(100,0,16,80,72),0);
   assert.equal(gain(7,0.25,16,80,72),1.575);
+});
+
+test('long drives exclude unknown distances and exactly 50 miles, and handle tied favourites', () => {
+  const rows = [['Park',50,48],['School',51,39],['School',80,43],['Park',60,20],['Park',61,25],['Shop','',47]];
+  const data = parse([[header + ',Start location,End location', ...rows.map(([place,mi,kwh],i) =>
+    measured('0'+(i+1)+'/02/2025','08:00','09:00',mi,kwh)+',House,'+place)].join('\n')]);
+  const home = compareReturns(data,options,100,100,0).home;
+  assert.deepEqual({...home.all},{total:3,full:2,capped:3});
+  assert.deepEqual({...home.long},{total:2,full:0,capped:1});
+  assert.deepEqual({...home.visits},{total:4,full:0,capped:1});
+  assert.equal(home.frequent,null);
 });

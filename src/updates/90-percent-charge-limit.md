@@ -58,9 +58,21 @@ The same principle applies to any regular journey: if the outward leg used 45% o
 
 Suppose you’d get back with 30 miles left from a full charge and 15 miles from a 90% charge. With a 20-mile reserve, only the 90% start requires a top-up. With a 40-mile reserve, both starts require one. The table counts that journey in both totals, so it adds nothing to the **Additional top-ups** column at 40 miles.
 
+## How far could I drive in a day?
+
+The Daily Distance Check adds up all trips starting on the same calendar day. It assumes you don’t charge between trips. Under **Adjust assumptions**, the daily and home reserve slider shows how many miles or kilometres you’re setting aside. It starts at 10% of your car’s estimated full range.
+
+For example, with a 200-mile range, you’d keep 20 miles in reserve. That leaves **180 miles from a full charge** or **160 miles from a 90% start**. Our 176-mile day would need a top-up only with the limit. The check for recorded return journeys uses its own arrival reserve and energy readings.
+
+Your slider setting stays on your device. If you share results, we use a standard 10% reserve for everyone’s daily distance figures.
+
 ## What if I needed to get home?
 
-We use your most frequent starting address as a guess for home. We look at direct trips from there and count each destination once. If you visited several times, we use the trip that took the most energy. We assume you turned straight back and used the same energy coming home. We aim to get you home with **10% charge left** to ease range anxiety and leave enough for an essential local trip or two. That leaves 80 percentage points for the round trip if you start at 90%, or 90 if you start at 100%. With a full-charge range of 200 miles, the remaining 10% represents about 20 miles. This calculation stays on your device and uses its own reserve.
+We use your most frequent starting address as a guess for home. We look at direct trips from there and count each destination once. We show drives over 50 miles from home separately, using the recorded one-way distance. For each destination, we use the drive that took the most energy in that group.
+
+We also count each longer visit using the energy you used that time. If one destination stands out as your most frequent repeat visit, we show how often you’d need to charge on that round trip. These figures stay on your device.
+
+We assume you turned straight back and used the same energy coming home. By default, we aim to get you home with **10% charge left** to ease range anxiety and leave enough for an essential local trip or two. That leaves 80 percentage points for the round trip if you start at 90%, or 90 if you start at 100%. With a full-charge range of 200 miles, the remaining 10% represents about 20 miles. This calculation stays on your device and uses its own reserve.
 
 ## Could you charge during a stop you already make?
 

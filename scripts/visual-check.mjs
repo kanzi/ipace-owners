@@ -1186,6 +1186,9 @@ async function checkJourneyImpact(viewport) {
   assert.equal(writes, 0);
   await widget.locator('[data-preview]').screenshot({path:path.join(outputDir, 'journey-first-' + viewport.width + '.png')});
   await expect(widget.locator('[data-impact]')).toHaveJSProperty('open', true);
+  await widget.locator('[data-impact] summary').click();
+  await expect(widget.locator('[data-energy-headline]')).toBeHidden();
+  await widget.locator('[data-impact] summary').click();
   await expect(widget.locator('[data-impact] .journey-range')).toHaveCount(0);
   await expect(widget.locator('[data-preview] details[open]')).toHaveCount(1);
   await widget.getByRole('button',{name:'Expand all sections'}).click();
@@ -1196,10 +1199,15 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-edit-assumptions]')).toBeFocused();
   await widget.locator('[data-setting=range]').fill('200');
   await widget.locator('[data-setting=speed]').fill('50');
+  await widget.locator('#j-daily-reserve').fill('15');
+  await expect(widget.locator('output[for="j-daily-reserve"]')).toHaveText('15% (about 30 mi)');
+  await widget.locator('[data-adjust]').screenshot({path:path.join(outputDir, 'journey-adjust-' + viewport.width + '.png')});
+  await widget.locator('#j-daily-reserve').fill('10');
   await widget.locator('[data-setting=capLimit]').selectOption('split');
   await widget.locator('[data-setting=change]').fill('2026-01-01');
   await widget.getByRole('button', {name:'Analyse again'}).click();
-  await expect(widget.locator('[data-result]')).toContainText('1 of 1');
+  await expect(widget.locator('[data-result]')).toContainText('10% left (about 20 mi)');
+  await expect(widget.locator('[data-result]')).toContainText('160 mi');
   await expect(widget.locator('[data-result]')).toContainText('90% cap');
   assert.equal(writes, 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
@@ -1219,13 +1227,15 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-arrival-panel]')).toContainText('Arrival Estimates');
   const reserves = widget.locator('[data-breakdown] .journey-reserves');
   await expect(reserves.locator('thead th')).toHaveText(['Arrival reserve','At 100%','At 90%','Additional top-ups']);
+  await expect(reserves).toContainText('Battery depleted');
+  await widget.locator('[data-result] .journey-range').screenshot({path:path.join(outputDir, 'journey-daily-' + viewport.width + '.png')});
   await reserves.screenshot({path:path.join(outputDir, 'journey-reserves-' + viewport.width + '.png')});
   await expect(widget.getByRole('rowheader', {name:/11 kW AC/})).toHaveCount(viewport.width < 600 ? 0 : 1);
   await expect(widget.locator('[data-energy-headline]')).toContainText('10% of your starting charge left');
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
   await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
   assert.deepEqual(await widget.locator('[data-preview] > details > summary, [data-result] > details > summary').allTextContents(),
-    ['What’s the impact of a 90% cap?','What if I needed to get home?','Could I charge during my usual stops?','Arrival Estimates','Daily Distance Check','How we counted your trips','Battery Capacity and Arrival Reserve','Charging Costs']);
+    ['What will the 90% capacity limit mean for me?','What if I needed to get home?','Could I charge during my usual stops?','Arrival Estimates','Daily Distance Check','How we counted your trips','Battery Capacity and Arrival Reserve','Charging Costs']);
   await expect(widget.locator('[data-energy-report]')).toContainText('Minimum extra charging time at 7 kW');
   await expect(widget.locator('#j-minimum')).toHaveValue('25');
   await expect(widget.locator('#j-minimum-hint')).toContainText('16.2 kWh');
@@ -1301,6 +1311,23 @@ async function checkJourneyImpact(viewport) {
   await widget.locator('[data-code]').click();
   await expect(widget.locator('[data-withdraw]')).toBeVisible();
   assert.equal(summary, null);
+  await widget.locator('#journey-files').setInputFiles({name:'visits.csv',mimeType:'text/csv',buffer:Buffer.from([
+    'Start Date,Start Time,End Date,End Time,Distance (miles),Energy Used (kWh),Start location,End location',
+    '01/03/2025,08:00,01/03/2025,10:00,75,28,House,School',
+    '02/03/2025,08:00,02/03/2025,10:00,70,22,House,School',
+    '03/03/2025,08:00,03/03/2025,10:00,60,21,House,Office',
+    '04/03/2025,08:00,04/03/2025,08:10,4,2,House,Shop'
+  ].join('\n'))});
+  await expect(widget.locator('[data-read]')).toContainText('4 unique journeys');
+  await widget.locator('[data-calculate]').click();
+  await widget.locator('[data-home-panel] summary').click();
+  const home = widget.locator('[data-home-report]');
+  await expect(home).toContainText('1 of 2 destinations (50%)');
+  await expect(home).toContainText('1 of 3 destinations (33.3%)');
+  await expect(home).toContainText('1 of 3 visits (33.3%)');
+  await expect(home).toContainText('1 of 2 visits (50%)');
+  await expect(home).not.toContainText('School');
+  await widget.locator('[data-home-panel]').screenshot({path:path.join(outputDir, 'journey-home-' + viewport.width + '.png')});
   await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{contributions:1, groups, returns, distanceFull, arrivalCharge10}}}));
   await page.goto(baseURL + '/admin/', {waitUntil:'networkidle'});
   await revealAdminState(page);

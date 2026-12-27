@@ -69,9 +69,9 @@
           fmt(distance * 3600 / b.seconds) + ' ' + speedUnit(unit) + ' avg · ' + energy(b) + (b.regenCount ? ' · ' + fmt(b.regenWh / 1000) + ' kWh recovered' : '') + '</p>' : '') + '</li>';
     }).join('');
     return '<section class="journey-group"><h4>' + capLabel(g) + '</h4>' +
-      '<div class="journey-numbers"><div><strong>' + fmt(g.extraDays) + ' of ' + fmt(g.days) + '</strong>driving days newly over range</div>' +
-      '<div><strong>' + fmt(g.extraTrips) + ' of ' + fmt(trips) + '</strong>individual trips newly over range</div></div>' +
-      '<p>' + count(g.longDays, 'day') + ' and ' + count(g.longTrips, 'trip') + ' exceeded even the original range.</p>' +
+      '<div class="journey-numbers"><div><strong>' + fmt(g.extraDays) + ' of ' + fmt(g.days) + '</strong>days needing a top-up only at 90%</div>' +
+      '<div><strong>' + fmt(g.extraTrips) + ' of ' + fmt(trips) + '</strong>trips needing a top-up only at 90%</div></div>' +
+      '<p>' + count(g.longDays, 'day') + ' and ' + count(g.longTrips, 'trip') + ' would need a top-up even from full to keep this reserve.</p>' +
       (g.capLimit && g.capLimit < 100 ? '<p>The recorded limit describes these trips. The comparison still uses 100% and 90%.</p>' : '') +
       '<h5>Trips by distance</h5><p>' + fmt(totalMetres / 1000 / divisor) + ' ' + unit + ' in ' + duration(totalSeconds) +
       ' · ' + fmt(totalMetres * 3.6 / totalSeconds / divisor) + ' ' + speedUnit(unit) + ' avg · ' + energyTotal + '</p>' + regen +
@@ -109,15 +109,42 @@
       ' would need a top-up from a full charge and ' + fmt(capped) + ' with the 90% cap.</p></div>';
   }
 
-  function homeReport(home,unit,range) {
-    var intro = '<p>We aim to get you home with <b>10% charge left</b> to ease range anxiety and leave enough for an essential local trip or two. ' +
-      'At your estimated full range, that’s about <b>' + fmt(range * 0.1) + ' ' + unit +
+  function homeReport(home,unit,range,reserve) {
+    var intro = '<p>We aim to get you home with <b>' + fmt(reserve) + '% charge left</b> to ease range anxiety and leave enough for an essential local trip or two. ' +
+      'At your estimated full range, that’s about <b>' + fmt(range * reserve / 100) + ' ' + unit +
       '</b> of estimated range. Actual range varies.</p>';
     if (!home) return intro + '<p>To estimate a direct drive home, we need an export with addresses, energy use and a clear most frequent starting address.</p>';
-    return intro + '<p><b>Starting at 90%, you’d need to charge on a round trip to ' +
-      fmt(home.capped) + ' of ' + count(home.total,'destination') + '.</b> Starting at 100%, that figure is ' + fmt(home.full) +
-      (home.capped > home.full ? '. That’s ' + count(home.capped - home.full,'additional destination') + ' under the cap' : '') +
-      '.</p><p class="journey-note">We estimate home from your most frequent starting address. We double the energy used on your most demanding direct trip to each destination, then allow for 10% of the battery’s usable capacity at either starting charge. This separate estimate stays on your device.</p>';
+    function fraction(n,total,word) {
+      var pct = 100 * n / total;
+      var percent = pct > 0 && pct < 0.1 ? 'under 0.1' : pct < 100 && pct > 99.9 ? 'over 99.9' : fmt(pct);
+      return fmt(n) + ' of ' + count(total,word) + ' (' + percent + '%)';
+    }
+    function destinations(g) {
+      if (g.total === 1) return '<p>' + (g.full ? 'The only destination would need a top-up at both 100% and 90%.' :
+        g.capped ? 'The only destination would need a top-up at 90% but would be within reach at 100%.' :
+          'You could get there and back on one charge at both 100% and 90%.') + '</p>';
+      var extra = g.capped - g.full;
+      return '<p><strong>With a 90% capacity limit, you’d need to charge on a round trip to ' +
+        fraction(g.capped,g.total,'destination') + '.</strong> At 100%, that figure would be ' + fmt(g.full) + '. ' +
+        (extra ? 'That means ' + count(extra,'additional destination') + ' under the cap.' : 'The cap makes no difference to this count.') + '</p>';
+    }
+    function visits(g) {
+      return 'You’d need a top-up on ' + fraction(g.capped,g.total,'visit') + ' at 90%, compared with ' + fmt(g.full) + ' at 100%.';
+    }
+    var threshold = unit === 'mi' ? '50 miles' : '80.47 km (50 miles)';
+    var longer = '<h4>Over ' + threshold + ' from home</h4>';
+    if (home.long.total) {
+      longer += destinations(home.long);
+      if (home.visits.total > home.long.total) longer += '<p><strong>Counting repeat visits</strong> · ' + visits(home.visits) + '</p>';
+      if (home.frequent && home.long.total > 1) longer += '<p><strong>Your most visited long-distance destination</strong> · ' + visits(home.frequent) + '</p>';
+    } else {
+      longer += '<p>' + (home.measured ? 'No recorded outward distance exceeded this threshold.' :
+        'We need recorded distances to identify longer drives.') + '</p>';
+    }
+    return longer + '<h4>All destinations</h4>' + destinations(home.all) + intro +
+      '<p class="journey-note">We treat your most frequent starting address as home and double the energy used on each direct outward drive. ' +
+      'For each destination we use its most demanding drive in that group. For visits we assess each drive separately. ' +
+      'Only drives with a recorded distance qualify for the longer group. This estimate stays on your device.</p>';
   }
 
   function returnReport(values,unit,full,noun) {
@@ -126,12 +153,12 @@
       count(values[0],noun || 'return journey') + '</caption><thead><tr><th scope="col">Arrival reserve</th>' +
       '<th scope="col">At 100%</th><th scope="col">At 90%</th><th scope="col">Additional top-ups</th></tr></thead><tbody>' +
       [40,20,10,0].map(function (miles,i) {
-        var label = miles ? fmt(unit === 'mi' ? miles : miles * engine.mile) + ' ' + unit : 'No reserve';
+        var label = miles ? fmt(unit === 'mi' ? miles : miles * engine.mile) + ' ' + unit : 'Battery depleted';
         var extra = values[i+1];
         return '<tr><th scope="row">' + label + '</th><td>' + (full ? fmt(full[i]) : '—') +
           '</td><td>' + (full ? fmt(full[i] + extra) : '—') + '</td><td><strong>' + fmt(extra) + '</strong></td></tr>';
       }).join('') + '</tbody></table><p class="journey-note">' +
-      (full ? 'Read one row at a time. Each row asks how many journeys would need charging to finish with that much range left. The last column is the difference. A larger reserve can mean more journeys already need a top-up at 100%.' :
+      (full ? 'The last row shows when you’d run out of charge. Plan to arrive with a reserve. The last column is the difference. A larger reserve can mean more journeys already need a top-up at 100%.' :
         'Older summaries only recorded additional top-ups. The two totals are unavailable.') + '</p>';
   }
 
@@ -141,13 +168,15 @@
     var days = summary.groups.reduce(function (n,g) { return n + g.days; }, 0);
     var affected = summary.groups.reduce(function (n,g) { return n + g.extraDays; }, 0);
     var already = summary.groups.reduce(function (n,g) { return n + g.longDays; }, 0);
-    return '<div class="journey-range"><h3>On ' + fmt(affected) + ' of ' + count(days, 'driving day') +
-      ', you drove over ' + fmt(range * 0.9) + ' ' + unit + ' but no more than ' + fmt(range) + ' ' + unit + '</h3>' +
-      '<p>We add up all trips that started on each calendar day. One day can include several return journeys, and a journey can span two days.</p>' +
-      '<p>This separate check uses a fixed range, with no reserve or charging during the day. ' + fmt(already + affected) +
-      ' days exceeded the 90% range, compared with ' + fmt(already) + ' at full charge.</p>' +
-      '<p>Original range <strong>' + fmt(range) + ' ' + unit + '</strong></p><div class="journey-track"></div>' +
-      '<p>At 90% <strong>' + fmt(range * 0.9) + ' ' + unit + '</strong></p><div class="journey-track journey-track--limited"></div></div>' +
+    var reserve = summary.dailyReserve;
+    return '<div class="journey-range"><h3>On ' + fmt(affected) + ' of ' + count(days,'driving day') +
+      ', you’d need a top-up only because of the 90% limit</h3>' +
+      '<p>To finish with ' + fmt(reserve) + '% left (about ' + fmt(range * reserve / 100) + ' ' + unit + '), you’d need to charge on ' +
+      count(already + affected,'day') + ' starting at 90%, compared with ' + fmt(already) + ' starting at 100%.</p>' +
+      '<p>Distance before reaching your reserve</p>' +
+      '<p>From 100% <strong>' + fmt(range * (100 - reserve) / 100) + ' ' + unit + '</strong></p>' +
+      '<p>From 90% <strong>' + fmt(range * (90 - reserve) / 100) + ' ' + unit + '</strong></p></div>' +
+      '<p>We add up trips that started on the same calendar day and assume no charging along the way. Change your daily reserve in Adjust assumptions.</p>' +
       '<p class="journey-note">' + (summary.consumptionTenths ? 'Energy estimates use ' + fmt(summary.consumptionTenths / 10) + ' kWh per 100 ' + unit + '. ' : '') + (summary.speed ? 'Estimate using ' + fmt(summary.speed) + ' ' + speedUnit(unit) + ' for trips without distance. Short and long trips may have very different speeds.' : 'Distances from your export.') +
       ' Energy totals use exported kWh or distance × reported consumption. Regeneration is not deducted again.</p>' +
       summary.groups.map(function (g) { return groupReport(g, unit); }).join('');
@@ -180,9 +209,9 @@
     var drop = get('[data-drop]'), list = get('[data-batches]'), warning = get('[data-import-error]');
     var dateFormat = new Intl.DateTimeFormat('en-GB', {dateStyle:'medium', timeStyle:'short', timeZone:'UTC'});
     var explorer = get('[data-scenarios]');
-    var healthInput = get('#j-health'), basis = get('#j-basis');
+    var daily = get('#j-daily-reserve'), healthInput = get('#j-health'), basis = get('#j-basis');
     var latest = battery && battery.stateOfHealth != null ? Number(battery.stateOfHealth) : NaN;
-    var hasReading = latest >= 0 && latest <= 100, healthTouched = false, healthRequested = false, healthRecalc = false;
+    var hasReading = latest >= 0 && latest <= 100, healthTouched = false, healthRequested = false, sliderRecalc = false;
     if (hasReading) {
       healthInput.defaultValue = String(latest);
       var measured = battery.measuredAt ? ' on ' + battery.measuredAt : '';
@@ -286,6 +315,10 @@
       var health = +healthInput.value;
       healthInput.previousElementSibling.querySelector('output').textContent = fmt(health) + '%';
       var range = effectiveRange();
+      var reserveLabel = daily.value + '%' + (range && fields.range.validity.valid ?
+        ' (about ' + fmt(range * +daily.value / 100) + ' ' + fields.unit.value + ')' : '');
+      daily.previousElementSibling.querySelector('output').textContent = reserveLabel;
+      daily.setAttribute('aria-valuetext',reserveLabel);
       get('[data-health-report]').textContent = 'At ' + fmt(health) + '% SoH, a 90% charge gives you ' +
         fmt(health * 0.9) + '% of the original usable capacity.' +
         (range && fields.range.validity.valid ? ' Estimated range: ' + fmt(range) + ' ' + fields.unit.value +
@@ -314,7 +347,7 @@
       repeat.replaceChildren();
       output.replaceChildren();
       if (!capacity.value || !capacity.validity.valid || (bespoke && !custom.validity.valid)) {
-        energyHeadline.textContent = 'Enter a valid capacity and arrival reserve to compare journeys.';
+        energyHeadline.textContent = 'Enter a valid battery capacity and a reserve of at least 1 ' + options.unit + ' to compare journeys.';
         get('[data-save]').disabled = true;
         return;
       }
@@ -357,7 +390,7 @@
           (other ? '<li>' + fmt(other) + ' started elsewhere or lacked location data.</li>' : '') +
           '</ul><p>We still count these trips in daily mileage when we can work out the distance.</p>' : '') : '';
       homePanel.hidden = arrivalPanel.hidden = methodPanel.hidden = false;
-      get('[data-home-report]').innerHTML = homeReport(model.home,options.unit,options.range);
+      get('[data-home-report]').innerHTML = homeReport(model.home,options.unit,options.range,summary.dailyReserve);
       var stops = topUp.validity.valid ? breakReport(model.breaks, modelYear, minimum) : '';
       get('[data-break-report]').innerHTML = stops || '<p>No matched return journeys need a top-up at your selected reserve.</p>';
       breakPanel.hidden = !model.linked || !topUp.validity.valid;
@@ -429,9 +462,11 @@
         vehicleId:id, summary:null, revision:revision,
         rows:engine.project(data, {capLimit:fields.capLimit.value, change:fields.change.value})
       };
+      // Keep the shared comparison consistent without sending the personal slider setting.
+      var standard = summary.dailyReserve === 10 ? summary : engine.analyse(data,{...options,dailyReserve:10});
       return {
-        estimated:!!summary.speed,
-        groups:summary.groups.map(function (g) {
+        dailyReserve:10, estimated:!!summary.speed,
+        groups:standard.groups.map(function (g) {
           return {capLimit:g.capLimit, trips:sum(g,'count'), days:g.days,
             extraDays:g.extraDays, longDays:g.longDays, extraTrips:g.extraTrips, longTrips:g.longTrips};
         }),
@@ -488,7 +523,7 @@
       var body = saveBody(privateOnly);
       description.textContent = privateOnly ?
         'Save ' + count(body.rows.length,'trip') + ' for this vehicle. Key identifies a trip and dayKey groups trips on the same day to avoid duplicates. Outing links return legs. Seconds and metres measure time and distance. EnergyWh and regenWh measure energy used and recovered. SpeedTenths records tenths of a km/h. CapLimit is the charge limit in percent, or null if unknown.' :
-        'Counts only. CapLimit is the charge limit in percent, or null if unknown. Extra means over range only at 90%, long means over range even at 100%. Estimated flags modelled distances. ArrivalCharge10 counts returns and top-ups at 100% and 90% with a 10% reserve. Returns gives the total and extra top-ups for 40, 20, 10 and 0 miles in reserve. DistanceFull gives top-ups from full for those reserves.';
+        'Counts only. CapLimit is the charge limit in percent, or null if unknown. Daily and trip counts always keep a 10% reserve for comparison. Extra means a top-up only at 90%, long means one even at 100%. Estimated flags modelled distances. ArrivalCharge10 counts returns and top-ups at 100% and 90% with a 10% reserve. Returns gives the total and extra top-ups for 40, 20, 10 and 0 miles in reserve. DistanceFull gives top-ups from full for those reserves.';
       json.textContent = JSON.stringify(body,null,2);
       json.scrollTop = json.scrollLeft = 0;
     }
@@ -547,7 +582,7 @@
       saved.innerHTML = value ? '<details open><summary>Older private summary (excluded from group totals) · ' + fmt(value.range * 0.9) + ' ' + (value.unit === 'mi' ? 'mi' : 'km') +
         ' at 90%</summary>' + (value.distanceFull && value.arrivalCharge10 ?
           impactHeadline(value.returns[0],'return journey',value.arrivalCharge10[1],value.arrivalCharge10[2],'10% of your starting charge') :
-          chargeReport(value.arrivalCharge10)) + returnReport(value.returns,value.unit,value.distanceFull) + '<h4>Daily distance check</h4>' + report(value) + '<button type="button" class="btn btn--secondary" data-remove>Remove saved journeys and summary</button></details>' : '';
+          chargeReport(value.arrivalCharge10)) + returnReport(value.returns,value.unit,value.distanceFull) + '<p>Analyse your trips again to include a daily reserve.</p>' + '<button type="button" class="btn btn--secondary" data-remove>Remove saved journeys and summary</button></details>' : '';
     }
     function refresh() {
       invalidate();
@@ -694,14 +729,14 @@
         edited[name] = true;
         source[name] = 'your setting';
       }
-      if (event.target === healthInput) healthRecalc = !!summary || healthRecalc;
-      else healthRecalc = false;
+      if (event.target === healthInput || event.target === daily) sliderRecalc = !!summary || sliderRecalc;
+      else sliderRecalc = false;
       invalidate();
       showHealth();
     });
     form.addEventListener('change', function (event) {
-      if (event.target === healthInput && healthRecalc) {
-        healthRecalc = false;
+      if ((event.target === healthInput || event.target === daily) && sliderRecalc) {
+        sliderRecalc = false;
         calculate(false);
         return;
       }
@@ -734,7 +769,7 @@
       }
       try {
         options = {consumption: fields.consumption.disabled ? 0 : +fields.consumption.value, range: effectiveRange(), speed: fields.speed.disabled ? 0 : +fields.speed.value, unit: fields.unit.value,
-          capLimit: fields.capLimit.value, change: fields.change.value};
+          dailyReserve:+daily.value, capLimit: fields.capLimit.value, change: fields.change.value};
         if (options.range < 10) throw new Error('Check the range and SoH. The adjusted range must be at least 10 ' + options.unit + '.');
         summary = engine.analyse(data, options);
         var comparable = summary.groups.reduce(function (n,g) { return n + g.days; },0);
@@ -825,8 +860,8 @@
           '</h3>' + chargeReport(source.arrivalCharge10,'return journeys',true) + returnReport(source.returns,'mi',source.distanceFull) +
           source.groups.map(function (g) {
             return '<h4>' + capLabel(g) + '</h4><p>' + count(g.trips,'trip') + ' across ' + count(g.days,'day') +
-              '. Over range only at 90% on ' + count(g.extraDays,'day') + ' and ' + count(g.extraTrips,'trip') +
-              '. Over range even from full on ' + count(g.longDays,'day') + ' and ' + count(g.longTrips,'trip') + '.</p>';
+              '. With a 10% reserve, top-ups are needed only at 90% on ' + count(g.extraDays,'day') + ' and ' + count(g.extraTrips,'trip') +
+              '. Top-ups are needed even from full on ' + count(g.longDays,'day') + ' and ' + count(g.longTrips,'trip') + '.</p>';
           }).join('');
       }).join('') || 'No summaries contributed yet.';
     } catch { output.textContent = 'Group totals unavailable. Check your admin sign-in and try again.'; }

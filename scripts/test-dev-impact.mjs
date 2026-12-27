@@ -78,8 +78,11 @@ try {
     await page.selectOption('#j-basis', 'current');
     await page.fill('#journey-speed', '50');
     await page.click('[data-calculate]');
-    await expect(page.locator('[data-result]')).toContainText('1 of 2 driving days');
+    await expect(page.locator('[data-result]')).toContainText('0 of 2 driving days');
     await page.click('[data-edit-assumptions]');
+    await expect(page.locator('output[for="j-daily-reserve"]')).toHaveText('10% (about 20 mi)');
+    await page.fill('#j-daily-reserve','15');
+    await expect(page.locator('[data-result]')).toContainText('15% left (about 30 mi)');
     await page.locator('#j-health').fill('85');
     await expect(page.locator('[data-method]')).toContainText('85% battery health');
     await expect(page.locator('[data-preview]')).toBeVisible();
@@ -89,6 +92,7 @@ try {
     await expect(page.locator('[data-status]')).toContainText('Results shared');
     expect(await page.evaluate(() => sessionStorage.getItem('local-impact-summary'))).toBeNull();
     const counts = await page.evaluate(() => sessionStorage.getItem('local-impact-counts'));
+    expect(JSON.parse(counts).dailyReserve).toBe(10);
     expect(JSON.parse(counts).groups[0].trips).toBe(3);
     expect(counts).not.toMatch(/vehicle|rows|key|revision|speed|seconds/i);
     await page.click('[data-private-save]');
@@ -114,7 +118,7 @@ try {
     await expect(page.locator('[data-energy-headline]')).toContainText('10% of your starting charge left');
     if (process.env.IMPACT_SHOTS) await page.locator('[data-energy-settings]').screenshot({path:process.env.IMPACT_SHOTS + '/reserve' + width + '.png'});
     await page.selectOption('#j-reserve','charge20');
-    await expect(page.locator('[data-impact] summary')).toHaveText('What’s the impact of a 90% cap?');
+    await expect(page.locator('[data-impact] summary')).toHaveText('What will the 90% capacity limit mean for me?');
     await expect(page.locator('[data-energy-headline]')).toContainText('20% of your starting charge left');
     await page.selectOption('#j-reserve','20');
     await expect(page.locator('[data-energy-headline]')).toContainText('20 mi left');
@@ -126,7 +130,9 @@ try {
     await page.selectOption('#j-reserve','custom');
     await expect(page.locator('[data-save]')).toBeDisabled();
     await page.fill('#j-custom','0');
-    await expect(page.locator('[data-energy-headline]')).not.toContainText('To finish with');
+    await expect(page.locator('[data-save]')).toBeDisabled();
+    await page.fill('#j-custom','5');
+    await expect(page.locator('[data-energy-headline]')).toContainText('5 mi left');
     await expect(page.locator('[data-energy-headline]')).toContainText('2 of 2');
     await expect(page.locator('[data-repeat]')).toContainText('Minimum extra charging time');
     await expect(page.locator('[data-repeat]')).toContainText('difference vs home');

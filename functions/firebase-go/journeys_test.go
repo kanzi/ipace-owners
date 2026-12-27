@@ -45,13 +45,15 @@ func TestJourneySummarySchema(t *testing.T) {
 }
 
 func sampleCounts() journeyCounts {
-	return journeyCounts{Groups: []capCounts{{Trips: 4, Days: 2}}, Returns: []int64{2, 0, 1, 0, 1}, DistanceFull: []int64{2, 1, 1, 0}, ArrivalCharge10: []int64{2, 0, 1}}
+	return journeyCounts{DailyReserve: 10, Groups: []capCounts{{Trips: 4, Days: 2}}, Returns: []int64{2, 0, 1, 0, 1}, DistanceFull: []int64{2, 1, 1, 0}, ArrivalCharge10: []int64{2, 0, 1}}
 }
 func TestAggregateCounts(t *testing.T) {
 	c := sampleCounts()
 	e := sampleCounts()
 	e.Estimated = true
-	totals := aggregateCounts([]journeyCounts{c, e, c, {}})
+	legacy := sampleCounts()
+	legacy.DailyReserve = 0
+	totals := aggregateCounts([]journeyCounts{c, e, c, legacy, {}})
 	a := totals["measured"]
 	if a == nil || a.Contributions != 2 || a.Groups[0].Trips != 8 || a.Returns[0] != 4 || a.DistanceFull[0] != 4 || a.ArrivalCharge10[2] != 2 || totals["estimated"].Contributions != 1 {
 		t.Fatal(totals)

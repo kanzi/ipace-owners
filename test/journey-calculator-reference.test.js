@@ -86,17 +86,15 @@ for (const row of reference) {
   });
 }
 
-// Independent boundary rows for 200-mile current full range and 180-mile cap.
-// Two 90-mile trips on one day exactly fit; 181 miles on a day is newly affected;
-// 201 exceeds the original range. Each trip and each driving day counted once.
+// 200 miles at full charge. Keep 20 miles in reserve at both starting charges.
 const distanceRows = [
-  {name:'90% exactly', legs:[180], expected:[0,0,0,0]},
-  {name:'between cap and original', legs:[181], expected:[1,0,1,0]},
-  {name:'100% exactly', legs:[200], expected:[1,0,1,0]},
-  {name:'already over range', legs:[201], expected:[0,1,0,1]},
-  {name:'sum of legs exactly at cap', legs:[90,90], expected:[0,0,0,0]},
-  {name:'sum of legs newly affected', legs:[90,91], expected:[0,0,1,0]},
-  {name:'sum of legs already affected', legs:[100,101], expected:[0,0,0,1]}
+  {name:'exactly at capped reserve', legs:[160], expected:[0,0,0,0]},
+  {name:'between thresholds', legs:[161], expected:[1,0,1,0]},
+  {name:'exactly at full reserve', legs:[180], expected:[1,0,1,0]},
+  {name:'below reserve even at full', legs:[181], expected:[0,1,0,1]},
+  {name:'sum of legs exactly at capped reserve', legs:[80,80], expected:[0,0,0,0]},
+  {name:'sum of legs newly affected', legs:[80,81], expected:[0,0,1,0]},
+  {name:'sum of legs already affected', legs:[90,91], expected:[0,0,0,1]}
 ];
 for (const row of distanceRows) {
   test('distance report: ' + row.name, () => {

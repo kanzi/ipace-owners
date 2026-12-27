@@ -3487,15 +3487,7 @@ canvas.admin-timeline {
 .journey-range p { max-width: none; margin: var(--space-3) 0 var(--space-1); }
 .journey-range strong { float: right; }
 
-.journey-track {
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  height: var(--space-3);
-}
-
-.journey-track--limited {
-  background: linear-gradient(to right, var(--color-accent-soft) 90%, var(--color-text-muted) 90%);
-}
+[data-home-report] h4 { margin-block-start: var(--space-4); }
 
 .journey-note,
 .journey-group p {

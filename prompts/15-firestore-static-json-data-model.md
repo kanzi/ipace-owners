@@ -191,9 +191,11 @@ body for either action as plain text without sending it or displaying credential
 Private history includes vehicleId, revision, rows and null summary. Use numeric
 `capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
 100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
-Sharing sends only `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
 extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
-when available. Reject extra fields. Never send trip keys, rows, assumptions or
+when available. Recompute standard day and trip counts at a 10% reserve for sharing.
+Exclude old contributions missing this baseline. Never submit the personal slider
+setting, destination counts or visit frequency. Reject extra fields. Never send trip keys, rows, assumptions or
 vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
 for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
 hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this

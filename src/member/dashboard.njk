@@ -144,7 +144,7 @@ date: Last Modified
     <div data-saved></div>
     <div data-preview hidden>
       <details open data-impact>
-        <summary>What’s the impact of a 90% cap?</summary>
+        <summary>What will the 90% capacity limit mean for me?</summary>
         <div data-energy-headline tabindex="-1" aria-live="polite"></div>
         <div class="journey-assumptions">
           <p class="journey-note"><strong>Assumptions</strong> <span data-assumptions></span></p>
@@ -166,7 +166,7 @@ date: Last Modified
             <input id="j-capacity" type="number" min="1" max="150" step="0.1" value="84.7" aria-describedby="j-capacity-note">
             <span id="j-capacity-note" class="form-hint"><a href="https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2">Jaguar’s specification</a> gives 84.7 kWh usable when new. Adjust if needed.</span></div>
           <div class="form-group">
-            <label for="j-reserve">How much charge or range do you want left on arrival?</label>
+            <label for="j-reserve">Reserve for recorded journeys and charging costs</label>
             <select id="j-reserve">
               <option value="charge10" selected>10% charge · First warning</option>
               <option value="charge20">20% charge · More conservative</option>
@@ -177,7 +177,7 @@ date: Last Modified
             </select>
             <div data-custom-reserve hidden>
               <label for="j-custom">Arrival reserve (<span data-reserve-unit>mi</span>)</label>
-              <input type="number" id="j-custom" min="0" max="1000" step="any" required>
+              <input type="number" id="j-custom" min="1" max="1000" step="any" required>
             </div>
             <span class="form-hint">Percentages refer to each scenario’s available usable charge. <a href="https://www.jaguar.com/en-us/jdx/all-models/i-pace/electric-vehicles/faqs.html">Jaguar’s FAQ</a> describes its first low-charge warning at 10%; the handbook does not specify a universal Low Power Mode threshold. These are planning estimates, not guaranteed safe range.</span>
           </div>
@@ -260,6 +260,11 @@ date: Last Modified
             <div class="form-group"><label for="j-health">Battery State of Health (SoH) <output for="j-health">95%</output></label>
               <input id="j-health" type="range" min="0" max="100" step="0.1" value="95" aria-describedby="j-health-source">
               <span class="form-hint" id="j-health-source"></span><span class="form-hint">Move the slider to explore different battery health values. Existing results update when you release it.</span>
+            </div>
+            <div class="form-group">
+              <label for="j-daily-reserve">Daily and home reserve <output for="j-daily-reserve">10%</output></label>
+              <input id="j-daily-reserve" type="range" min="5" max="30" step="1" value="10" aria-describedby="j-daily-note">
+              <span class="form-hint" id="j-daily-note">Charge to keep at the end of the day or on a direct return home. Recorded journeys use the separate arrival reserve above.</span>
             </div>
             <div class="form-group"><label for="j-basis">Range basis</label>
               <select id="j-basis"><option value="current">My real range today</option><option value="new">My range when new</option></select>

@@ -522,14 +522,22 @@ totals based on hypothetical charging. Explain availability and taper. Only show
 Use editable UK examples in GBP/kWh: 0.2632 home (Ofgem GB Direct Debit Oct–Dec 2026),
 0.54 public below 50 kW or 0.83 from 50 kW (Zapmap PAYG Nov 2026). Preserve manual
 overrides. Include 10% charging losses in costs. Keep prices local.
-Lead with the expanded “What’s the impact of a 90% cap?” section in the same style
+Lead with the collapsible, initially expanded “What will the 90% capacity limit mean for me?” section in the same style
 as its neighbours. Use the extra journeys as the subheading, show both totals and
 place an Adjust Assumptions pill beside the labelled assumptions. Under What if I needed to get home? estimate
 direct round trips from the most frequent departure address (unique winner, at least two
 starts). Double the highest recorded outward energy per distinct destination and keep
-10% of usable battery capacity on arrival at either starting charge. Explain that the reserve aims to ease
+the selected daily reserve on arrival at either starting charge. Explain that the reserve aims to ease
 range anxiety and leave enough for an essential local trip or two.
-Show its estimated distance as 10% of full range. No extra mileage allowance applies.
+Lead the home comparison with recorded outward trips strictly over 50 miles, then
+show all destinations for context. Count distinct destinations by peak energy within
+each group. Count each long visit separately using its own energy. Include percentages
+and highlight a unique most visited long destination with repeat visits when there
+are several destinations. Never send these results or address labels.
+In Adjust assumptions provide a 5–30% Daily and home reserve slider in 1% steps.
+Default to 10% of usable capacity. Display its estimated miles or km from current
+full range while dragging and recalculate when released. Subtract the same reserve
+from both starting charges in the daily, individual distance and direct home checks. No extra mileage allowance applies.
 This local comparison is independent of the main arrival reserve. Keep address hints in memory only.
 Give each question a separate disclosure, including “Could I charge during my usual stops?”.
 Follow with Arrival Estimates, Daily Distance Check, How we counted your trips, Battery Capacity and Arrival
@@ -547,9 +555,11 @@ body for either action as plain text without sending it or displaying credential
 Private history includes vehicleId, revision, rows and null summary. Use numeric
 `capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
 100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
-Sharing sends only `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
 extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
-when available. Reject extra fields. Never send trip keys, rows, assumptions or
+when available. Recompute standard day and trip counts at a 10% reserve for sharing.
+Exclude old contributions missing this baseline. Never submit the personal slider
+setting, destination counts or visit frequency. Reject extra fields. Never send trip keys, rows, assumptions or
 vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
 for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
 hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this

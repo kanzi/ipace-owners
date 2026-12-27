@@ -325,7 +325,11 @@
 
   // The most frequent departure address is only a proxy for home. Never
   // include the addresses or inferred routes in projected or saved data.
-  function homeReturns(trips, usable) {
+  function dailyReserve(options) {
+    var pct = options.dailyReserve;
+    return Number.isInteger(pct) && pct >= 5 && pct <= 30 ? pct : 10;
+  }
+  function homeReturns(trips, usable, options) {
     var starts = new Map(), destinations = new Map();
     trips.forEach(function (trip) {
       var pair = addresses.get(trip);
@@ -338,19 +342,40 @@
     });
     if (!home || !(usable > 0)) return null;
     // Set aside the same energy for local travel at either starting charge.
-    var arrivalReserve = usable * 0.1;
+    var arrivalReserve = usable * dailyReserve(options) / 100;
+    function counts() { return {total:0, full:0, capped:0}; }
+    function record(group, energy) {
+      group.total++;
+      if (2 * energy + arrivalReserve > usable + 1e-8) group.full++;
+      if (2 * energy + arrivalReserve > usable * 0.9 + 1e-8) group.capped++;
+    }
+    var long = counts(), visits = counts(), measured = 0;
     trips.forEach(function (trip) {
       var pair = addresses.get(trip);
       if (!pair || pair.start !== home || pair.finish === home || !(trip.energy > 0)) return;
-      destinations.set(pair.finish, Math.max(destinations.get(pair.finish) || 0, trip.energy));
+      var place = destinations.get(pair.finish) || {peak:0, longPeak:0, visits:counts()};
+      destinations.set(pair.finish, place);
+      place.peak = Math.max(place.peak, trip.energy);
+      if (!Number.isFinite(trip.km) || trip.km <= 0) return;
+      measured++;
+      if (trip.km <= 50 * mile) return;
+      place.longPeak = Math.max(place.longPeak, trip.energy);
+      record(place.visits, trip.energy);
+      record(visits, trip.energy);
     });
     if (!destinations.size) return null;
-    var full = 0, capped = 0;
-    destinations.forEach(function (energy) {
-      if (2 * energy + arrivalReserve > usable + 1e-8) full++;
-      if (2 * energy + arrivalReserve > usable * 0.9 + 1e-8) capped++;
+    var all = counts(), frequent = null, maxVisits = 1;
+    destinations.forEach(function (place) {
+      record(all, place.peak);
+      if (!place.longPeak) return;
+      record(long, place.longPeak);
+      // Only single out a clear favourite with repeat visits.
+      if (place.visits.total > maxVisits) {
+        maxVisits = place.visits.total;
+        frequent = place.visits;
+      } else if (place.visits.total === maxVisits) frequent = null;
     });
-    return {total:destinations.size, full:full, capped:capped};
+    return {all:all, long:long, visits:visits, frequent:frequent, measured:measured};
   }
 
   // Illustrative I-PACE DC bands, rounded from the EVKX EV400 curve.
@@ -504,7 +529,7 @@
       }).sort(function (a,b) { return b.affected-a.affected || b.extra-a.extra; });
       return {arrivals:arrivals,limit:limit,budget:budget,over:over,extra:extra,added:added,groups:groups};
     });
-    return {linked:linked, home:homeReturns(data.trips,usable), breaks:breaks, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
+    return {linked:linked, home:homeReturns(data.trips,usable,options), breaks:breaks, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
       estimated:estimated, counts:counts, distanceFull:distanceFull, arrivalCharge10:arrivalCharge10, scenarios:scenarios};
   }
 
@@ -518,12 +543,13 @@
   function analyse(data, options) {
     var factor = options.unit === 'mi' ? mile : 1;
     var fullMetres = options.range * factor * 1000;
-    var range = Math.round(fullMetres);
-    var limited = Math.round(fullMetres * 0.9);
+    var reserve = dailyReserve(options);
+    var range = Math.round(fullMetres * (100 - reserve) / 100);
+    var limited = Math.round(fullMetres * (90 - reserve) / 100);
     var speed = options.speed * factor;
     var change = instant(options.change, '00:00') / 86400000;
     if (options.capLimit === 'split' && !isFinite(change)) throw new Error('Choose the date the limit started.');
-    if (!(range >= 10000 && range <= 1000000)) throw new Error('Enter your typical range before the limit.');
+    if (!(Math.round(fullMetres) >= 10000 && Math.round(fullMetres) <= 1000000)) throw new Error('Enter your typical range before the limit.');
     if (data.needsSpeed && options.speed && !(speed > 0 && speed <= 200)) throw new Error('Enter a realistic overall average speed.');
     var groups = new Map(), days = new Map();
     function classify(g, metres, suffix) {
@@ -553,7 +579,7 @@
       days.set(trip.day, {group: g, metres: (days.get(trip.day) || {metres: 0}).metres + exactMetres});
     });
     days.forEach(function (day) { day.group.days++; classify(day.group, Math.round(day.metres), 'Days'); });
-    return { version: 1, consumptionTenths: Math.round((options.consumption || 0) * 10), unit: options.unit, range: options.range, speed: data.needsSpeed ? options.speed || 0 : 0,
+    return { version: 1, dailyReserve:reserve, consumptionTenths: Math.round((options.consumption || 0) * 10), unit: options.unit, range: options.range, speed: data.needsSpeed ? options.speed || 0 : 0,
       groups: Array.from(groups.values()).sort(function (a,b) { return (b.capLimit || 0) - (a.capLimit || 0); }) };
   }
   // Only published, thresholded aggregates are eligible; do not infer the
