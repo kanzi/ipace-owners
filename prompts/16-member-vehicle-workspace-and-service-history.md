@@ -22,7 +22,11 @@ without compressing each car into a narrow dashboard column.
 - Keep Add vehicle as a separate button linking to the vehicle-basics form.
 - Use registration as the tab label when available, otherwise a non-sensitive generated
   vehicle reference.
-- Keep membership details and group updates below the vehicle workspace as secondary panels.
+- Use My I-PACE Data for the dashboard title, heading and breadcrumb. Link it as Vehicles under My Account.
+  The Vehicles button on Account links to `/member/dashboard/`.
+  The selected vehicle header shows details and latest SoH. Place edit and delete
+  controls there, with full-width panels. Keep contact details, preferences and both
+  export controls on My Account. Do not repeat the car list there.
 
 ## State of Health History
 
@@ -186,7 +190,7 @@ choice without persisting a response or affecting counts/results. Drafts must st
 member endpoints; reject an attempted member response to a draft rather than relying on its hidden
 listing.
 On both member landing pages—`/member/dashboard/` and `/member/account/` (the destination of the
-signed-in `My Data` header action)—place a prominent, plain-language callout before the main
+signed-in `My Account` header action)—place a prominent, plain-language callout before the main
 workspace: when one survey is open, make its title the callout heading so the question itself is
 the call to action; when several are open, use the direct prompt “Tell us what you want the group
 to do next”. Keep these notices compact: use one horizontal row for message and actions when desktop
@@ -306,4 +310,201 @@ The private vehicle timeline includes an `executive-office-contact` record type.
 
 Service-history records include an optional JLR Client Care case reference whenever JLR assigns one. Validate the currently issued 10-digit `800` prefix format while keeping the field optional. Keep it with every service, fault, repair, recall and Executive Office entry so member history can be cross-referenced to JLR case records; include it in member and admin exports.
 
-- On the member account page, make the no-open-surveys notice dismissible with its own stable notification ID; keep open and upcoming survey notices separately keyed so new surveys can appear. Label the experiences callout “Share your experience”.
+- Hide the account and dashboard survey callouts until an open or upcoming survey exists. Keep open and upcoming survey notices separately keyed so new surveys can appear. Label the experiences callout “Share your experience”.
+
+## InControl and the H572 range comparison
+
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+Keep the dashboard widget and admin report hidden until the feature response permits access. Label the calculator Early access. Link the worked example and sample CSV article. Show the contextual “Report a bug” button only when the shared Support dialog is installed; report only the fixed calculator area and the reporter’s own message, never journey files, measurements, account or vehicle identifiers. Vehicle edit and delete forms use POST actions to the existing authenticated JSON endpoints even if JS fails, not default GET submissions that could place private fields in a URL; the JS handlers continue to require bearer-authenticated JSON.
+
+- Offer a collapsible comparison for the selected car on My I-PACE Data. Read up to 30 CSV or JSON
+  files (20 MB combined and 100,000 journeys) in browser memory. Handle quoted separators,
+  escaped quotes, embedded newlines, UTF-8 BOM, semicolon decimal-comma exports and
+  tab separators. Never render imported text as HTML or include a real CSV in tests.
+- The seven-column export has no header. Ignore its ID and match areas locally. Columns 2–5
+  are local start date, start time, end date and end time. Also recognise headered
+  Start/End date/time pairs or combined timestamps, Distance (miles) or Distance (km)
+  and optional Energy Used (kWh). Use day-first or ISO dates. Reject impossible dates,
+  nonpositive times and durations over 24 hours. Resolve columns independently of order.
+  Prefer date fields to standalone time headings. A blank distance needs estimation.
+  A nonempty invalid distance is a skipped row. Count skipped rows and deduplicate
+  across files by exact start/end, preferring available readings.
+- Use the latest SoH reading for the selected car. Otherwise fetch the public stats v7 snapshot without credentials or any vehicle identifiers and select the median (or mean if median unavailable) of the selected model year only when at least ten cars reported. Fall back to the overall aggregate at ten or more cars or an explicitly illustrative 95%. Do not treat the cohort as a measurement of the selected car or overwrite a manual slider selection or calculated result. Allow local overrides without editing readings; recalculate an existing result on slider release without jumping the viewport or saving/contributing anything. Apply SoH only to
+  range when new, never to current real full range. Use the adjusted full range
+  for summaries. Optional average speed estimates missing distances from elapsed hours.
+  Without speed, exclude whole incomplete days from range comparisons and contributions
+  in browser and server validation. Keep all private rows and usable energy comparisons.
+  With no complete distance days allow private saving but no group contribution.
+  Optional consumption per 100 selected distance units estimates missing energy.
+  Keep measured and modelled energy distinct. Compute mean speed as total distance
+  divided by total elapsed hours. Use one canonical set of 0, 5, 20, 60 and 150+
+  mile lower edges converted to whole metres. Convert labels for km.
+- Offer unknown, 100%, 90%, 80%, 72% or a local split from 100% to 90% by date.
+  Compare each trip
+  and each start-day sum with the same daily reserve deducted from 90% and 100%.
+  Count newly affected separately from already below reserve at a full start.
+  Never apply a second cut. Explain no actual charge history or stops can be inferred.
+- Preview locally. On explicit save POST `/api/member/journeys?history=1` with vehicleId,
+  revision, private rows and null summary. Recheck vehicle ownership transactionally.
+  Allow legacy summary reads and confirmed deletion. Clear private records on vehicle deletion.
+- In admin, combine contributions by capLimit and distance source. Any assumed
+  speed places that contribution in estimated.
+  No identifiers or individual inputs in the admin report. Keep aggregates private.
+  Test overlap, midnight, thresholds, metric units, privacy, malformed input,
+  authorisation and both responsive member and admin views with synthetic data.
+
+### App batches, portal archives and optional energy comparison
+
+- Each app CSV includes up to 300 rows. Accept successive selections and drops, show
+  per-file time coverage, overlaps, invalid rows and removal. Keep file names local.
+  Merge into saved journeys by keyed hashes. Array position gives a one-based per-car
+  import index. Persist only key and dayKey (first 16 bytes of HMAC-SHA256 as hex,
+  inputs `trip/start/end` in export-clock milliseconds and `day/dayNumber` respectively),
+  seconds, capLimit and available metres, speedTenths (km/h), energyWh, regenWh.
+  Use -1 for unavailable measurements. Never send raw dates, inter-trip offsets,
+  locations, vehicle export IDs or the local split date. Use the owner-only GET key
+  derived with domain-separated HMAC from VIN_PEPPER, UID and car ID. Fail closed on
+  key changes. Save up to 30,000 journeys and preserve existing day classifications.
+  A previous summary without records needs reimporting for overlap detection.
+The browser matches consecutive legs back to the most frequent departure area across
+files and midnight. It uses city or address labels locally and ignores coordinates.
+A gap in area continuity breaks a chain. This heuristic can miss local trips, split a
+return early or join unrelated legs. Unmatched legs are excluded when returns exist.
+Otherwise label comparisons as individual legs. Reimport overlapping files together
+to link older ungrouped records. A linked return uses one full start and no charging
+between legs. Exclude a return if a distance is missing and no speed was provided.
+
+Use a 10% charge reserve by default, based on Jaguar’s first low-charge warning. Also offer 20% charge, 40, 20, 10 miles or a custom distance of at least one selected unit. Label zero miles as battery depletion in the comparison table. Convert distance presets
+to equivalent km. Show arrival bands of 40+, 20 to under 40, over 10 to under 20,
+zero through 10 and insufficient energy. These are planning thresholds, independent
+of vehicle warnings. Multiply original usable kWh (Jaguar’s 84.7 kWh specification, editable) by current
+SoH and starting charge (100%, 90%, 80% or 72%). For a percentage reserve, reserve that fraction of each scenario’s charge budget; for distance, add reserve distance times the
+return’s total kWh divided by distance to energy demand. If energy is incomplete,
+use entered consumption or capacity at current SoH divided by current full range.
+Count only crossings from sufficient at 100% to insufficient at the selected limit
+as new top-ups. Compare shortfalls in kWh including increased existing deficits.
+
+Maintain a table-driven arithmetic reference suite, separate from parser and UI tests.
+Use hand-checkable literal expected values (not production formulas to generate
+expectations) for 100%, 90%, 80% and 72% starting charge, exact threshold equality
+and one Wh either side, percentage and distance reserves, already versus newly
+affected journeys, energy shortfall deltas, metric/imperial conversion, missing
+measurements and distance estimates. Test the downloadable fictional Oxford–
+Littlehampton CSV through parsing, tagging and return linking at 100%, 95%,
+90%, 88.5% and 85% SoH. No real member records in the fixtures. The tests validate
+the stated model, not the accuracy of predicted journeys or vehicle safety.
+
+Optional row field `outing` points to the one-based import index of the first leg
+of a linked return. Require a self-referencing first leg and at least two rows.
+A contribution may include `returns`, five integers comprising matched comparable
+returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge. Also store optional `arrivalCharge10`: three integers (matched total, below 10% at 100%, below 10% at 90%). Percentage reserves use each scenario’s available usable charge. Exclude legacy summaries without this field from the percentage denominator.
+Store optional `distanceFull` with four full-charge top-up counts in descending reserve order.
+Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
+`returns` difference to each baseline for the capped total. Require both series to be bounded
+by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
+Require all three comparison arrays together for new contributions.
+Each count is independent and bounded by the matched total. Aggregate by distance
+source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
+
+Group repeated returns by distance rounded to 10 miles or km. Show public price, difference from home and best-case charging minutes.
+- Accept multiple files in the same picker.
+  Also handle saved portal JSON arrays using start/end DateInUserFormat and
+  TimeInUserFormat, tripDurationFormatted, tripDistance and distanceUnit,
+  tripAverageSpeed and speedUnit, averageEnergyConsumption and its unit, and
+  energyRegenerated in kWh. Ignore GPS, IDs and petrol efficiency.
+  Merge available measurements on overlapping start/end pairs. Never integrate
+  credentials, private portal requests, external geocoders or example personal data.
+- Convert app Efficiency and portal consumption in kWh/100 miles or kWh/100 km
+  to estimated energy using matching distance units. Keep direct kWh when available.
+  Do not deduct regeneration again. A zero consumption rate counts as unavailable.
+  Include regenWh and regenCount per band plus local counts slow, middle, fast
+  for reported mean speeds below 20, 20 to below 45 and 45+ mph. These counts
+  exclude unknown speeds. Exclude these bands from contributions.
+- Use unnamed controls outside a form to prevent native GET submissions or URL leaks.
+  Validate in the browser before calculating. No navigation, save or network lookup
+  on file choice or preview. Calendar-day totals remain a separate distance report.
+
+For matched returns needing a top-up at 90%, simulate the gaps between recorded trips locally.
+Compare 2.3, 7, 11, 50 and 100 kW (including a 150 kW post limited to 100 kW), assuming
+90% efficiency. Model AC at constant power. For DC integrate a two-minute linear ramp
+and approximate EVKX I-PACE bands at 60/100/80/70/60/50/35 kW up to 10/40/50/60/70/80/90%
+of usable capacity, limited by the post. State the assumption of a working charger at
+each stop. Show 15-minute examples starting at 20%, all
+journeys covered and the newly affected subset. Respect trip order, reachability, the 90%
+ceiling and final reserve. Require original timings and never save breaks or change shared
+totals based on hypothetical charging. Explain availability and taper. Only show the optional
+11 kW AC comparison for known MY2021 or later, subject to onboard support and three-phase supply.
+
+Use editable UK examples in GBP/kWh: 0.2632 home (Ofgem GB Direct Debit Oct–Dec 2026),
+0.54 public below 50 kW or 0.83 from 50 kW (Zapmap PAYG Nov 2026). Preserve manual
+overrides. Include 10% charging losses in costs. Keep prices local.
+Lead with the collapsible, initially expanded “What will the 90% capacity limit mean for me?” section in the same style
+as its neighbours. Lead with “42 new return journeys now need top-ups under the 90% cap”
+using the actual additional count without a denominator. Keep the zero case, show both totals and
+place an Adjust Assumptions pill beside the labelled assumptions. Under What if I needed to get home? estimate
+direct round trips from the most frequent departure address (unique winner, at least two
+starts). Double the highest recorded outward energy per distinct destination and keep
+the selected daily reserve on arrival at either starting charge. Explain that the reserve aims to ease
+range anxiety and leave enough for an essential local trip or two.
+Head the long-drive section “Destinations over 50 miles from home”. Include recorded
+outward trips strictly over 50 miles, then
+show all destinations for context. Count distinct destinations by peak energy within
+each group. Count each long visit separately using its own energy. Include percentages
+and highlight a unique most visited long destination with repeat visits when there
+are several destinations. Never send these results or address labels.
+In Adjust assumptions provide a 5–30% Daily and home reserve slider in 1% steps.
+Default to 10% of usable capacity. Display its estimated miles or km from current
+full range while dragging and recalculate when released. Subtract the same reserve
+from both starting charges in the daily, individual distance and direct home checks. No extra mileage allowance applies.
+This local comparison is independent of the main arrival reserve. Keep address hints in memory only.
+Give each question a separate disclosure, including “Could I charge during my usual stops?”.
+Follow with Arrival Estimates, Daily Distance Check, How we counted your trips, Battery Capacity and Arrival
+Reserve, then Charging Costs. Show minimum extra charging time versus 100% for scenarios
+and repeated journeys, assuming 90% efficiency at an editable 7 kW default, capped at 100 kW.
+Default Minimum top-up to 25 percentage points of current usable capacity. Allow whole
+percentages from 0 (just enough) to 90. Apply the floor to required top-ups for costs
+and time in both scenarios, bounded by each limit. Ignore breaks that cannot supply the
+minimum or lack battery space. Keep this preference local and the arrival reserve separate.
+After analysis open the impact summary and Save options. Expand all sections toggles the
+remaining results independently of Save options. Close a previous saved summary when showing
+a new analysis. Place **Share my results** first, with an outlined **Save Privately** alongside.
+Keep **Share my results** independent of **Save Privately**. Preview the exact JSON
+body for either action as plain text without sending it or displaying credentials.
+Private history includes vehicleId, revision, rows and null summary. Use numeric
+`capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
+100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
+Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
+when available. Recompute standard day and trip counts at a 10% reserve for sharing.
+Exclude old contributions missing this baseline. Never submit the personal slider
+setting, destination counts or visit frequency. Reject extra fields. Never send trip keys, rows, assumptions or
+vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
+for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
+hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
+code alone. Store counts only, without account links. Never log codes. Keep the
+code per car in localStorage and offer explicit backup, restore and confirmed
+withdrawal. Sharing replaces counts for that code. Private history changes and
+vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
+across devices and possible identification via logs or rare counts. Admin totals
+count contributions, not unique cars.
+In the preview, distinguish same-area legs from unmatched departures from the most frequent
+starting area. For those departures with energy readings, model an equal-energy return at
+100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
+classifications from saved records and group counts. Keep daily totals unchanged.
+Explain extra charging in plain language. Put trip matching, exclusions and assumptions
+under “How we counted your trips”. Omit empty categories and keep results expanded.
+
+Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
+Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
+Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from
+84.7 kWh usable capacity, SoH and consumption. Leave the cap date unknown. Show assumptions with
+results and offer **Adjust assumptions** and **Analyse again** without reimporting or overwriting edits.
+
+Open the selected vehicle’s calculator by default once access is confirmed. Use an H2 with
+the question on a separate line. Keep it collapsible and preserve a manual collapse on
+access refresh. Only the `#journey-impact-calculator` shortcut should move focus and scroll to the calculator.
+
+Show the H572 Journey Calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.

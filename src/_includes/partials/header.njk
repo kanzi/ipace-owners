@@ -1,3 +1,4 @@
+{% from "partials/nav-group.njk" import navGroup %}
 <header class="site-header" role="banner">
   <div class="container">
     <div class="site-header__inner">
@@ -11,22 +12,26 @@
       <!-- Desktop navigation -->
       <nav class="site-nav" aria-label="Main navigation">
         {% for item in navigation.public %}
-          {% if item.highlight %}
-            <a
-              href="{{ item.url }}"
-              class="site-nav__link site-nav__link--highlight"
-              data-nav-link
-              data-requires-guest
-              {% if item.launchVisible == false %}data-site-mode-only="full"{% endif %}
-            >{{ item.label }}</a>
-          {% else %}
-            <a
-              href="{{ item.url }}"
-              class="site-nav__link"
-              data-nav-link
-              {% if item.feature %}data-member-feature="{{ item.feature }}" hidden{% endif %}
-              {% if item.launchVisible == false %}data-site-mode-only="full"{% endif %}
-            >{{ item.label }}</a>
+          {% if item.url == "/" %}
+            {{ navGroup(item.label, item.url, navigation.public, false, false) }}
+          {% elif not item.underHome %}
+            {% if item.highlight %}
+              <a
+                href="{{ item.url }}"
+                class="site-nav__link site-nav__link--highlight"
+                data-nav-link
+                data-requires-guest
+                {% if item.launchVisible == false %}data-site-mode-only="full"{% endif %}
+              >{{ item.label }}</a>
+            {% else %}
+              <a
+                href="{{ item.url }}"
+                class="site-nav__link"
+                data-nav-link
+                {% if item.feature %}data-member-feature="{{ item.feature }}" hidden{% endif %}
+                {% if item.launchVisible == false %}data-site-mode-only="full"{% endif %}
+              >{{ item.label }}</a>
+            {% endif %}
           {% endif %}
         {% endfor %}
       </nav>
@@ -35,9 +40,8 @@
       <div class="site-header__actions">
         <div class="identity-controls">
           <a id="identity-login-btn" class="btn btn--sm btn--ghost" href="/member/account/">Sign in</a>
-          <a href="/member/account/" class="btn btn--sm btn--primary" data-requires-auth style="display:none">My Data</a>
+          {{ navGroup("My Account", "/member/account/", navigation.member, false, true) }}
           <a href="/admin/" class="btn btn--sm btn--ghost" data-requires-admin style="display:none">Admin</a>
-          <button id="identity-logout-btn" class="btn btn--sm btn--ghost" type="button" style="display:none">Sign out</button>
         </div>
 
         <a id="identity-mobile-header-login-btn" class="btn btn--sm btn--ghost mobile-header-login" href="/member/account/">Sign in</a>

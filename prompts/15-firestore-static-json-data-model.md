@@ -21,7 +21,7 @@ Firestore is the source of truth for:
   reference, server-derived fix duration, courtesy vehicle, parts-delay range, goodwill
   payment received, miles driven whilst faulty, warranty-cover, and dispute fields;
 - future payment amount, expense, evidence-upload, responsibility-publication, and review data;
-- admin review state, verification levels, and audit events.
+- admin review state, verification levels, and verification decisions.
 - email campaign parent records and hashed per-recipient delivery ledgers.
 
 Use Go Cloud Functions with the Firebase Admin SDK and Firestore client. Do not make
@@ -82,7 +82,11 @@ emitted into `_site/`.
 Any future snapshot location must preserve the same anonymisation, verification, exclusion,
 and cache-version rules.
 The public statistics snapshot includes both `joinedOwners` and `registeredMembers` aggregates,
-plus consent-filtered vehicle, SoH-reading, and service/fault-record counts.
+plus consent-filtered vehicle, SoH-reading, and service/fault-record counts. Its latest-reading SoH
+summary contains mean, median, repeated modal values and frequency, plus fixed mileage-at-measurement,
+model-year and combined cohort summaries (minimum ten eligible cars per cohort). Approximate age
+is measurement year minus model year and requires ten eligible age estimates for the cohort.
+Do not return raw readings, current mileage substitutes or arbitrary user-level filters.
 Derive the headline `joinedOwners` count from contact-consenting Join submissions, deduplicating
 case-insensitively and treating `+tag` aliases as the same address. Obtain `registeredMembers`
 separately from the complete, paginated Firebase Authentication user list. Show "Since 17th July
@@ -97,6 +101,8 @@ refresh fails, serve the last valid aggregate snapshot rather than failing the p
 
 ## Collection Inventory
 
+Keep [the data map](../doc/README.md) in sync with document keys, links, stored copies, publication boundaries, external transfers and deletion. Maintain renderable Mermaid diagrams with synthetic labels.
+
 Implemented collections:
 
 - `members`
@@ -106,6 +112,13 @@ Implemented collections:
   reading for compatibility
 - `serviceEvents` as member-editable vehicle history with ownership and review metadata
 - `memberSnapshots`
+- `memberProfiles` with `representationChoices` history
+- `memberVerification` and `memberAddressLookupQuota`
+- `memberNotificationDismissals/{uid}/items`
+- `memberStories` and `storyImpactEvents`
+- `surveys` with `responses`, `metadata` and `insightAnalyses` containing `decks`
+- `communicationsConsents`, `campaignMetadata`, `instagramCampaigns` and `instagramGenerationJobs`
+- `journeySummaries` for private history and `journeyContributions` for counts
 - `emailCampaigns`; parent documents store campaign kind, name, subject, Markdown, optional
   source campaign ID, status, eligible/sent/failed/remaining totals, batch count, and timestamps.
   A `deliveries` subcollection uses only non-reversible email fingerprints as document IDs.
@@ -164,6 +177,47 @@ Update or add tests for:
 - Run `GOCACHE=/tmp/ipace-owners-go-build make test-go` or `go test ./...` in `functions/firebase-go`.
 - Confirm no private member/account JSON appears under `_site/`.
 
+## Journey summaries
+
+Use `journeySummaries/{vehicleId}` for revision, key identifier, page count, private-only
+flag and read-only legacy summary support. Store ordered JSON bytes under
+`privateJourneys/{page}` in at most ten pages of 3,000 rows. Check feature access and
+vehicle ownership, and compare the prior revision and row key prefix transactionally.
+No owner keys, files, GPS, addresses or precise journey times in storage. Keep pages out
+of snapshots and group queries. Remove them with the summary or car.
+
+Keep **Share my results** independent of **Save Privately**. Preview the exact JSON
+body for either action as plain text without sending it or displaying credentials.
+Private history includes vehicleId, revision, rows and null summary. Use numeric
+`capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
+100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
+Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
+when available. Recompute standard day and trip counts at a 10% reserve for sharing.
+Exclude old contributions missing this baseline. Never submit the personal slider
+setting, destination counts or visit frequency. Reject extra fields. Never send trip keys, rows, assumptions or
+vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
+for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
+hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
+code alone. Store counts only, without account links. Never log codes. Keep the
+code per car in localStorage and offer explicit backup, restore and confirmed
+withdrawal. Sharing replaces counts for that code. Private history changes and
+vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
+across devices and possible identification via logs or rare counts. Admin totals
+count contributions, not unique cars.
+
+Optional row field `outing` points to the one-based import index of the first leg
+of a linked return. Require a self-referencing first leg and at least two rows.
+A contribution may include `returns`, five integers comprising matched comparable
+returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge. Optional `arrivalCharge10` stores matched total, below 10% at full charge and below 10% at 90%; its total equals `returns[0]`. Legacy missing values are omitted from the percentage comparison denominator.
+Store optional `distanceFull` with four full-charge top-up counts in descending reserve order.
+Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
+`returns` difference to each baseline for the capped total. Require both series to be bounded
+by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
+Require all three comparison arrays together for new contributions.
+Each count is independent and bounded by the matched total. Aggregate by distance
+source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
+
 ## In the press
 
 Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
@@ -171,3 +225,7 @@ Anonymous visitors can search /in-the-press/ and filter published coverage by ex
 At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
 
 Use SHA-256 of the normalised HTTPS URL without fragments or tracking parameters as the document ID. Merge ten embedded references with Firestore overrides, including withdrawals. Use transactional revision checks (new 0, seed 1) to reject duplicates and stale edits. Save private contact, status, outcome notes, revision and published flag alongside the public article fields. Require publication, headline, date, summary and named or related classification before publication.
+
+## Support
+
+Keep supportTickets (including memberThread and optional unverified replyEmail) and supportLimits private. Never expose keys or tickets in member or public snapshots. See `22-support-and-tracing.md`.

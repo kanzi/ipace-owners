@@ -1,11 +1,12 @@
 ---
 layout: base.njk
-title: My Data
+title: My I-PACE Data
 description: "Your vehicle and evidence data — I-PACE Owners' Advocacy Group."
 noindex: true
 permalink: /member/dashboard/
 memberNavigation: true
-memberBreadcrumb: My data
+journeyDashboard: true
+memberBreadcrumb: My I-PACE Data
 surveys: true
 date: Last Modified
 ---
@@ -14,7 +15,7 @@ date: Last Modified
 
 <div class="page-header page-header--compact">
   <div class="container">
-    <h1 class="page-header__title">My Data</h1>
+    <h1 class="page-header__title">My I-PACE Data</h1>
   </div>
 </div>
 
@@ -29,9 +30,7 @@ date: Last Modified
       <!-- Content — revealed by member-auth.js after server confirms auth -->
       <div class="auth-content" data-auth-content hidden>
 
-        <section class="survey-dashboard-callout" data-member-survey-summary aria-live="polite">
-          <p>Loading member surveys…</p>
-        </section>
+        <section class="survey-dashboard-callout" data-member-survey-summary aria-live="polite" hidden></section>
 
         {% include "partials/member-experience-callout.njk" %}
 
@@ -49,29 +48,268 @@ date: Last Modified
           </div>
         </section>
 
-        <div class="member-secondary-grid">
-          <section class="dashboard-panel">
-            <div class="dashboard-panel__header">
-              <h2 class="dashboard-panel__title">Your membership</h2>
-            </div>
-            <div data-join-container>
-              <div data-join-info>
-                <p style="color:var(--color-text-muted);">Loading...</p>
-              </div>
-            </div>
-          </section>
-
-          <section class="dashboard-panel">
-            <div class="dashboard-panel__header">
-              <h2 class="dashboard-panel__title">Group updates</h2>
-            </div>
-            <p style="color:var(--color-text-muted);">
-              Check the <a href="/updates/">Updates page</a> for the latest news.
-            </p>
-          </section>
-        </div>
       </div>
     </div>
 
   </div>
 </div>
+
+<template id="vehicle-management">
+  <section class="member-form-panel vehicle-editor" data-vehicle-edit-panel hidden aria-labelledby="vehicle-editor-title">
+    <h3 id="vehicle-editor-title">Edit vehicle</h3>
+    <p class="form-hint">Update the vehicle details we use in your private record and, where you allow it, anonymised totals.</p>
+    <form data-vehicle-edit-form method="post" action="/api/submit-vehicle-basics">
+      <input type="hidden" name="id">
+      <div class="member-form-grid">
+        <div class="form-group"><label for="vehicle-edit-registration">Registration / plate</label>
+          <input id="vehicle-edit-registration" name="registration" autocomplete="off">
+        </div>
+        <div class="form-group"><label for="vehicle-edit-country">Country</label>
+          <select id="vehicle-edit-country" name="country">
+            <option value="">Select country</option>
+            <option value="GB">United Kingdom</option>
+            <option value="IE">Ireland</option>
+            <option value="DE">Germany</option>
+            <option value="FR">France</option>
+            <option value="NL">Netherlands</option>
+            <option value="NO">Norway</option>
+            <option value="SE">Sweden</option>
+            <option value="DK">Denmark</option>
+            <option value="AT">Austria</option>
+            <option value="CH">Switzerland</option>
+            <option value="BE">Belgium</option>
+            <option value="ES">Spain</option>
+            <option value="IT">Italy</option>
+            <option value="GR">Greece</option>
+            <option value="PT">Portugal</option>
+            <option value="US">United States</option>
+            <option value="CA">Canada</option>
+            <option value="AU">Australia</option>
+            <option value="NZ">New Zealand</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="vehicle-edit-model-year">Model year</label>
+          <select id="vehicle-edit-model-year" name="modelYear">
+            <option value="">Select year</option>
+            <option>2018</option>
+            <option>2019</option>
+            <option>2020</option>
+            <option>2021</option>
+            <option>2022</option>
+            <option>2023</option>
+            <option>2024</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="vehicle-edit-mileage">Current mileage</label>
+          <input id="vehicle-edit-mileage" name="mileage" type="number" min="0" max="500000">
+        </div>
+        <div class="form-group"><label for="vehicle-edit-owned-since">Owned since</label>
+          <input id="vehicle-edit-owned-since" name="ownedSince" type="date" data-not-future>
+        </div>
+        <div class="form-group"><label for="vehicle-edit-first-registration">First registration date</label>
+          <input id="vehicle-edit-first-registration" name="firstReg" type="date" data-not-future>
+        </div>
+      </div>
+      <div class="cluster">
+        <button class="btn btn--primary" type="submit">Save vehicle changes</button>
+        <button class="btn btn--secondary" type="button" data-close-edit-vehicle>Cancel</button>
+      </div>
+      <p class="form-hint" data-form-status role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <section class="member-form-panel vehicle-editor" data-delete-panel hidden aria-labelledby="vehicle-delete-title">
+    <h3 id="vehicle-delete-title">Delete vehicle</h3>
+    <form data-delete-form method="post" action="/api/delete-vehicle" data-delete-url="/api/delete-vehicle">
+      <p data-delete-copy></p>
+      <input type="hidden" name="id">
+      <div class="cluster">
+        <div class="form-group"><label for="vehicle-delete-confirmation">Confirmation</label>
+          <input id="vehicle-delete-confirmation" name="confirmation" autocomplete="off">
+        </div>
+        <button class="btn btn--secondary" type="submit">Confirm deletion</button>
+        <button class="btn btn--secondary" type="button" data-close-delete>Cancel</button>
+      </div>
+      <p class="form-hint" data-form-status role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</template>
+
+<template id="journey-template">
+  <details class="vehicle-data-section journey-widget">
+    <summary>
+      <h2>H572 Journey Calculator<span>How would the 90% charge limit affect my journeys?</span></h2>
+    </summary>
+    <p class="journey-note">Compare a full charge with the 90% limit using your InControl journeys. Analysis runs on this device.</p>
+    <div data-saved></div>
+    <div data-preview hidden>
+      <details open data-impact>
+        <summary>What will the 90% capacity limit mean for me?</summary>
+        <div data-energy-headline tabindex="-1" aria-live="polite"></div>
+        <div class="journey-assumptions">
+          <p class="journey-note"><strong>Assumptions</strong> <span data-assumptions></span></p>
+          <div class="journey-pills">
+            <a class="btn btn--secondary btn--sm" href="#journey-assumptions" data-adjust-link>Adjust Assumptions</a>
+            <button class="btn btn--secondary btn--sm" type="button" data-expand-results>Expand all sections</button>
+          </div>
+        </div>
+      </details>
+      <details data-home-panel><summary>What if I needed to get home?</summary><div data-home-report></div></details>
+      <details data-break-panel><summary>Could I charge during my usual stops?</summary><div data-break-report></div></details>
+      <details data-arrival-panel><summary>Arrival Estimates</summary><div data-breakdown></div></details>
+      <details><summary>Daily Distance Check</summary><div data-result tabindex="-1"></div></details>
+      <details data-method-panel><summary>How we counted your trips</summary><div data-method></div></details>
+      <details data-reserve-settings>
+        <summary>Battery Capacity and Arrival Reserve</summary>
+        <div class="journey-fields" data-energy-settings>
+          <div class="form-group"><label for="j-capacity">Usable kWh when new</label>
+            <input id="j-capacity" type="number" min="1" max="150" step="0.1" value="84.7" aria-describedby="j-capacity-note">
+            <span id="j-capacity-note" class="form-hint"><a href="https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902400000GBEN01P.pdf#page=2">Jaguar’s specification</a> gives 84.7 kWh usable when new. Adjust if needed.</span></div>
+          <div class="form-group">
+            <label for="j-reserve">Reserve for recorded journeys and charging costs</label>
+            <select id="j-reserve">
+              <option value="charge10" selected>10% charge · First warning</option>
+              <option value="charge20">20% charge · More conservative</option>
+              <option value="40">40 mi · Comfortable</option>
+              <option value="20">20 mi · Reduced reserve</option>
+              <option value="10">10 mi · Minimum</option>
+              <option value="custom">Custom distance</option>
+            </select>
+            <div data-custom-reserve hidden>
+              <label for="j-custom">Arrival reserve (<span data-reserve-unit>mi</span>)</label>
+              <input type="number" id="j-custom" min="1" max="1000" step="any" required>
+            </div>
+            <span class="form-hint">Percentages refer to each scenario’s available usable charge. <a href="https://www.jaguar.com/en-us/jdx/all-models/i-pace/electric-vehicles/faqs.html">Jaguar’s FAQ</a> describes its first low-charge warning at 10%; the handbook does not specify a universal Low Power Mode threshold. These are planning estimates, not guaranteed safe range.</span>
+          </div>
+        </div>
+      </details>
+      <details data-scenarios hidden>
+        <summary>Charging Costs</summary>
+        <p class="journey-note">UK examples per kWh. Home is <a href="https://www.ofgem.gov.uk/news/changes-energy-price-cap-between-1-october-and-31-december-2026">26.32p on a standard GB Direct Debit tariff</a> (Oct–Dec 2026). Public PAYG is <a href="https://www.zapmap.com/ev-stats/charging-price-index">54p below 50 kW or 83p from 50 kW</a> (Nov 2026). Enter your own rates in pounds, e.g. 0.07 for 7p. Changes stay on this device.</p>
+        <div class="journey-fields">
+          <div class="form-group"><label for="j-limit">Charge limit for regular journeys</label>
+            <select id="j-limit"><option value="90">90%</option><option value="80">80%</option><option value="72">72%</option></select></div>
+          <div class="form-group"><label for="j-power">Charging rate (kW)</label>
+            <input id="j-power" type="number" min="1" max="500" step="any" value="7" aria-describedby="j-power-hint">
+            <span class="form-hint" id="j-power-hint">Use the lower of the car and charger rates. We model up to 100 kW.</span></div>
+          <div class="form-group"><label for="j-minimum">Minimum top-up (%)</label>
+            <input id="j-minimum" type="number" min="0" max="90" required step="1" value="25" aria-describedby="j-minimum-hint">
+            <span class="form-hint" id="j-minimum-hint">Set to 0 to charge only what you need.</span></div>
+          <div class="form-group"><label for="j-home">Home (£/kWh)</label>
+            <input id="j-home" type="number" min="0" max="9999" step="any" value="0.2632"></div>
+          <div class="form-group"><label for="j-away">Public PAYG (£/kWh)</label>
+            <input id="j-away" type="number" min="0" max="9999" step="any" value="0.54"></div>
+        </div>
+        <div data-repeat aria-live="polite"></div>
+        <h4>Energy comparison across charge limits</h4>
+        <div data-energy-report aria-live="polite"></div>
+        <p class="journey-note">Minimum extra charging time assumes constant power with 10% losses. It excludes delays and may overlap with planned stops. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start for each comparison at the selected limit. Costs assume only the extra energy is bought away from home, allowing for 10% losses and excluding fees and detours.</p>
+      </details>
+    </div>
+    <details data-storage hidden>
+      <summary>Save options</summary>
+      <p id="journey-share-note" class="journey-note" data-contribution-note><strong>Help us show how the cap affects owners.</strong> Share counts of trips, days and top-ups by charge limit. We keep these separate from your account and car. Sharing again replaces your previous counts using a private code kept in this browser.</p>
+      <p id="journey-save-note" class="journey-note"><strong>Want to come back later?</strong> Save individual journeys to your account for this car. Saving privately leaves shared counts unchanged.</p>
+      <p class="journey-note">Your files, addresses, dates and times stay on this device. Shared before on another device? Use your code below first to avoid counting twice.</p>
+      <div class="journey-save-actions">
+        <button class="btn btn--primary" data-save type="button" aria-describedby="journey-share-note">Share my results</button>
+        <button class="btn btn--secondary" data-private-save type="button" aria-describedby="journey-save-note">Save Privately</button>
+      </div>
+      <details data-payload>
+        <summary>Preview exactly what we’ll send</summary>
+        <p class="journey-note">This is the request body. Both choices use your sign-in token. Sharing also sends your private code in a separate header. We store a fingerprint of the code to manage your contribution.</p>
+        <label for="journey-preview-mode">Preview only</label>
+        <select id="journey-preview-mode">
+          <option value="share">Share my results</option>
+          <option value="private">Save Privately</option>
+        </select>
+        <p class="journey-note" data-payload-description></p>
+        <pre tabindex="0" aria-label="Data to send as JSON" data-payload-json></pre>
+      </details>
+    </details>
+    <details data-manage>
+      <summary>Manage shared results</summary>
+      <p class="journey-note">Keep a copy of your private code. Anyone with calculator access and this code can replace or withdraw your counts. If you lose it, we can’t find them by account. Withdraw before deleting your car or account.</p>
+      <div class="cluster">
+        <button class="btn btn--secondary btn--sm" type="button" data-code>Use existing code</button>
+        <button class="btn btn--secondary btn--sm" type="button" data-withdraw hidden>Withdraw shared results</button>
+      </div>
+    </details>
+    <button class="btn btn--secondary btn--sm" data-clear type="button" hidden>Discard preview</button>
+    <p data-status role="status"></p>
+    <div class="journey-form">
+      <div class="form-group journey-drop" data-drop>
+        <label for="journey-files">Drop InControl files here</label>
+        <p>Choose an app CSV or a portal JSON file. You can add more files later.</p>
+        <input type="file" id="journey-files" accept=".csv,.json,text/csv,application/json" multiple aria-describedby="journey-file-note">
+        <span class="form-hint" id="journey-file-note">Up to 30 files · 20 MB total · Overlapping journeys count once.</span>
+      </div>
+      <details data-file-list hidden>
+        <summary>Review files</summary>
+        <ul class="journey-files" data-batches></ul>
+      </details>
+      <p data-import-error role="alert"></p>
+      <p data-read role="status"></p>
+      <div data-settings hidden>
+        <details id="journey-assumptions" data-adjust hidden>
+          <summary data-edit-assumptions>Adjust assumptions</summary>
+          <div class="journey-fields">
+            <div class="form-group"><label for="journey-units">Distance unit</label>
+              <select id="journey-units" data-setting="unit"><option value="mi">Miles</option><option value="km">Kilometres</option></select>
+            </div>
+            <div class="form-group"><label for="j-health">Battery State of Health (SoH) <output for="j-health">95%</output></label>
+              <input id="j-health" type="range" min="0" max="100" step="0.1" value="95" aria-describedby="j-health-source">
+              <span class="form-hint" id="j-health-source"></span><span class="form-hint">Move the slider to explore different battery health values. Existing results update when you release it.</span>
+            </div>
+            <div class="form-group">
+              <label for="j-daily-reserve">Daily and home reserve <output for="j-daily-reserve">10%</output></label>
+              <input id="j-daily-reserve" type="range" min="5" max="30" step="1" value="10" aria-describedby="j-daily-note">
+              <span class="form-hint" id="j-daily-note">Charge to keep at the end of the day or on a direct return home. Recorded journeys use the separate arrival reserve above.</span>
+            </div>
+            <div class="form-group"><label for="j-basis">Range basis</label>
+              <select id="j-basis"><option value="current">My real range today</option><option value="new">My range when new</option></select>
+            </div>
+            <div class="form-group"><label for="journey-range">Full range (<span data-units>mi</span>)</label>
+              <input type="number" data-setting="range" id="journey-range" min="10" max="621" placeholder="Automatic" aria-describedby="journey-range-note">
+              <span class="form-hint" id="journey-range-note">Use actual driving range, before any charge cap. Today’s range already reflects battery wear.</span>
+            </div>
+            <div class="form-group" data-speed hidden><label for="journey-speed">Average speed (<span data-speed-unit>mph</span>, optional)</label>
+              <input type="number" id="journey-speed" data-setting="speed" min="1" max="124" aria-describedby="journey-speed-note">
+              <span class="form-hint" id="journey-speed-note">Clear this to exclude days with missing distances.</span>
+            </div>
+            <div class="form-group"><label for="journey-cap-limit">What charge limit applied to these trips?</label>
+              <select id="journey-cap-limit" data-setting="capLimit">
+                <option value="unknown">I’m not sure</option>
+                <option value="100">100% (no limit)</option>
+                <option value="90">90%</option>
+                <option value="80">80%</option>
+                <option value="72">72%</option>
+                <option value="split">100% until a date, then 90%</option>
+              </select>
+              <span class="form-hint">Saved days keep their original limit. We always compare 100% with 90%.</span>
+            </div>
+            <div class="form-group" data-change hidden><label for="journey-change">First day with the limit</label>
+              <input type="date" id="journey-change" data-setting="change">
+              <span class="form-hint">Your chosen date stays here. We use it to assign a charge limit to each journey.</span>
+            </div>
+          </div>
+          <p class="journey-note" data-health-report aria-live="polite"></p>
+          <div class="form-group" data-consumption>
+            <label for="journey-consumption">Average energy use in kWh per 100 <span data-energy-unit>mi</span> (optional)</label>
+            <input id="journey-consumption" type="number" data-setting="consumption" min="1" max="160" step="0.1" aria-describedby="journey-energy-note">
+            <span class="form-hint" id="journey-energy-note">Only used where energy readings are missing. Clear to use your range instead.</span>
+          </div>
+        </details>
+        <div class="cluster journey-actions">
+          <button class="btn btn--primary" data-calculate type="button">Analyse</button>
+          <span class="form-hint">Private preview. Nothing is uploaded.</span>
+        </div>
+      </div>
+    </div>
+    <div class="cluster cluster--sm">
+      <a href="/updates/90-percent-charge-limit/" class="btn btn--secondary btn--sm">Worked example and sample CSV</a>
+      <button type="button" class="btn btn--secondary btn--sm" data-report-bug hidden>Report a bug</button>
+    </div>
+
+  </details>
+</template>

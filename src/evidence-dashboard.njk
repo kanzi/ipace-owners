@@ -48,8 +48,23 @@ date: Last Modified
       </div>
       <div class="stat-card">
         <span class="stat-card__value" data-public-stat="averageReportedSoh" data-public-stat-format="percent">Loading</span>
-        <span class="stat-card__label">Average latest reported SoH</span>
+        <span class="stat-card__label">Mean latest reported SoH</span>
         <span class="stat-card__note">One latest reading per car</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__value" data-public-stat="medianReportedSoh" data-public-stat-format="percent-precise">Loading</span>
+        <span class="stat-card__label">Median latest reported SoH</span>
+        <span class="stat-card__note">Middle value of latest readings</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__value" data-public-stat="modalReportedSoh" data-public-stat-format="mode">Loading</span>
+        <span class="stat-card__label">Mode of latest reported SoH</span>
+        <span class="stat-card__note">Most frequently reported value(s); <span data-public-stat="sohModeCount">loading</span> cars per repeated mode</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__value" data-public-stat="vehiclesWithSoh">Loading</span>
+        <span class="stat-card__label">Cars with eligible SoH readings</span>
+        <span class="stat-card__note">Denominator for mean, median and mode</span>
       </div>
       <div class="stat-card">
         <span class="stat-card__value" data-public-stat="sohReadings">Loading</span>
@@ -87,6 +102,14 @@ date: Last Modified
           <p class="text-muted">Loading collected data...</p>
         </div>
       </div>
+    </div>
+
+    <h2 style="margin-bottom: var(--space-6);">Battery health by mileage and model year</h2>
+    <p>These groups use only the latest eligible measurement per car, with mileage recorded at that measurement (in miles), not current mileage. Approximate age is the measurement year minus model year, not exact age or battery age. Missing mileage or model year is not guessed. Groups with fewer than 10 cars are omitted; age is shown only when at least 10 age estimates are available. These are descriptive, self-selected cohorts, not an ageing curve or a causal estimate.</p>
+    <div class="grid" style="margin-bottom: var(--space-10);">
+      <div class="chart-panel"><h3 class="chart-panel__title">By mileage at measurement</h3><div data-public-cohorts="sohByMileage" aria-live="polite">Loading collected data...</div></div>
+      <div class="chart-panel"><h3 class="chart-panel__title">By model year</h3><div data-public-cohorts="sohByModelYear" aria-live="polite">Loading collected data...</div></div>
+      <div class="chart-panel"><h3 class="chart-panel__title">By model year and mileage together</h3><div data-public-cohorts="sohByModelYearAndMileage" aria-live="polite">Loading collected data...</div></div>
     </div>
 
     <noscript><p class="callout callout--warning">JavaScript is required to load the latest aggregate statistics.</p></noscript>

@@ -288,8 +288,8 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(templates) != 11 {
-		t.Fatalf("template count = %d, want 11", len(templates))
+	if len(templates) != 12 {
+		t.Fatalf("template count = %d, want 12", len(templates))
 	}
 	december := templates[0]
 	if december.ID != memberProgressDecemberTemplateID {

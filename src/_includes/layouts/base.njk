@@ -106,12 +106,18 @@
     </div>
   </noscript>
 
+  {% include "partials/error-panel.njk" %}
   <!-- Scripts -->
+  <script src="/assets/js/support.js" defer></script>
   <script src="/assets/js/main.js" defer></script>
   <script src="/assets/js/identity.js" defer></script>
   <script src="/assets/js/member-features.js" defer></script>
   <script src="/assets/js/member-notifications.js" defer></script>
   <script src="/assets/js/member-auth.js" defer></script>
+  {% if journeyDashboard or adminDashboard %}
+  <script src="/assets/js/journey-analysis.js" defer></script>
+  <script src="/assets/js/journey-widget.js" defer></script>
+  {% endif %}
   <script src="/assets/js/member-dashboard.js" defer></script>
   <script src="/assets/js/public-stats.js" defer></script>
   {% if publicSurveyResults %}<script src="/assets/js/public-survey-results.js" defer></script>{% endif %}

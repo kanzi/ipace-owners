@@ -45,6 +45,8 @@ resource "google_project_service" "required" {
   for_each = toset([
     "artifactregistry.googleapis.com",
     "cloudbuild.googleapis.com",
+    "cloudtrace.googleapis.com",
+    "telemetry.googleapis.com",
     "cloudfunctions.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "firebase.googleapis.com",
@@ -375,6 +377,16 @@ resource "google_service_account" "runtime" {
   display_name = "I-PACE Owners Cloud Functions runtime"
 
   depends_on = [google_project_service.required]
+}
+
+resource "google_project_iam_member" "runtime_traces" {
+  for_each = toset([
+    "roles/telemetry.tracesWriter",
+    "roles/serviceusage.serviceUsageConsumer",
+  ])
+  project = var.project_id
+  role    = each.key
+  member  = "serviceAccount:${google_service_account.runtime.email}"
 }
 
 resource "google_project_iam_member" "runtime_firestore" {

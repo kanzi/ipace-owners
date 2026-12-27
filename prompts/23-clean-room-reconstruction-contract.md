@@ -255,17 +255,17 @@ Member section. `/admin/` is the directory for individual tools; do not duplicat
 in shared navigation. Member and admin routes render compact, single-line
 `Member › current page` and `Admin › current page` secondary breadcrumbs with the active
 crumb visibly emphasised. Admin tool section crumbs link back to `/admin/`, and page headings
-do not repeat a redundant Admin eyebrow. The drawer provides My Data and Add Vehicle.
-`My Data` links to `/member/account/`, and the member email is not displayed as a header
+do not repeat a redundant Admin eyebrow. The drawer provides My Account with Vehicles, Surveys, feature-gated My story and Sign out on desktop and mobile.
+`My Account` links to `/member/account/`, and the member email is not displayed as a header
 action. The signed-out mobile
 header exposes Sign in beside the menu toggle and repeats it in the drawer for discoverability;
 both signed-out actions disappear after authentication, and the mobile header action remains
 hidden at desktop widths.
 
 The authenticated account page presents preference values as a concise summary with an explicit
-`Edit preferences` action; its editing controls are hidden until requested. Vehicle cards remain
-readable summaries. Their Edit and Delete actions open one full-width, well-spaced panel below
-the vehicle list rather than inserting a form into a narrow vehicle-card column. Deletion requires
+`Edit preferences` action; its editing controls are hidden until requested. Keep both
+exports on Account. My I-PACE Data at `/member/dashboard/` owns vehicle details,
+editing and deletion within each selected tab. Hide empty survey callouts on both pages. Deletion requires
 the typed confirmation documented in the API contract.
 
 `/admin/` is the claim-gated, tools-first landing dashboard. It links to every implemented admin
@@ -289,6 +289,8 @@ change rather than assuming it exists.
 | `POST /api/auth-diagnostics` | Public, same-origin | JSON `traceCode`, bounded `stage`, and bounded `outcome`; accept only a valid opaque support code and never accept email, Firebase tokens, URLs, exception text, or free-form client diagnostics. |
 | `POST /api/submit-join` | Optional Firebase token | `name`, `email`, required allowlisted `country`, `relationship`, `skills[]`, `consent-contact`, `consent-not-legal`, `consent-data`, and `bot-field`; save the Join record and initiate guest activation. |
 | `POST /api/submit-vehicle-basics` | Member | Optional `id` for an owned edit; otherwise `vin`, `registration`, `country`, `modelYear`, `mileage`, `ownedSince`, `firstReg`, plus optional initial `soh`, `sohDate`, `sohMileage`, `sohSource`. |
+| `GET POST DELETE /api/member/journeys` | Feature enabled and signed in | Owner-only private history, or receipt-controlled POST/DELETE of counts. |
+| `GET /api/admin/journeys` | Feature enabled and admin | Numeric totals by distance source, numeric charge limit. |
 | `POST /api/submit-soh` | Member/vehicle owner | Optional `id` for an owned edit plus `vehicleId`, `soh`, `sohDate`, `sohMileage`, `sohSource`; maintain the vehicle compatibility value. |
 | `POST /api/upsert-service-event` | Member/vehicle and record owner | `id`, `vehicleId`, `eventType`, `occurredAt`, `mileage`, `title`, `description`, `status`, `campaigns[]`, `serviceProviderId`, `serviceProviderName`, `serviceProviderPostcode`, `serviceProviderAuthorised`, `finalFixAt`, `courtesyVehicleOffered`, `courtesyVehicleProvided`, `partsDelay`, `goodwillPayment`, `milesDrivenWhilstFaulty`, `warrantyCover`, `disputeStatus`, `executiveOfficeAcknowledgedAt`, `executiveOfficeRepliedAt`, `executiveOfficeOutcome`, `executiveOfficeSatisfied`. Derive `daysToFinalFix` server-side. For Executive Office contacts, supplied acknowledgement/reply dates must be valid, non-future, and on or after `occurredAt`. |
 | `POST /api/update-member-preferences` | Member | Required allowlisted `country` and booleans `contact`, `anonymisedAnalysis`; optional non-unique `displayName`, `willingToHelp`, `pressStory`, `betaTester`, and bounded `expertise`; `betaTester` records interest in early feature testing only and does not itself grant access. Default a blank display name to the first part of the saved legal name and apply the country and preference update to every Join record sharing the authenticated email hash. |
@@ -341,7 +343,7 @@ vehicle creation and vehicle editing. Keep United Kingdom as the default.
 | `POST /api/member/survey-response` | Member | Save one validated replaceable response while live and atomically update the private count-only aggregate. Audit creation, amendment and safe rejection reason, but never selections, free text or identity. |
 | `POST /api/admin/instagram-publish` | Admin claim | Revalidate the unchanged preview and exact confirmation, then create, process and publish one organic Reel through Meta. |
 | `POST /api/admin/instagram-generate` | Admin claim | Reserve an idempotent job and start one billable eight-second 9:16 Veo operation after exact `GENERATE VIDEO` confirmation. |
-| `POST /api/admin/instagram-generation-status` | Admin claim | Poll the Vertex operation, start the supported seven-second video continuation, promote the resulting 15-second master, and return an expiring delivery path. |
+| `POST /api/admin/instagram-generation-status` | Admin claim | Poll the Vertex operation, extend only for 15-second jobs, promote the 8- or 15-second master, and return an expiring delivery path. |
 | `GET/HEAD /api/instagram-media/**` | Expiring bearer path | Validate a constant-time token hash and expiry, then range-stream the private master without exposing its GCS URI. |
 | `GET /api/public-stats` | Public | Return the anonymised aggregate schema below with five-minute public caching and last-valid-snapshot fallback. |
 | `GET /api/survey-participation` | Public | Return `{responses, generatedAt}` for the fixed published September survey only, with 60-second caching; errors are generic 503/no-store and query parameters cannot select another survey. |
@@ -428,12 +430,18 @@ keys where applicable, and `{ status, verificationLevel }` review metadata. Pres
   day counts, ownership keys, timestamps, and review metadata.
 - Member snapshots contain `identityUserId`, `email`, `generatedAt`, `joinRecords[]`,
   `vehicleRecords[]`, `batteryReadings[]`, and `serviceEvents[]`.
-- Public statistics currently use `schemaVersion: 6` and contain `generatedAt`, `joinedOwners`,
+- Public statistics currently use `schemaVersion: 7` and contain `generatedAt`, `joinedOwners`,
   `registeredMembers`,
   `ownersContributed`, `vehiclesRegistered`, `vehiclesWithSoh`, `sohReadings`,
   `serviceEventsLogged`,
-  `vehiclesWithRepeatSoh`, optional `averageReportedSoh`, optional `averageSohChange`, and
-  `{ label, count }[]` arrays for `sohDistribution` and `modelYearDistribution`.
+  `vehiclesWithRepeatSoh`, optional `averageReportedSoh`, optional `averageSohChange`,
+  optional `medianReportedSoh`, `modalReportedSoh` (all tied repeated values, empty when none),
+  `sohModeCount` (zero if no mode), and `{ label, count }[]` arrays for `sohDistribution` and
+  `modelYearDistribution`. Include `sohByMileage`, `sohByModelYear`, and
+  `sohByModelYearAndMileage` arrays of `{ label, count, averageReportedSoh, medianReportedSoh,
+  approxMedianAgeYears? }`; use exactly one latest eligible reading per car, measurement mileage,
+  approximate age from model year and measurement year, and omit cohorts under ten cars.
+  Do not restore excluded/deleted explicit measurements from a legacy embedded vehicle reading.
 
 Use Firestore timestamps for canonical timestamps and RFC 3339 JSON serialization. Optional
 values must remain absent/null rather than becoming fabricated zero measurements. Full VINs
@@ -477,6 +485,13 @@ OpenTofu executes it. It must never store a value or fingerprint in OpenTofu sta
 exists, `instagram_publishing_enabled` exposes only
 its non-secret account ID/version to the deployment workflow; the Function deployment mounts the
 fixed secret name.
+The Instagram video prompt starts blank. Optional vehicle and UK road details are editable
+  in the same field. All requested Veo stages receive the same trimmed text, no hidden creative directions
+  or negative prompt, and `personGeneration: allow_adult`. Keep review campaign-specific.
+Offer Veo 3.1 Standard, Fast and Lite in quality-to-cost order with short comments and eight-second price estimates. Validate optional `modelId`, bind it to request reuse, and retain it for polling and extension.
+Persist and return `durationSeconds` (8 by default for new jobs or 15 for the optional billable
+extension and legacy stored jobs). Bind duration to request ID, clear confirmation on changes
+and allow download of completed masters. Keep local post-production separate from publishing.
 Asynchronous campaign-video generation uses non-secret `CAMPAIGN_MEDIA_BUCKET`, `VEO_LOCATION`,
 and `VEO_MODEL_ID`, with `VEO_LOCATION` defaulting to the explicit Veo 3.1 processing region
 `us-central1`. OpenTofu must enable `aiplatform.googleapis.com`, explicitly provision the managed
@@ -573,6 +588,7 @@ the repository or an artifact archive:
 - `public/images/ipace-hero.png`;
 - `public/images/jlr-client-care-september-hero.png`;
 - `public/images/christmas-journey-2026.jpg`;
+- `public/images/seaside-journey.jpg` and `public/downloads/oxford-littlehampton.csv` for the public `/updates/90-percent-charge-limit/` article in prompt 04;
 - `public/images/september-survey-2026-hero.jpg`;
 - `public/images/jlr-next-steps-2026-hero.jpg` and
   `public/images/jlr-next-steps-2026-email.jpg`;
@@ -590,6 +606,9 @@ the repository or an artifact archive:
   `public/images/ipace-owners-card-front-hero.png`;
 - `public/images/ipace-owners-card-back-hero.svg` and
   `public/images/ipace-owners-card-back-hero.png`;
+
+Preserve `assets/instagram/christmas-letter.png` and `assets/instagram/dramatisation.png`
+for `scripts/finish-christmas-reel.sh`. Follow prompt 20 for the 8+4 second local edit and QR target.
 
 Do not preserve or reconstruct the rejected key-frame-composite launch Reel as an approved
 asset. A native temporal Veo result becomes preservation-critical only after a human has watched
@@ -729,6 +748,29 @@ rebuild:
   time, and any undocumented operator knowledge discovered by that exercise; immediately
   externalise the findings into the maintained prompts.
 
+## Support and trace correlation
+
+Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` accept signed-out sign-in problems
+only. Require a reply email and store it as unverified. Return a trace reference only. Admins
+may open an email draft manually. The calculator, Support page and footer offer “Report a bug” only. Omit the feature
+suggestion selector and send kind Bug. Existing feature requests remain readable.
+General reports require a Firebase ID
+token. POST `/api/support` binds member creates, reads and replies to the verified UID and
+a 256-bit locator from the saved link. Existing ownerless threads are admin-only. Keep the
+original incident trace or fall back to the report trace. Record only approved sign-in hosts
+and paths in diagnostics, never full links, query parameters or codes.
+
+At `/admin/support/` the server verifies an admin claim on POST `/api/admin/support` for list,
+reply, close and reopen. Keep Firestore `supportTickets` (memberThread, replyEmail, area, kind, traceId, authTrace, status,
+version, updated, messages) private and include them in restricted recovery backups.
+`supportLimits` holds transient minute counters. Never publish these collections in snapshots.
+
+Provision telemetry.googleapis.com and cloudtrace.googleapis.com plus roles/telemetry.tracesWriter and roles/serviceusage.serviceUsageConsumer
+on the runtime account before rollout. The Go Api uses OTLP, W3C context with Cloud Run fallback,
+X-Trace-Id, structured error logs and traceId on JSON errors. Keep secrets out of spans.
+To verify, run `make dev` and `VISUAL_FOCUS=support make test-visual`, then check an authorised
+staging failure in Cloud Logging using its reference. Sampling can omit spans.
+
 ## External backup and disaster-recovery boundary
 
 Prompts cannot recreate live state. Maintain separately secured, tested backups or exports
@@ -740,6 +782,111 @@ public repository.
 
 A prompt-only rebuild without those backups creates a new empty deployment. It is a product
 reconstruction, not production disaster recovery.
+
+## InControl summary boundary
+
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+
+Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dashboards.
+Keep optional `journeySummaries` and their `privateJourneys` pages keyed by vehicle ID
+outside public and member snapshots. Only explicit save sends keyed day and trip
+hashes, optional numeric return links and selected measurements. Contributions can include the four fixed distance reserve counts and matched total from prompt 16, plus optional fixed 10% arrival-charge counts before and after the cap. Private saves never change totals.
+Store optional `distanceFull` with four full-charge top-up counts in descending reserve order.
+Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
+`returns` difference to each baseline for the capped total. Require both series to be bounded
+by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
+Require all three comparison arrays together for new contributions.
+Follow prompts 15 and 16 for ownership, hashing, records and totals. Vehicle deletion removes only private records. No new bucket,
+index, secret, external service, file upload or public aggregate endpoint is required.
+
+Support overlapping app CSV batches and saved portal JSON. Follow prompt 16 for
+trip speed distributions, regeneration and browser-only energy scenarios. No native
+form submission or location lookup is allowed.
+
+For matched returns needing a top-up at 90%, simulate the gaps between recorded trips locally.
+Compare 2.3, 7, 11, 50 and 100 kW (including a 150 kW post limited to 100 kW), assuming
+90% efficiency. Model AC at constant power. For DC integrate a two-minute linear ramp
+and approximate EVKX I-PACE bands at 60/100/80/70/60/50/35 kW up to 10/40/50/60/70/80/90%
+of usable capacity, limited by the post. State the assumption of a working charger at
+each stop. Show 15-minute examples starting at 20%, all
+journeys covered and the newly affected subset. Respect trip order, reachability, the 90%
+ceiling and final reserve. Require original timings and never save breaks or change shared
+totals based on hypothetical charging. Explain availability and taper. Only show the optional
+11 kW AC comparison for known MY2021 or later, subject to onboard support and three-phase supply.
+
+Use editable UK examples in GBP/kWh: 0.2632 home (Ofgem GB Direct Debit Oct–Dec 2026),
+0.54 public below 50 kW or 0.83 from 50 kW (Zapmap PAYG Nov 2026). Preserve manual
+overrides. Include 10% charging losses in costs. Keep prices local.
+Lead with the collapsible, initially expanded “What will the 90% capacity limit mean for me?” section in the same style
+as its neighbours. Lead with “42 new return journeys now need top-ups under the 90% cap”
+using the actual additional count without a denominator. Keep the zero case, show both totals and
+place an Adjust Assumptions pill beside the labelled assumptions. Under What if I needed to get home? estimate
+direct round trips from the most frequent departure address (unique winner, at least two
+starts). Double the highest recorded outward energy per distinct destination and keep
+the selected daily reserve on arrival at either starting charge. Explain that the reserve aims to ease
+range anxiety and leave enough for an essential local trip or two.
+Head the long-drive section “Destinations over 50 miles from home”. Include recorded
+outward trips strictly over 50 miles, then
+show all destinations for context. Count distinct destinations by peak energy within
+each group. Count each long visit separately using its own energy. Include percentages
+and highlight a unique most visited long destination with repeat visits when there
+are several destinations. Never send these results or address labels.
+In Adjust assumptions provide a 5–30% Daily and home reserve slider in 1% steps.
+Default to 10% of usable capacity. Display its estimated miles or km from current
+full range while dragging and recalculate when released. Subtract the same reserve
+from both starting charges in the daily, individual distance and direct home checks. No extra mileage allowance applies.
+This local comparison is independent of the main arrival reserve. Keep address hints in memory only.
+Give each question a separate disclosure, including “Could I charge during my usual stops?”.
+Follow with Arrival Estimates, Daily Distance Check, How we counted your trips, Battery Capacity and Arrival
+Reserve, then Charging Costs. Show minimum extra charging time versus 100% for scenarios
+and repeated journeys, assuming 90% efficiency at an editable 7 kW default, capped at 100 kW.
+Default Minimum top-up to 25 percentage points of current usable capacity. Allow whole
+percentages from 0 (just enough) to 90. Apply the floor to required top-ups for costs
+and time in both scenarios, bounded by each limit. Ignore breaks that cannot supply the
+minimum or lack battery space. Keep this preference local and the arrival reserve separate.
+After analysis open the impact summary and Save options. Expand all sections toggles the
+remaining results independently of Save options. Close a previous saved summary when showing
+a new analysis. Place **Share my results** first, with an outlined **Save Privately** alongside.
+Keep **Share my results** independent of **Save Privately**. Preview the exact JSON
+body for either action as plain text without sending it or displaying credentials.
+Private history includes vehicleId, revision, rows and null summary. Use numeric
+`capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
+100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
+Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
+when available. Recompute standard day and trip counts at a 10% reserve for sharing.
+Exclude old contributions missing this baseline. Never submit the personal slider
+setting, destination counts or visit frequency. Reject extra fields. Never send trip keys, rows, assumptions or
+vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
+for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
+hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
+code alone. Store counts only, without account links. Never log codes. Keep the
+code per car in localStorage and offer explicit backup, restore and confirmed
+withdrawal. Sharing replaces counts for that code. Private history changes and
+vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
+across devices and possible identification via logs or rare counts. Admin totals
+count contributions, not unique cars.
+In the preview, distinguish same-area legs from unmatched departures from the most frequent
+starting area. For those departures with energy readings, model an equal-energy return at
+100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
+classifications from saved records and group counts. Keep daily totals unchanged.
+Explain extra charging in plain language. Put trip matching, exclusions and assumptions
+under “How we counted your trips”. Omit empty categories and keep results expanded.
+
+Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
+Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
+Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from
+84.7 kWh usable capacity, SoH and consumption. Leave the cap date unknown. Show assumptions with
+results and offer **Adjust assumptions** and **Analyse again** without reimporting or overwriting edits.
+
+Open the selected vehicle’s calculator by default once access is confirmed. Use an H2 with
+the question on a separate line. Keep it collapsible and preserve a manual collapse on
+access refresh. Only the `#journey-impact-calculator` shortcut should move focus and scroll to the calculator.
+
+Show the H572 Journey Calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
 
 ## In the press
 
@@ -758,6 +905,24 @@ In All coverage, group matching reports from newest to oldest. Each group includ
 ## Christmas open letter
 
 Reconstruct the Markdown update at `/updates/xmas-wishes-an-open-letter-to-jlr/` using the shared update layout. Preserve the seasonal headline and five evidence-backed questions in prompt 04, including the specifically disclosed Jaguar recall funding, illustrative parts-only retail pricing and the scope of LGES's H484 request, separate diagnostic and repair costs with comparison to Audi's reimbursement and Ford's issue-specific warranty extension, attribute the Stuttgart EQA judgments to published reports and distinguish the EU and UK consumer-law routes from manufacturer recalls, and place dated independent press and comparative recall article links after the group sign-off. Keep the existing Christmas image and AI illustration disclosure. No email or production publication is implied by editing the draft.
+
+Preserve the December member update’s dated 26 December additions and the fictional Oxford–Littlehampton recurring journey
+example at `/updates/90-percent-charge-limit/`: 90 kWh gross, 84.7 kWh original usable,
+separate illustrative SoH and recall-cap assumptions, corrected reserve calculation,
+the dated aggregate SoH distribution and 88.5% mean from the public Evidence Dashboard,
+the live summary of eligible-car count, mean, median and mode, and caveats about low-charge feature limitations. Preserve the new
+`/updates/jlr-hv-filings-around-the-globe/` article, its existing motorway convoy hero,
+cross-links and evidence-first regional comparison from prompt 04. These are editorial
+changes only; no member data, calculator runtime, or external integrations change.
+
+## UK company
+
+On About Us and the Participation Statement link to the Companies House entry for I-PACE
+Owners Advocacy Group Limited (17637439), incorporated on 15 December 2026 as a private
+company limited by guarantee without share capital. State that the group operates on a
+not-for-profit basis. Keep the FAQ and privacy notice consistent with incorporation.
+Distinguish speaking up for owners collectively from acting as an individual’s legal
+representative, starting proceedings or incurring costs, which require separate agreement.
 
 ## H572 homepage
 
@@ -789,3 +954,30 @@ Keep the staging deploy job serialised. For both Hosting passes use a staging-on
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
 
 On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
+
+## Instagram drafts
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.
+
+Early-access operations acceptance: `/admin/feature-testers/` enumerates all
+opted-in members across pages, allows counted approval of pending verified accounts,
+rechecks current preference server-side and preserves other claims. The prepared
+Boxing Day impact-calculator mail is restricted to opted-in, verified, enabled,
+feature-authorised and communication-consented recipients, using the existing
+exact-count, individually delivered, deduplicated confirmation flow. No automatic
+email is triggered by role approval or deployment.
+
+Keep Home and My Account as direct links with separate accessible disclosure buttons.
+Use a red Sign out button with white text in both My Account menus.
+Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus to the
+button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
+under Home. Place Support (/support/) and the add/edit contact button with the other
+Account actions. Keep support messages and replies as literal text, including URLs.

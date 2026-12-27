@@ -119,6 +119,11 @@ func DeleteVehicle(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	batch := db.Batch()
 	batch.Set(db.Collection("vehicles").Doc(vehicle.ID), deletedVehicle(vehicle, now))
+	journeys := db.Collection("journeySummaries").Doc(vehicle.ID)
+	batch.Delete(journeys)
+	for i := 0; i < journeyPages; i++ {
+		batch.Delete(journeyPage(journeys, i))
+	}
 	if err := addDeletedVehicleEvidence(r, batch, db, vehicle.ID, user.UID, now); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not delete vehicle"})
 		return

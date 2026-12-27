@@ -68,7 +68,10 @@ The public [evidence dashboard](/evidence-dashboard/) shows:
 - Aggregate counts and percentages
 - Registered-car and contributing-owner counts
 - Latest SoH and model-year distributions
-- Latest average SoH and first-to-latest change for cars with repeat readings
+- Latest mean, median and exact repeated mode(s) of reported SoH, one eligible reading per car
+- SoH mean and median by mileage at the measurement, model year and their combination, for groups of at least ten cars
+- Approximate median age at measurement (measurement year minus model year) where at least ten ages are calculable
+- First-to-latest change only for cars with repeat readings
 
 Service/fault records can already capture campaign involvement, repair duration, courtesy
 vehicle support, parts delays, warranty cover, and disputes as private member data. Public

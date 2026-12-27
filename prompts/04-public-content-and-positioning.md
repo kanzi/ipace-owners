@@ -196,14 +196,14 @@ and must remain source controlled.
 
 Keep I-PACE together on one line in rendered copy, including mixed case and plurals.
 Use 78ch for shared prose and 70ch for page introductions. Keep article padding outside
-the reading width and retain mobile gutters. Let update headlines use the full header width and balance lines on smaller screens.
+the reading width and retain mobile gutters. Let update headlines fill 100% of the available header content width (within mobile gutters), wrapping naturally rather than balancing lines prematurely. Use 4.2vw fluid sizing within the existing heading tokens so the split pane accommodates “mean” or more on the first line across platform font differences. Use compact update header padding (1.5rem above, 2rem below) at all widths.
 
 Preserve the 23 December 2026 Christmas open letter to JLR at
 `/updates/xmas-wishes-an-open-letter-to-jlr/` as public Markdown using the update layout.
 Distinguish the worldwide interim H570 count from UK reporting on the permanent
 limit. Explain why early buyers consider the different treatment of 2019–2021
 and 2022-onwards models unfair. Preserve the replacement-pack exclusions.
-Keep the Christmas wish, the return journey example and five questions on
+Use “All we want for Christmas is the car we paid for” as the title and opening wish. Keep the collective voice, the return journey example and five questions on
 unaffected replacement packs and JLR's work with LGES, alternative remedies (including Volvo, Mercedes-Benz, Porsche, Audi's LGES module monitoring and targeted replacements, the earlier UK H484 pack-replacement/buyback offer and the US MY2019 buyback), H576 data, diagnostic fees, and repair costs separately, with Audi's out-of-warranty reimbursement plan and Ford Kuga's issue-specific one-time warranty extension as comparators. Distinguish suppliers (Ford's related filing names Samsung SDI); do not infer identical defects. Quote the LGES March 2026 offering circular in paraphrase: KRW 78.7bn payment in Dec 2025 connected with Jaguar recall and KRW 103.6bn provision Nov 2024, remaining cost-allocation discussions ongoing as of circular. Distinguish payment from provision and don't assume the payee, use or subsequent settlement. Note Hyundai and GM cost-sharing precedents from the circular and LGES's September 2026 group-wide warranty provisions without implying a dedicated I-PACE fund. Link JLR's own and Britcar's indicative retail parts prices, clearly distinguishing these from actual procurement or recall costs, stock and fitted prices. Link the H484 chronology about LGES's 2024 full-pack request for the specific early-cell cohort and ask JLR how funding is allocated. Use “over 3,300 members” in the summary and opening. Attribute member numbers to group membership, not individual endorsement. Attribute fees to member reports and avoid claiming a newer part number establishes cell origin or fitment. Link the interview, recall filing and parts listing. Ask about compatibility and telematics scope without assuming either. Explain H572's reduced display maximum and high-mileage taper as described in the US filing. Ask about fair alternatives, including buyback or compensation, without asserting legal equivalence across markets. Highlight the reported Stuttgart EQA first-instance judgments 53 O 3/26 and 53 O 27/26, with AutoNext and the buyers' lawyers as sources; do not assert finality or applicability to individual I-PACE cases. Explain the broad parallel between EU Directive 2019/771 Articles 13–14 and UK CRA sections 23–24, distinguishing claims against sellers from recalls. After the sign-off, list dated recent international press coverage and related AutoNext and EV Compared comparisons with article links and link the press archive and December journey calculator update. Use the Christmas journey hero showing a right-hand-drive car travelling on the
 left, a female driver and a South Asian passenger holding gifts. Preserve the low-power
 warning, 28 mph, 42 miles of range and 43 miles to Mum. Identify the dashboard as an
@@ -226,7 +226,7 @@ know where members travel or when. Ask them to keep GPS data and journey files p
 Sharing is voluntary and the privacy details remain open. Avoid promising a final data
 schema or describing the prototype’s storage choices as policy. Invite readers to review
 and improve the code via the public GitHub repository in the article.
-Explain that H570 or H571 does not incur a second reduction. Avoid implying general availability.
+Explain that H570 or H571 does not incur a second reduction. Avoid implying general availability. Preserve the dated 26 December update linking JLR’s US H572 filing, pre-MY2022 cell-manufacturing changes, and the affected-pack exclusion after an unaffected replacement; ask why owners cannot choose a suitable replacement and who funds subsequent diagnosis and repair. Link the day-out worked example and global recall comparison, illustrating 84.7 kWh new usable capacity and the separate effects of battery health and the charge limit.
 Link the dated public figures (2,857 joins, 1,412 contributors, 1,438 cars, 1,126 MY19–21)
 and distinguish the goals of 7,000 members and 5,000 cars from InsideEVs’ mid-2024 sales count of 66,750.
 Both pieces ask owners to check country, legal name and volunteering in My Data, register
@@ -258,7 +258,7 @@ The public site should explain the group clearly, invite owners to participate, 
 The public presentation has two feature-flagged modes:
 
 - `launch` is the deployed default and focuses on recruitment. Its main navigation contains
-  Home, About, FAQ, Updates, and Join; authenticated identity/member controls remain available.
+  Home with About and FAQ, Updates, enabled Owners’ stories, In the press and guest Join. Signed-in members see My Account.
 - `full` preserves Evidence, Methodology, technical homepage sections, and extended
   data-oriented calls to action. Reviewers can select it with `?site-mode=full`; the choice
   persists in session storage. `?site-mode=launch` restores launch mode.
@@ -422,8 +422,15 @@ the live notice as a draft or placeholder; update it when implementation changes
 a recommendation for human legal/privacy review before materially expanding collection or
 changing the group's legal structure.
 
-Terms / Participation Statement should say the group is informal unless a formal organisation
-is created, the site does not provide legal advice, submitting data does not create a client
+About Us and the Participation Statement should link to the Companies House record for
+I-PACE Owners Advocacy Group Limited (17637439), incorporated on 15 December 2026.
+Describe the UK company as private, limited by guarantee without share capital. State the
+group’s not-for-profit purpose separately. Remove outdated informal status from FAQ and privacy.
+Say “We speak for members, guided by surveys and shared evidence.” Acting as an individual’s
+legal representative, starting proceedings or incurring costs requires separate agreement.
+
+The Participation Statement should explain that the site does not provide legal advice,
+submitting data does not create a client
 relationship with any lawyer, owners should submit accurate information to the best of their
 knowledge, and data may be used in anonymised aggregate reporting if consent is given. It
 should also explain that authenticated personal exports contain private information and that
@@ -518,3 +525,68 @@ Link In the press alongside Stories in navigation and the footer. Use the story 
 In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
 
 On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
+
+## Charge limit worked example
+
+Publish the 25 December 2026 Markdown update at `/updates/90-percent-charge-limit/` with
+the existing nostalgic seaside travel-poster illustration at `public/images/seaside-journey.jpg`
+(illustrative, not a depiction of the route), descriptive alt text, and a link to the Christmas
+recall chronology. Title it “What does a 90% charge limit mean for a regular family journey?” with
+nonbreaking spaces in “90% charge limit”, “a regular” and “family journey” to avoid awkward breaks or an orphaned final word.
+Use a wholly fictional recurring Oxford–Littlehampton journey to visit a retired
+relative who lives there; no personal journey or actual relative’s identity. Explicitly call the sample “two illustrative journeys in InControl format” in the article summary. Explain H570,
+H571 and H572 as one 90% comparison. Explain drop, Analyse, editable estimates and Analyse again, including the 30 mph and 40 kWh/100 miles fallbacks. Invite members to register interest in early access via Account → Edit preferences → “I want to try new member features before wider release”; distinguish opt-in from approval, link My I-PACE Data /member/dashboard/#journey-impact-calculator for approved testers once available, and explain separate private-save and contribution choices. Mention editable SoH based on a sufficiently populated same-model-year aggregate only when a member has no saved reading. Use a broader high-voltage battery campaigns eyebrow, and link the H264–H572 chronology for context; distinguish the current charge cap from earlier campaigns. Offer the fictional InControl CSV at
+`public/downloads/oxford-littlehampton.csv` with two 88-mile legs at 38 and 42 kWh/100 miles.
+Link the approximate road distance source and Jaguar’s official UK combined WLTP 35.4–40.6 kWh/100 miles; the sample averages 40, not a measured WLTP test. Cite Jaguar’s official 90 kWh gross / 84.7 kWh
+usable-new specification. Use an explicitly optimistic 95% SoH worked example: 70.4 kWh used
+across 176 miles, about 25 versus 5 miles (12.5% versus 2.8%) left and 5.2 kWh additional battery energy needed\nfor a 10% reserve of each scenario’s usable charge, aligned to Jaguar’s first low-charge warning. Explain that a one-way journey previously consuming 45% of unrestricted
+usable charge leaves zero reserve on a same-energy round trip under a 90% cap; any higher
+return energy requires charging. At 90% SoH the capped estimate falls 4.5 miles short of the drive itself;
+at 88.5% SoH it falls 7.3 miles short and 9.7 kWh short of the 10% reserve. Include sensitivity
+at 100%, 95%, 90%, 88.5% and 85% SoH; an 85% SoH capped battery has estimated usable energy
+of 64.8 kWh, 76.5% of original usable energy, and falls about 14 miles short of the drive.
+Include the dated 26 December 14:28 UTC snapshot from the public Evidence Dashboard:
+314 eligible readings for 300 of 1,735 cars, latest-per-car mean 88.5%, and four bands
+(201 at 90–100%, 72 at 80–89.9%, 20 at 70–79.9%, seven below 70%). State the voluntary,
+self-reported, consented and across-model-year sample limitations; 95% is deliberately favourable,
+90% is closer to the reported mean. Embed the shared live SoH-summary partial with latest
+eligible car count, reading count, mean, median and repeated mode(s) from the public API,
+labelled separately from the dated snapshot. Link the Evidence Dashboard for mileage, model-year
+and combined cohorts; keep the fixed journey example. Label the calculation illustrative and
+never apply degradation or cap twice. At 95% SoH the 10% charge reserve flags one new\ntop-up; at 90% SoH both need charging (8.7 kWh capped vs 1.8 kWh unrestricted), not because the cap has no impact.\nState the 90% versus 81% of unrestricted usable energy round-trip threshold; distinguish fixed charge reserves from distance reserves. Distinguish estimates
+from recorded charging stops and guaranteed usable distance. Explain the handbook-documented
+Low Power Mode and 10% warning, not a 10-mile threshold; distinguish unverified owner
+reports of cruise control or adaptive Matrix LED unavailability from documented functions.
+Cite Jaguar’s narrowly scoped 2021 H293 service action for rapid range loss and cell imbalance,
+and dated firsthand accounts, without implying H572 caused the behaviour or that every car is affected.
+Invite owners to privately record existing incidents, not reproduce them.
+
+## Global high-voltage recall filings
+
+Publish the 26 December 2026 Markdown update at `/updates/jlr-hv-filings-around-the-globe/`
+using the existing motorway convoy hero with descriptive alt text. Compare specific battery
+cohorts and remedies in China, the US, Canada, UK and other markets with direct regulatory
+links. Open with the chronological history from H264 (superseding H237/H247), H293, H420, H441, H459/H471, H484, H514/H529/H536, H570/H571/H572 and separate H576 study; note distinct H468, H508 and H448/H525 high-voltage campaigns. Distinguish service actions from safety recalls, interrelated thermal-overload remedies from unrelated HV defects, and cumulative ownership impact from proof of a common failure cause. Distinguish H484 pack replacement or repurchase, the broader US MY2019 H514/H536
+buyback and H572 software restrictions. Cite the Chinese SAMR 2024 and 2026 filings, US
+recall statute and Joyce warranty ruling, China recall and consumer rules, regional Jaguar
+warranty terms, the Finnish interim notice and LGES offering circular. Separate evidence
+of different outcomes from unproven motives; note alternative risk, batch and timing
+explanations, contested litigation and that regional counts cannot be added together.
+Position this as an industry-wide tension between safety, customer remedy, regulatory
+enforcement, litigation exposure and commercial cost. Cite LGES’s other manufacturer
+cost-sharing examples, factual JLR parent ownership, documented Tata Steel collaboration
+and planned Agratas battery investment with JLR as anchor customer; do not infer existing
+pack compatibility or complete control of the supply chain. Include factual public-interest
+context: the Agratas £380m grant and £140m recognised in FY26, the £1.5bn UKEF guarantee
+after the cyberattack (undrawn as at 30 September 2026), and attributed insurance reporting
+with JLR’s response. Do not infer that the support funded recall work or resulted from
+insurance status. Avoid unsupported political or
+personal connections and do not attribute motives as fact.
+Ask whether identical battery batches and fault histories qualify for identical remedies,
+and seek objective criteria, regulator agreement, cost/supply alternatives and funding.
+Include the UK DVSA/JLR campaign crosswalk (including distinct H448 coolant heater and
+other UK safety recalls); the EU/EEA Safety Gate alert numbers and notifying countries plus
+national follow-up examples; and the chronological NHTSA, Transport Canada, SAMR, Australia,
+Japan, Taiwan and additional verified market filing register. Label unverified records and
+missing H572 entries without asserting absence of regulatory agreement. Link the Christmas
+open letter and the day-out example; invite voluntary private member evidence.

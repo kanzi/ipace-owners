@@ -154,6 +154,13 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
 ## Command Surface
 
 - The Makefile is the shared command surface for local development and CI.
+- Keep `make dev-impact` as a loopback-only preview of the actual Account and My Data
+  calculator with a synthetic approved member and car. Keep all identity and API
+  fixtures outside published assets. Use fixed redirect destinations and a fixed
+  file map for these pages and their dependencies. Reject unknown routes. Simulate save and removal in session storage,
+  with no Firebase, external requests or real writes. Include a synthetic CSV and
+  check account navigation, calculation, save, reload and removal at mobile and
+  desktop widths with `node scripts/test-dev-impact.mjs` while the preview runs.
 - `make` and `make help` must list documented targets.
 - CI workflows should call Make targets rather than duplicating raw npm, Go, Firebase, or
   gcloud command bodies where a Make target exists.
@@ -435,6 +442,24 @@ deploy needs a new qualifying workflow event after the workflow change.
 - Show desktop and mobile admin navigation only after the signed-in user's ID-token claims contain
   `admin: true` or an `admin` role. Keep server-side `AdminData` verification authoritative.
 
+## InControl privacy regression
+
+Keep the file picker, local changeover date and scenario settings outside a native
+GET form. Check the preview URL stays unchanged and that the save payload has no
+locations, timestamps or file names. Never weaken ZAP rules to hide a query-string
+warning. The historical portal journey page may only show account settings. Support
+saved archives and app CSV batches without depending on a live portal export.
+
+On 18 December 2026 the signed-in historical journey request returned HTTP 502.
+This does not establish permanent removal. Keep the importer independent of the portal.
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+The environment writer supplies this default for legacy configurations without the key.
+Preserve explicit overrides including `off`. Verify ordinary members see no calculator
+and get 404 on the journey API. Only enabled admins can load totals.
+
 ## Smoke Tests
 
 - Smoke tests must run in the workflows that know the real deployed URL: the Firebase
@@ -626,3 +651,7 @@ reference; its table parts are not used as an input when creating exports.
 Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
 
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+## Support
+
+Apply the Telemetry and Cloud Trace API and runtime IAM changes before deployment. Search structured API failure logs by traceId when no trace was sampled. During staging rollout the first Hosting preview can briefly use the preceding API. Wait for the final Hosting refresh and smoke checks before trying a new request schema. See `22-support-and-tracing.md`.

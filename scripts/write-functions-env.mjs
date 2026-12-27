@@ -31,6 +31,7 @@ try {
   if (!featureAccess || Array.isArray(featureAccess) || typeof featureAccess !== "object") throw new Error();
   delete featureAccess["member-experiences"];
   if (!Object.hasOwn(featureAccess, "owners-stories")) featureAccess["owners-stories"] = "public";
+  if (!Object.hasOwn(featureAccess, "incontrol-journeys")) featureAccess["incontrol-journeys"] = "admin,early-adopter,member-experiences-preview";
   values.MEMBER_FEATURE_ACCESS = JSON.stringify(featureAccess);
 } catch {
   throw new Error("MEMBER_FEATURE_ACCESS must be a JSON object");
