@@ -336,3 +336,27 @@ test('charging breaks respect timing, usable headroom, arrival reserve and saved
     assert.equal(report.rates[4].covered,0);
   }
 });
+
+test('home estimates use direct journeys, distinct addresses and the highest demand per destination', async () => {
+  context.crypto = require('node:crypto').webcrypto;
+  context.TextEncoder = TextEncoder;
+  const rows = [['House','Shop',45],['House','School',15],['House','School',46],['HOUSE','Clinic',51],['Clinic','Work',60]];
+  const batch = parse([[header + ',Start location,End location', ...rows.map(([a,b,n],i) =>
+    measured('0'+(i+1)+'/02/2025','08:00','09:00',80,n)+','+a+','+b)].join('\n')]);
+  await context.window.ipaceJourneys.tagTrips(batch.trips,'test');
+  const data = mergeBatches([],[batch]);
+  assert.deepEqual({...compareReturns(data,options,100,100,0).home},{total:3,full:1,capped:2});
+  assert.doesNotMatch(JSON.stringify(data),/House|Shop|School|Clinic/);
+  assert.equal(compareReturns(mergeBatches(project(data,options),[]),options,100,100,0).home,null);
+});
+
+test('DC charging ramps up, tapers at higher charge and stops at the cap', () => {
+  const gain = context.window.ipaceJourneys.chargeGain;
+  const low = gain(100,0.25,16,80,72);
+  assert.ok(low < 22.5 && low > 16);
+  assert.ok(gain(100,0.25,52,80,72) < low);
+  assert.equal(gain(150,0.25,16,80,72),low);
+  assert.equal(gain(100,0.25,71,80,72),1);
+  assert.equal(gain(100,0,16,80,72),0);
+  assert.equal(gain(7,0.25,16,80,72),1.575);
+});

@@ -99,7 +99,7 @@ try {
     await expect(page.locator('[data-energy-headline]')).toContainText('10% of your starting charge left');
     if (process.env.IMPACT_SHOTS) await page.locator('[data-energy-settings]').screenshot({path:process.env.IMPACT_SHOTS + '/reserve' + width + '.png'});
     await page.selectOption('#j-reserve','charge20');
-    await expect(page.locator('[data-energy-headline]')).toContainText('Could I finish without charging?');
+    await expect(page.locator('[data-energy-headline]')).toContainText('H57x 90% Cap Summary');
     await expect(page.locator('[data-energy-headline]')).toContainText('20% of your starting charge left');
     await page.selectOption('#j-reserve','20');
     await expect(page.locator('[data-energy-headline]')).toContainText('20 mi left');

@@ -1283,18 +1283,24 @@ JSON arrays and the seven-column InControl format (ID, start date/time, end date
 locally. That format has no distance or energy measurements.
 For matched returns needing a top-up at 90%, simulate the gaps between recorded trips locally.
 Compare 2.3, 7, 11, 50 and 100 kW (including a 150 kW post limited to 100 kW), assuming
-90% efficiency and constant power throughout every break. Show 15-minute examples, all
+90% efficiency. Model AC at constant power. For DC integrate a two-minute linear ramp
+and approximate EVKX I-PACE bands at 60/100/80/70/60/50/35 kW up to 10/40/50/60/70/80/90%
+of usable capacity, limited by the post. State the assumption of a working charger at
+each stop. Show 15-minute examples starting at 20%, all
 journeys covered and the newly affected subset. Respect trip order, reachability, the 90%
 ceiling and final reserve. Require original timings and never save breaks or change shared
 totals based on hypothetical charging. Explain availability and taper. Only show the optional
 11 kW AC comparison for known MY2021 or later, subject to onboard support and three-phase supply.
 
-Lead with the extra journeys requiring energy to finish, then compare that same set
-against the selected reserve separately. Avoid adding the two differences. Omit the
-second comparison at zero reserve. Distinguish a calendar day's combined distance at
-fixed range from return journeys using trip energy. Show reserve comparisons before
-hypothetical trips and explain that each arrival band counts journeys.
-Order expanded panels as Charging on Your Journeys, Daily Distance Check, Battery Capacity and Arrival
+Use editable UK examples in GBP/kWh: 0.2632 home (Ofgem GB Direct Debit Oct–Dec 2026),
+0.54 public below 50 kW or 0.83 from 50 kW (Zapmap PAYG Nov 2026). Preserve manual
+overrides. Include 10% charging losses in costs. Keep prices local.
+Lead with H57x 90% Cap Summary, additional journeys to maintain the chosen reserve,
+both totals and an Adjust assumptions link. Under What if I needed to get home? estimate
+direct round trips from the most frequent departure address (unique winner, at least two
+starts). Double the highest recorded outward energy per distinct destination, without
+reserve. Keep address hints in memory only. Include usual stops and Arrival Estimates
+as subsections. Order subsequent panels as Daily Distance Check, Battery Capacity and Arrival
 Reserve, then Charging Costs. Show minimum extra charging time versus 100% for scenarios
 and repeated journeys, assuming 90% efficiency at an editable 7 kW default, capped at 100 kW.
 Default Minimum top-up to 25 percentage points of current usable capacity. Allow whole

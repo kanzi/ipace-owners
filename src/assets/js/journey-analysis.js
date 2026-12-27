@@ -54,6 +54,10 @@
   // Temporary matching hints never become enumerable trip or submission fields.
   var endpoints = new WeakMap();
   var tripTimes = new WeakMap();
+  var addresses = new WeakMap();
+  function address(value) {
+    return typeof value === 'string' ? value.toLowerCase().trim().replace(/\s+/g,' ') : '';
+  }
   function area(value) {
     if (typeof value !== 'string') return '';
     var parts = value.trim().toLowerCase().split(',');
@@ -95,6 +99,7 @@
       accept({
         start: instant(item.startDateInUserFormat, item.startTimeInUserFormat),
         end: instant(item.endDateInUserFormat, item.endTimeInUserFormat),
+        startAddress:item.startAddress, endAddress:item.endAddress,
         origin:item.startCity || item.startAddress, destination:item.endCity || item.endAddress,
         duration: item.tripDurationFormatted,
         distance: item.tripDistance,
@@ -123,6 +128,7 @@
       accept({
         start: instant(row[cols.start], cols.from === cols.start ? '' : row[cols.from]),
         end: instant(row[cols.end], cols.to === cols.end ? '' : row[cols.to]),
+        startAddress:row[cols.origin], endAddress:row[cols.destination],
         origin:row[cols.origin], destination:row[cols.destination],
         duration: row[cols.duration],
         distance: row[cols.km >= 0 ? cols.km : cols.mi],
@@ -155,6 +161,8 @@
         seen.set(key, trip);
         trips.push(trip);
       } else duplicates++;
+      var start = address(record.startAddress), finish = address(record.endAddress);
+      if (start && finish) addresses.set(trip, {start:start, finish:finish});
       var from = area(record.origin), to = area(record.destination);
       if (from && to) endpoints.set(trip, {from:from, to:to});
       if (!isFinite(trip.km)) trip.km = km;
@@ -256,6 +264,7 @@
           seen.set(trip.key, {key:trip.key, day:trip.dayKey, localDay:trip.day, savedPeriod:periods.get(trip.dayKey),
             seconds:trip.seconds, km:trip.km, energy:trip.energy, regen:trip.regen, speed:trip.speed});
         }
+        if (addresses.has(trip)) addresses.set(seen.get(trip.key), addresses.get(trip));
         if (!local.has(trip.key) || endpoints.has(trip)) {
           var leg = {start:trip.start, end:trip.end, record:seen.get(trip.key)};
           tripTimes.set(leg.record, {start:trip.start, end:trip.end});
@@ -314,14 +323,62 @@
     return data.trips.filter(function (t) { return !incomplete.has(t.day); });
   }
 
-  // Only the local import has timestamps. Simulate breaks in travel order,
-  // even when overlapping files were imported in reverse order.
-  function chargingBreaks() {
+  // The most frequent departure address is only a proxy for home. Never
+  // include the addresses or inferred routes in projected or saved data.
+  function homeReturns(trips, usable) {
+    var starts = new Map(), destinations = new Map();
+    trips.forEach(function (trip) {
+      var pair = addresses.get(trip);
+      if (pair) starts.set(pair.start, (starts.get(pair.start) || 0) + 1);
+    });
+    var home, highest = 1;
+    starts.forEach(function (n, place) {
+      if (n > highest) { home = place; highest = n; }
+      else if (n === highest) home = null;
+    });
+    if (!home || !(usable > 0)) return null;
+    trips.forEach(function (trip) {
+      var pair = addresses.get(trip);
+      if (!pair || pair.start !== home || pair.finish === home || !(trip.energy > 0)) return;
+      destinations.set(pair.finish, Math.max(destinations.get(pair.finish) || 0, trip.energy));
+    });
+    if (!destinations.size) return null;
+    var full = 0, capped = 0;
+    destinations.forEach(function (energy) {
+      if (2 * energy > usable + 1e-8) full++;
+      if (2 * energy > usable * 0.9 + 1e-8) capped++;
+    });
+    return {total:destinations.size, full:full, capped:capped};
+  }
+
+  // Illustrative I-PACE DC bands, rounded from the EVKX EV400 curve.
+  // Integrate through each band, limiting both power and available space.
+  var dcBands = [[0.1,60],[0.4,100],[0.5,80],[0.6,70],[0.7,60],[0.8,50],[0.9,35],[1,20]];
+  function chargeGain(kw, hours, remaining, usable, ceiling) {
+    var room = Math.max(0, ceiling - remaining);
+    if (kw <= 11) return Math.min(room, kw * hours * 0.9);
+    // Linear ramp from zero to the permitted power over two minutes.
+    var ramp = 2 / 60;
+    hours = hours < ramp ? hours * hours / (2 * ramp) : hours - ramp / 2;
+    var added = 0;
+    for (var i = 0; i < dcBands.length && hours > 0 && added < room; i++) {
+      var band = dcBands[i];
+      var space = Math.min(room, usable * band[0] - remaining) - added;
+      if (space <= 0) continue;
+      var power = Math.min(kw, band[1]) * 0.9;
+      var gain = Math.min(space, hours * power);
+      added += gain;
+      hours -= gain / power;
+    }
+    return added;
+  }
+
+  function chargingBreaks(usable) {
     return {assessed:0, newlyAffected:0, missing:0, stops:0, rates:[2.3,7,11,50,100].map(function (kw) {
-      return {kw:kw, covered:0, newlyCovered:0};
+      return {kw:kw, example:chargeGain(kw,0.25,usable*0.2,usable,usable*0.9), covered:0, newlyCovered:0};
     })};
   }
-  function assessBreaks(report, legs, budget, reserve, rate, measured, newlyAffected, minimum) {
+  function assessBreaks(report, legs, usable, budget, reserve, rate, measured, newlyAffected, minimum) {
     if (legs.length < 2 || legs.some(function (leg) { return !leg.time; })) {
       report.missing++;
       return;
@@ -340,7 +397,7 @@
       var remaining = budget;
       for (var n = 0; n < legs.length; n++) {
         if (n) {
-          var gain = Math.min(budget - remaining, gaps[n-1] * charger.kw * 0.9);
+          var gain = chargeGain(charger.kw, gaps[n-1], remaining, usable, budget);
           if (gain + 1e-8 >= minimum) remaining += gain;
         }
         remaining -= measured ? legs[n].energy : legs[n].km * rate;
@@ -362,7 +419,7 @@
     var usable = capacity * health / 100;
     var linked = data.trips.some(function (t) { return t.outing; });
     var minimum = usable * (minimumPercent || 0) / 100;
-    var breaks = chargingBreaks();
+    var breaks = chargingBreaks(usable);
     var journeys = new Map(), unmatched = 0;
     // Preview only. Never project inferred directions or hypothetical trips into saved records.
     var coverage = {local:0, outward:0, assessed:0, already:0, extra:0};
@@ -418,7 +475,7 @@
         var delta = Math.max(0, planned - original);
         if (limit === 100 && energy > usable * 0.9 + 1e-8) arrivalCharge10[1]++;
         if (limit === 90) {
-          if (linked && after) assessBreaks(breaks, j.legs, budget, demandAfter - energy, rate, measured, !before, minimum);
+          if (linked && after) assessBreaks(breaks, j.legs, usable, budget, demandAfter - energy, rate, measured, !before, minimum);
           if (energy > budget * 0.9 + 1e-8) arrivalCharge10[2]++;
           if (!measured || j.estimated) estimated++;
           thresholds.forEach(function (km,i) {
@@ -445,7 +502,7 @@
       }).sort(function (a,b) { return b.affected-a.affected || b.extra-a.extra; });
       return {arrivals:arrivals,limit:limit,budget:budget,over:over,extra:extra,added:added,groups:groups};
     });
-    return {linked:linked, breaks:breaks, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
+    return {linked:linked, home:homeReturns(data.trips,usable), breaks:breaks, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
       estimated:estimated, counts:counts, distanceFull:distanceFull, arrivalCharge10:arrivalCharge10, scenarios:scenarios};
   }
 
@@ -516,5 +573,5 @@
     return stats && point(stats, stats.vehiclesWithSoh, 'all-model-years') || {value:95, scope:'illustrative'};
   }
 
-  window.ipaceJourneys = {journeyAverages:journeyAverages, sohSuggestion:sohSuggestion, fullRange:fullRange, tagTrips:tagTrips, mergeBatches:mergeBatches, project:project, compareReturns:compareReturns, parse: parse, analyse: analyse, limits: limits, mile: mile};
+  window.ipaceJourneys = {chargeGain:chargeGain, journeyAverages:journeyAverages, sohSuggestion:sohSuggestion, fullRange:fullRange, tagTrips:tagTrips, mergeBatches:mergeBatches, project:project, compareReturns:compareReturns, parse: parse, analyse: analyse, limits: limits, mile: mile};
 }());

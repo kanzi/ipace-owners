@@ -58,13 +58,17 @@ The same principle applies to any regular journey: if the outward leg used 45% o
 
 Suppose you’d get back with 30 miles left from a full charge and 15 miles from a 90% charge. With a 20-mile reserve, only the 90% start requires a top-up. With a 40-mile reserve, both starts require one. The table counts that journey in both totals, so it adds nothing to the **Additional top-ups** column at 40 miles.
 
+## What if I needed to get home?
+
+We use your most frequent starting address as a guess for home. We look at direct trips from there and count each destination once. If you visited several times, we use the trip that took the most energy. We assume you turned straight back and used the same energy coming home. This comparison allows no charging or reserve. It stays on your device.
+
 ## Could you charge during a stop you already make?
 
-For return journeys that need a top-up at 90%, we check the time between trips. A 15-minute stop could add about 0.5 kWh at 2.3 kW, 1.6 kWh at 7 kW or 11.3 kWh at 50 kW. We allow 10% for losses and stop adding energy at 90%. We also check you could reach each stop and finish with your chosen reserve.
+For return journeys that need a top-up at 90%, we check the time between trips. Starting at 20%, a 15-minute stop could add about 0.5 kWh at 2.3 kW, 1.6 kWh at 7 kW or 10.5 kWh at 50 kW. We allow 10% for losses and stop adding energy at 90%. We also check you could reach each stop and finish with your chosen reserve.
 
 Under **Charging Costs**, the minimum top-up starts at 25% of your battery’s current usable capacity. For example, if you have 60 kWh available, a stop must allow you to add at least 15 kWh. At 7 kW that takes about 2 hours 23 minutes including losses. Set the minimum to 0% to count shorter stops too. Your arrival reserve stays the same.
 
-These are optimistic estimates. We assume a suitable charger is available for the whole break. Actual charging can slow down, especially near full. We model a 150 kW charger at up to 100 kW and show 11 kW AC for [I-PACEs that support it](https://media.jlr.com/archive-jaguar/news/2020/06/jaguar-i-pace-now-smarter-better-connected-and-faster-charging).
+These are optimistic estimates. We assume a suitable charger is available for the whole break. For rapid charging we assume a two-minute ramp-up and use a simplified [I-PACE charging curve](https://evkx.net/models/jaguar/i-pace/i-pace_ev400/chargingcurve/) to account for slower charging as the battery fills. Temperature, battery condition and the charger can change the actual speed. We model a 150 kW charger at up to 100 kW and show 11 kW AC for [I-PACEs that support it](https://media.jlr.com/archive-jaguar/news/2020/06/jaguar-i-pace-now-smarter-better-connected-and-faster-charging).
 
 A gap in your records doesn’t prove you charged. This comparison uses the original files on your device and leaves the group results unchanged.
 

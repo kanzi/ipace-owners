@@ -145,7 +145,7 @@ date: Last Modified
     <div data-preview hidden>
       <div data-energy-headline tabindex="-1" aria-live="polite"></div>
       <p class="journey-note" data-assumptions></p>
-      <details open><summary>Charging on Your Journeys</summary><div data-breakdown></div></details>
+      <details open><summary>What if I needed to get home?</summary><div data-breakdown></div></details>
       <div data-result tabindex="-1"></div>
       <details open data-reserve-settings>
         <summary>Battery Capacity and Arrival Reserve</summary>
@@ -173,7 +173,7 @@ date: Last Modified
       </details>
       <details open data-scenarios hidden>
         <summary>Charging Costs</summary>
-        <p class="journey-note">These settings stay on your device. Enter prices in the same currency, for example 0.90 per kWh.</p>
+        <p class="journey-note">UK examples per kWh. Home is <a href="https://www.ofgem.gov.uk/news/changes-energy-price-cap-between-1-october-and-31-december-2026">26.32p on a standard GB Direct Debit tariff</a> (Oct–Dec 2026). Public PAYG is <a href="https://www.zapmap.com/ev-stats/charging-price-index">54p below 50 kW or 83p from 50 kW</a> (Nov 2026). Enter your own rates in pounds, e.g. 0.07 for 7p. Changes stay on this device.</p>
         <div class="journey-fields">
           <div class="form-group"><label for="j-limit">Charge limit for regular journeys</label>
             <select id="j-limit"><option value="90">90%</option><option value="80">80%</option><option value="72">72%</option></select></div>
@@ -183,15 +183,15 @@ date: Last Modified
           <div class="form-group"><label for="j-minimum">Minimum top-up (%)</label>
             <input id="j-minimum" type="number" min="0" max="90" required step="1" value="25" aria-describedby="j-minimum-hint">
             <span class="form-hint" id="j-minimum-hint">Set to 0 to charge only what you need.</span></div>
-          <div class="form-group"><label for="j-home">Home price per kWh</label>
-            <input id="j-home" type="number" min="0" max="9999" step="any" placeholder="Optional"></div>
-          <div class="form-group"><label for="j-away">Public price per kWh</label>
-            <input id="j-away" type="number" min="0" max="9999" step="any" placeholder="Same currency as home"></div>
+          <div class="form-group"><label for="j-home">Home (£/kWh)</label>
+            <input id="j-home" type="number" min="0" max="9999" step="any" value="0.2632"></div>
+          <div class="form-group"><label for="j-away">Public PAYG (£/kWh)</label>
+            <input id="j-away" type="number" min="0" max="9999" step="any" value="0.54"></div>
         </div>
         <div data-repeat aria-live="polite"></div>
         <h4>Energy comparison across charge limits</h4>
         <div data-energy-report aria-live="polite"></div>
-        <p class="journey-note">Minimum extra charging time assumes constant power with 10% losses. It excludes delays and may overlap with planned stops. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start for each comparison at the selected limit. Costs assume only the extra energy is bought away from home, ignoring charging losses, fees and detours.</p>
+        <p class="journey-note">Minimum extra charging time assumes constant power with 10% losses. It excludes delays and may overlap with planned stops. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start for each comparison at the selected limit. Costs assume only the extra energy is bought away from home, allowing for 10% losses and excluding fees and detours.</p>
       </details>
     </div>
     <details data-storage hidden>
@@ -220,7 +220,7 @@ date: Last Modified
       <p data-import-error role="alert"></p>
       <p data-read role="status"></p>
       <div data-settings hidden>
-        <details data-adjust hidden>
+        <details id="journey-assumptions" data-adjust hidden>
           <summary data-edit-assumptions>Adjust assumptions</summary>
           <div class="journey-fields">
             <div class="form-group"><label for="journey-units">Distance unit</label>

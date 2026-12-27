@@ -1155,7 +1155,7 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-assumptions]')).toContainText('154 mi');
   await expect(widget.locator('[data-assumptions]')).toContainText('48 mph');
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
-  await expect(widget.locator('[data-energy-headline]')).toContainText('whether you started at 100% or 90%');
+  await expect(widget.locator('[data-energy-headline]')).toContainText('No additional top-ups');
   await expect(widget.locator('[data-energy-headline]')).not.toContainText('0 more');
   const explanation = widget.locator('[data-breakdown] details');
   await expect(explanation).toHaveJSProperty('open', false);
@@ -1164,7 +1164,8 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-breakdown]')).toContainText('without charging on this trip');
   assert.equal(writes, 0);
   await widget.locator('[data-preview]').screenshot({path:path.join(outputDir, 'journey-first-' + viewport.width + '.png')});
-  await widget.locator('[data-edit-assumptions]').click();
+  await widget.locator('[data-adjust-link]').click();
+  await expect(widget.locator('[data-edit-assumptions]')).toBeFocused();
   await widget.locator('[data-setting=range]').fill('200');
   await widget.locator('[data-setting=speed]').fill('50');
   await widget.locator('[data-setting=period]').selectOption('split');
@@ -1178,7 +1179,9 @@ async function checkJourneyImpact(viewport) {
   await page.addStyleTag({content: '.site-header {position:static !important}'});
   await expect(widget.locator('#j-reserve')).toHaveValue('charge10');
   await expect(widget.locator('[data-breakdown]')).toContainText('Could I charge during my usual stops?');
-  await expect(widget.locator('[data-breakdown]')).toContainText('22.5 kWh');
+  await expect(widget.locator('[data-breakdown]')).toContainText('ramps up over two minutes');
+  await expect(widget.locator('[data-breakdown]')).not.toContainText('22.5 kWh in 15 min');
+  await expect(widget.locator('[data-breakdown]')).toContainText('Arrival Estimates');
   const reserves = widget.locator('[data-breakdown] .journey-reserves');
   await expect(reserves.locator('thead th')).toHaveText(['Arrival reserve','At 100%','At 90%','Additional top-ups']);
   await reserves.screenshot({path:path.join(outputDir, 'journey-reserves-' + viewport.width + '.png')});
@@ -1187,18 +1190,24 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
   await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
   assert.deepEqual(await widget.locator('[data-preview] > details > summary, [data-result] > details > summary').allTextContents(),
-    ['Charging on Your Journeys','Daily Distance Check','Battery Capacity and Arrival Reserve','Charging Costs']);
+    ['What if I needed to get home?','Daily Distance Check','Battery Capacity and Arrival Reserve','Charging Costs']);
   await expect(widget.locator('[data-energy-report]')).toContainText('Minimum extra charging time at 7 kW');
   await expect(widget.locator('#j-minimum')).toHaveValue('25');
   await expect(widget.locator('#j-minimum-hint')).toContainText('16.2 kWh');
   await widget.locator('#j-minimum').fill('0');
   await expect(widget.locator('#j-minimum-hint')).toContainText('just enough');
   await widget.locator('#j-minimum').fill('25');
+  await expect(widget.locator('#j-home')).toHaveValue('0.2632');
+  await expect(widget.locator('#j-away')).toHaveValue('0.54');
   await widget.locator('#j-power').fill('150');
+  await expect(widget.locator('#j-away')).toHaveValue('0.83');
   await expect(widget.locator('[data-energy-report]')).toContainText('Minimum extra charging time at 100 kW');
   await widget.locator('#j-capacity').fill('84');
   await widget.locator('#j-home').fill('0.10');
   await widget.locator('#j-away').fill('0.80');
+  await widget.locator('#j-power').fill('7');
+  await expect(widget.locator('#j-away')).toHaveValue('0.80');
+  await expect(widget.locator('[data-energy-report]')).toContainText('£');
   await expect(widget.locator('[data-energy-report]')).toContainText('72%');
   await expect(widget.locator('[data-energy-report]')).toContainText('Cost difference');
   assert.equal(writes,0);
