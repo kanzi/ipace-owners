@@ -205,9 +205,9 @@
     }
   }
 
-  function periodFor(trip, options, change) {
-    if (trip.savedPeriod) return trip.savedPeriod;
-    return options.period === 'split' ? ((trip.localDay == null ? trip.day : trip.localDay) < change ? 'before' : 'after') : options.period;
+  function capLimitFor(trip, options, change) {
+    if (trip.savedCap !== undefined) return trip.savedCap;
+    return options.capLimit === 'split' ? ((trip.localDay == null ? trip.day : trip.localDay) < change ? 100 : 90) : Number(options.capLimit) || null;
   }
 
   // Link consecutive legs back to the most frequent departure area. A gap
@@ -243,11 +243,11 @@
 
   function mergeBatches(rows, batches) {
     var local = new Map();
-    var seen = new Map(), periods = new Map(), duplicates = 0, skipped = 0;
+    var seen = new Map(), capLimits = new Map(), duplicates = 0, skipped = 0;
     function unpack(n, factor) { return n < 0 ? NaN : n / factor; }
     rows.forEach(function (row) {
-      periods.set(row.dayKey, row.period);
-      seen.set(row.key, {key:row.key, day:row.dayKey, outing:row.outing, seconds:row.seconds, savedPeriod:row.period,
+      capLimits.set(row.dayKey, row.capLimit);
+      seen.set(row.key, {key:row.key, day:row.dayKey, outing:row.outing, seconds:row.seconds, savedCap:row.capLimit,
         km:unpack(row.metres,1000), energy:unpack(row.energyWh,1000), regen:unpack(row.regenWh,1000), speed:unpack(row.speedTenths,10)});
     });
     var overlap = batches.map(function (batch) {
@@ -261,7 +261,7 @@
             if (!isFinite(previous[field]) && isFinite(trip[field])) previous[field] = trip[field];
           });
         } else {
-          seen.set(trip.key, {key:trip.key, day:trip.dayKey, localDay:trip.day, savedPeriod:periods.get(trip.dayKey),
+          seen.set(trip.key, {key:trip.key, day:trip.dayKey, localDay:trip.day, savedCap:capLimits.get(trip.dayKey),
             seconds:trip.seconds, km:trip.km, energy:trip.energy, regen:trip.regen, speed:trip.speed});
         }
         if (addresses.has(trip)) addresses.set(seen.get(trip.key), addresses.get(trip));
@@ -286,7 +286,7 @@
     var change = instant(options.change, '00:00') / 86400000;
     function pack(n, factor) { return isFinite(n) ? Math.round(n * factor) : -1; }
     return data.trips.map(function (trip) {
-      return {...(trip.outing ? {outing:trip.outing} : {}), key:trip.key, dayKey:trip.day, seconds:trip.seconds, period:periodFor(trip, options, change),
+      return {...(trip.outing ? {outing:trip.outing} : {}), key:trip.key, dayKey:trip.day, seconds:trip.seconds, capLimit:capLimitFor(trip, options, change),
         metres:pack(trip.km,1000), energyWh:pack(trip.energy,1000), regenWh:pack(trip.regen,1000), speedTenths:pack(trip.speed,10)};
     });
   }
@@ -508,8 +508,8 @@
       estimated:estimated, counts:counts, distanceFull:distanceFull, arrivalCharge10:arrivalCharge10, scenarios:scenarios};
   }
 
-  function group(period) {
-    return { period: period, slow: 0, middle: 0, fast: 0, days: 0, extraDays: 0, longDays: 0, extraTrips: 0, longTrips: 0,
+  function group(capLimit) {
+    return { capLimit: capLimit, slow: 0, middle: 0, fast: 0, days: 0, extraDays: 0, longDays: 0, extraTrips: 0, longTrips: 0,
       bands: [0,1,2,3,4].map(function () {
         return { count: 0, metres: 0, seconds: 0, regenWh: 0, regenCount: 0, energyWh: 0, energyCount: 0, modelWh: 0 };
       }) };
@@ -522,7 +522,7 @@
     var limited = Math.round(fullMetres * 0.9);
     var speed = options.speed * factor;
     var change = instant(options.change, '00:00') / 86400000;
-    if (options.period === 'split' && !isFinite(change)) throw new Error('Choose the date the limit started.');
+    if (options.capLimit === 'split' && !isFinite(change)) throw new Error('Choose the date the limit started.');
     if (!(range >= 10000 && range <= 1000000)) throw new Error('Enter your typical range before the limit.');
     if (data.needsSpeed && options.speed && !(speed > 0 && speed <= 200)) throw new Error('Enter a realistic overall average speed.');
     var groups = new Map(), days = new Map();
@@ -531,9 +531,9 @@
       else if (metres > limited) g['extra' + suffix]++;
     }
     rangeTrips(data, options.speed).forEach(function (trip) {
-      var period = periodFor(trip, options, change);
-      if (!groups.has(period)) groups.set(period, group(period));
-      var g = groups.get(period);
+      var capLimit = capLimitFor(trip, options, change);
+      if (!groups.has(capLimit)) groups.set(capLimit, group(capLimit));
+      var g = groups.get(capLimit);
       var exactMetres = 1000 * (isFinite(trip.km) ? trip.km : speed * trip.seconds / 3600);
       var metres = Math.round(exactMetres);
       var index = limits.filter(function (n) { return metres >= Math.round(n * mile * 1000); }).length;
@@ -554,7 +554,7 @@
     });
     days.forEach(function (day) { day.group.days++; classify(day.group, Math.round(day.metres), 'Days'); });
     return { version: 1, consumptionTenths: Math.round((options.consumption || 0) * 10), unit: options.unit, range: options.range, speed: data.needsSpeed ? options.speed || 0 : 0,
-      groups: Array.from(groups.values()).sort(function (a,b) { return b.period.localeCompare(a.period); }) };
+      groups: Array.from(groups.values()).sort(function (a,b) { return (b.capLimit || 0) - (a.capLimit || 0); }) };
   }
   // Only published, thresholded aggregates are eligible; do not infer the
   // condition of an individual battery from its model year.

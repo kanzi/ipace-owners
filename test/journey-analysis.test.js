@@ -23,7 +23,7 @@ test('SoH suggestion uses published model-year median, then all-car aggregate, t
   assert.equal(suggest(null,'2021').scope,'illustrative');
 });
 
-const options = {unit:'mi', range:200, speed:50, consumption:35, period:'unknown'};
+const options = {unit:'mi', range:200, speed:50, consumption:35, capLimit:null};
 const legacy = '1234567890123,"01/04/2025","22:00","02/04/2025","00:00","Secret, Lane","Private ""building""\nroad"';
 const header = 'Start Date,Start Time,End Date,End Time,Distance (miles),Energy Used (kWh),GPS';
 const measured = (date,start,end,mi,kwh) => [date,start,date,end,mi,kwh,'Private GPS'].join(',');
@@ -48,10 +48,10 @@ test('count a round trip once per driving day and do not compound an existing ca
   const rows = [header, measured('01/01/2025','01:00','03:00',90,30),measured('01/01/2025','12:00','14:00',100,34),
     measured('02/01/2025','06:00','10:00',180,61), measured('03/01/2025','06:00','10:00',200,68),
     measured('04/01/2025','06:00','10:00',201,69)];
-  const summary = analyse(parse([rows.join('\n')]), {...options,period:'split',change:'2025-01-02'});
+  const summary = analyse(parse([rows.join('\n')]), {...options,capLimit:'split',change:'2025-01-02'});
   const [before,after] = summary.groups;
   assert.equal(summary.speed,0);
-  assert.equal(before.period,'before');
+  assert.equal(before.capLimit,100);
   assert.equal(before.extraDays,1);
   assert.equal(before.extraTrips,0);
   assert.equal(before.bands[3].energyWh,64000);
@@ -80,7 +80,7 @@ test('reject unusable files and impossible dates, prefer measured data for dupli
   assert.equal(data.duplicates,1);
   assert.equal(data.needsSpeed,false);
   assert.equal(data.trips[0].energy,15);
-  assert.throws(()=>analyse(data,{...options,period:'split',change:''}),/date/);
+  assert.throws(()=>analyse(data,{...options,capLimit:'split',change:''}),/date/);
 });
 
 test('time fields can precede dates or hold entire timestamps', () => {
@@ -152,13 +152,13 @@ test('overlapping exports merge across saves without exporting time, location or
   const combined = mergeBatches(saved, [second]);
   assert.equal(combined.trips.length, 2);
   assert.equal(combined.overlap[0], 1);
-  const rows = project(combined, {...options, period:'split',change:'2025-04-02'});
+  const rows = project(combined, {...options, capLimit:'split',change:'2025-04-02'});
   assert.equal(rows[0].key, saved[0].key);
-  assert.equal(rows[0].period, 'unknown');
-  assert.equal(rows[1].period, 'after');
+  assert.equal(rows[0].capLimit, null);
+  assert.equal(rows[1].capLimit, 90);
   assert.equal(rows[0].metres, 80467);
   assert.equal(rows[0].energyWh, 15000);
-  assert.deepEqual(Object.keys(rows[0]).sort(), ['dayKey','energyWh','key','metres','period','regenWh','seconds','speedTenths']);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['capLimit','dayKey','energyWh','key','metres','regenWh','seconds','speedTenths']);
   assert.match(rows[0].dayKey, /^[a-f0-9]{32}$/);
   assert.notEqual(rows[0].dayKey, rows[1].dayKey);
   assert.equal(mergeBatches(rows,[second]).duplicates,2);

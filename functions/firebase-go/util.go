@@ -189,7 +189,7 @@ func cors(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Vary", "Origin")
 	}
 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Ipace-Auth-Trace, traceparent, tracestate")
+	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Journey-Receipt, X-Ipace-Auth-Trace, traceparent, tracestate")
 	w.Header().Set("Access-Control-Expose-Headers", "X-Trace-Id")
 	if r.Method == http.MethodOptions {
 		w.WriteHeader(http.StatusNoContent)

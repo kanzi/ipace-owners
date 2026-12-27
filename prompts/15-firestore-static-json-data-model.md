@@ -118,7 +118,7 @@ Implemented collections:
 - `memberStories` and `storyImpactEvents`
 - `surveys` with `responses`, `metadata` and `insightAnalyses` containing `decks`
 - `communicationsConsents`, `campaignMetadata`, `instagramCampaigns` and `instagramGenerationJobs`
-- `journeySummaries` for the gated InControl preview
+- `journeySummaries` for private history and `journeyContributions` for counts
 - `emailCampaigns`; parent documents store campaign kind, name, subject, Markdown, optional
   source campaign ID, status, eligible/sent/failed/remaining totals, batch count, and timestamps.
   A `deliveries` subcollection uses only non-reversible email fingerprints as document IDs.
@@ -180,12 +180,30 @@ Update or add tests for:
 ## Journey summaries
 
 Use `journeySummaries/{vehicleId}` for revision, key identifier, page count, private-only
-flag and optional validated group contribution. Store ordered JSON bytes under
+flag and read-only legacy summary support. Store ordered JSON bytes under
 `privateJourneys/{page}` in at most ten pages of 3,000 rows. Check feature access and
 vehicle ownership, and compare the prior revision and row key prefix transactionally.
 No owner keys, files, GPS, addresses or precise journey times in storage. Keep pages out
-of snapshots and group queries. Remove them with the summary or car. Include only
-band-level regeneration, broad speed counts and fixed return comparisons as extra driving context.
+of snapshots and group queries. Remove them with the summary or car.
+
+Keep **Share my results** independent of **Save Privately**. Preview the exact JSON
+body for either action as plain text without sending it or displaying credentials.
+Private history includes vehicleId, revision, rows and null summary. Use numeric
+`capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
+100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
+Sharing sends only `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
+when available. Reject extra fields. Never send trip keys, rows, assumptions or
+vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
+for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
+hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
+code alone. Store counts only, without account links. Never log codes. Keep the
+code per car in localStorage and offer explicit backup, restore and confirmed
+withdrawal. Sharing replaces counts for that code. Private history changes and
+vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
+across devices and possible identification via logs or rare counts. Admin totals
+count contributions, not unique cars.
+
 Optional row field `outing` points to the one-based import index of the first leg
 of a linked return. Require a self-referencing first leg and at least two rows.
 A contribution may include `returns`, five integers comprising matched comparable
@@ -194,8 +212,7 @@ Store optional `distanceFull` with four full-charge top-up counts in descending 
 Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
 `returns` difference to each baseline for the capped total. Require both series to be bounded
 by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
-For admin comparisons, sum `pairedReturns` only from summaries with baselines. Retain overall
-`returns` for compatibility. Show dashes for unavailable totals in legacy-only summaries.
+Require all three comparison arrays together for new contributions.
 Each count is independent and bounded by the matched total. Aggregate by distance
 source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
 

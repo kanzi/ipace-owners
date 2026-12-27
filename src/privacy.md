@@ -42,20 +42,25 @@ Depending on what you choose to provide, we may collect:
   an administrator's separate identity-verification decision.
 - Vehicle registration, country, model year, mileage, ownership dates, and the final six
   characters of a VIN.
-- Optional InControl journeys linked to your vehicle. When you choose to save, we keep
-  numbered journeys with duration, charge-limit period and available distance, average
+- **Save Privately** links InControl journeys to your account and vehicle. If you choose this, we keep
+  numbered journeys with duration, charge limit and available distance, average
   speed, energy used and energy regenerated. Keyed hashes let us match overlapping
   exports and group trips by day. We use city or address labels in your browser to
   match return journeys. We store a number linking the legs of each matched return. These records are personal data. Your original
   files, locations, exact dates, clock times and changeover date stay on your device.
   We can associate trips with one another and with your car.
-- **Save privately for later** keeps journeys out of group totals and withdraws any
-  previous contribution for this car. **Save journeys and contribute** also stores
-  your range, units, speed or consumption assumptions and totals by distance band
-  and period for the admin group report. We include the number of matched returns
-  analysed, how many fall below a 10% charge reserve before and after the cap, and how many newly need a top-up at 40, 20, 10 and zero miles of reserve.
-  Your chosen reserve, prices and battery settings stay local. Remove saved journeys under My Data or delete the vehicle to erase both
-  the records and their contribution.
+  Delete saved journeys or the vehicle to remove these records.
+- **Share my results** sends counts of trips, days and top-ups by charge limit,
+  whether distances were estimated, and return journey comparisons at fixed reserves.
+  We check your sign-in. The shared record contains no account or vehicle ID,
+  trip identifiers or individual journeys. Request logs and distinctive totals
+  could still identify you. Admins see group totals.
+- Your browser keeps a random private code for each car you share. We receive it
+  separately and store its hash to replace or withdraw those counts. Keep a copy
+  under **Manage shared results**. Anyone with calculator access and the code
+  can change or withdraw your contribution. Use it on a new device to avoid duplicates.
+  We can’t recover it from your account. Saving or deleting private records leaves
+  shared counts unchanged. Withdraw before deleting your car or account.
 - Battery State of Health readings, measurement dates, mileage, and source.
 - Service, fault, repair, recall, and inspection records, including notes, campaigns,
   status, service-provider name and postcode, fix duration, courtesy vehicle information,

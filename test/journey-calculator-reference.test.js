@@ -14,7 +14,7 @@ const {compareReturns, fullRange, analyse, parse} = context.window.ipaceJourneys
 // Budget = new usable kWh × SoH × starting charge. With a 10% reserve, 90% of
 // that budget is available for driving, so the 90% cap allows 81% of full usable
 // energy for the trip. The extra kWh is the difference between the two shortfalls.
-const options = {unit:'mi', range:200, speed:0, consumption:0, period:'unknown'};
+const options = {unit:'mi', range:200, speed:0, consumption:0, capLimit:null};
 const reference = [
   {name:'10% reserve: 1 Wh below capped threshold', energy:80.999, fraction:0.1,
     expected:[[100,0,0,0],[90,0,0,0],[80,1,1,8.999],[72,1,1,16.199]], warning:[1,0,0]},

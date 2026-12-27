@@ -86,12 +86,24 @@ try {
     expect(await page.evaluate(() => sessionStorage.getItem('local-impact-summary'))).toBeNull();
     await page.click('[data-expand-results]');
     await page.click('[data-save]');
-    await expect(page.locator('[data-saved]')).toContainText('180 mi');
+    await expect(page.locator('[data-status]')).toContainText('Results shared');
+    expect(await page.evaluate(() => sessionStorage.getItem('local-impact-summary'))).toBeNull();
+    const counts = await page.evaluate(() => sessionStorage.getItem('local-impact-counts'));
+    expect(JSON.parse(counts).groups[0].trips).toBe(3);
+    expect(counts).not.toMatch(/vehicle|rows|key|revision|speed|seconds/i);
+    await page.click('[data-private-save]');
+    await expect(page.locator('[data-saved]')).toContainText('Saved privately');
     const saved = await page.evaluate(() => sessionStorage.getItem('local-impact-summary'));
     expect(saved).not.toMatch(/sample.csv|1000000000001|01\/02\/2025|08:00|Start|Stop/);
     await page.reload();
     await dropSample();
     await expect(page.locator('[data-read]')).toContainText('3 saved · 1 new');
+    await page.click('[data-calculate]');
+    // Private rows do not persist assumptions. Recreate the comparison locally.
+    await page.click('[data-edit-assumptions]');
+    await expect(page.locator('#journey-speed')).toHaveValue('30');
+    await page.fill('#journey-speed','50');
+    await page.fill('#journey-range','200');
     await page.click('[data-calculate]');
     await page.click('[data-expand-results]');
     await page.fill('#j-capacity','84');
@@ -125,7 +137,7 @@ try {
       }
     }
     page.once('dialog', dialog => dialog.accept());
-    await page.click('[data-saved] summary');
+
     await page.click('[data-remove]');
     await expect(page.locator('[data-saved]')).toBeEmpty();
     await page.reload();
@@ -146,7 +158,7 @@ try {
     await page.click('[data-calculate]');
     await expect(page.locator('[data-assumptions]')).toContainText('184 mi');
     await page.click('[data-edit-assumptions]');
-    await page.selectOption('#journey-period', 'after');
+    await page.selectOption('#journey-cap-limit', '90');
     await page.click('[data-calculate]');
     await page.click('[data-expand-results]');
     await page.click('[data-private-save]');
@@ -157,7 +169,7 @@ try {
     await page.click('[data-edit-assumptions]');
     await page.fill('#journey-range', '200');
     await page.click('[data-calculate]');
-    await expect(page.locator('[data-result]')).toContainText('Already limited');
+    await expect(page.locator('[data-result]')).toContainText('90% cap');
     await page.click('[data-expand-results]');
     await page.fill('#j-capacity', '84');
     await expect(page.locator('[data-energy-report]')).toContainText('72%');

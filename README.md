@@ -67,10 +67,10 @@ This builds the site once. Restart after edits. Set `IMPACT_PORT` to change the 
    You can also choose your own InControl CSV batches or portal JSON.
 2. Choose **Analyse**, then **Adjust assumptions**. For the sample, enter 200 miles and 50 mph and choose **Analyse again**.
    The 90% range is 180 miles. One of two driving days falls between the two ranges.
-3. Share the sample results, refresh and check the expanded saved summary. Remove it to reset the test.
+3. Simulate sharing. Refresh to verify no trips were saved. Use Save Privately to test restoring trips.
 
 The member, feature approval and EXAMPLE car are simulated. The actual dashboard,
-parser and calculator run in your browser. Saved records and any summary use tab session
+parser and calculator run in your browser. Saved records and simulated counts use tab session
 storage. The preview has no Firebase sign-in, Go API, group contribution or other
 account editing. Use staging to check those services. With the preview running,
 `node scripts/test-dev-impact.mjs` exercises the flow at mobile and desktop widths.
@@ -1314,12 +1314,23 @@ minimum or lack battery space. Keep this preference local and the arrival reserv
 After analysis open the impact summary and Save options. Expand all sections toggles the
 remaining results independently of Save options. Close a previous saved summary when showing
 a new analysis. Place **Share my results** first, with an outlined **Save Privately** alongside.
-Explain the value of sharing, account storage for both choices and withdrawal on private save.
-Keep sharing explicit. Confirm withdrawal before replacing a contribution with a private save.
-Offer a collapsed preview built from the same request body as saving. Show readable JSON
-as plain text with a preview-only choice between available modes. Include vehicle ID, revision,
-projected rows and summary (null for private). Never show authentication headers or matching
-secrets. Previewing must send nothing. Clear stale previews when inputs or records change.
+Keep **Share my results** independent of **Save Privately**. Preview the exact JSON
+body for either action as plain text without sending it or displaying credentials.
+Private history includes vehicleId, revision, rows and null summary. Use numeric
+`capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
+100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
+Sharing sends only `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
+when available. Reject extra fields. Never send trip keys, rows, assumptions or
+vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
+for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
+hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
+code alone. Store counts only, without account links. Never log codes. Keep the
+code per car in localStorage and offer explicit backup, restore and confirmed
+withdrawal. Sharing replaces counts for that code. Private history changes and
+vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
+across devices and possible identification via logs or rare counts. Admin totals
+count contributions, not unique cars.
 In the preview, distinguish same-area legs from unmatched departures from the most frequent
 starting area. For those departures with energy readings, model an equal-energy return at
 100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
@@ -1381,8 +1392,7 @@ the exported local clock times and can be affected by clock changes.
 
 Only explicit saving sends selected fields to `POST /api/member/journeys?history=1`.
 GET and DELETE take `vehicleId`. All methods check feature access and ownership.
-Private saving keeps up to 30,000 journeys per vehicle and withdraws any previous
-contribution. Contributing also replaces the per-car summary. No file, GPS, address,
+Private saving keeps up to 30,000 journeys per vehicle. No file, GPS, address,
 raw date, time of day or time offset is submitted. Keyed day and journey hashes
 match repeat imports. Treat the resulting records as personal data.
 The admin dashboard reads aggregate summaries via `GET /api/admin/journeys`.
@@ -1396,8 +1406,7 @@ Store optional `distanceFull` with four full-charge top-up counts in descending 
 Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
 `returns` difference to each baseline for the capped total. Require both series to be bounded
 by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
-For admin comparisons, sum `pairedReturns` only from summaries with baselines. Retain overall
-`returns` for compatibility. Show dashes for unavailable totals in legacy-only summaries.
+Require all three comparison arrays together for new contributions.
 Each count is independent and bounded by the matched total. Aggregate by distance
 source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
 

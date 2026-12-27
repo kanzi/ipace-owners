@@ -121,11 +121,13 @@ erDiagram
         boolean privateOnly
         string keyID
         string vehicleId PK "document key"
-        int version
-        string unit
-        int range
-        int speed
-        int consumptionTenths
+    }
+    journeyContributions {
+        string receiptHash PK
+        boolean estimated
+        list returns
+        list arrivalCharge10
+        list distanceFull
         list groups
     }
     batteryReadings {
@@ -369,29 +371,35 @@ sequenceDiagram
     Owner->>Browser: Select or drop overlapping CSV or JSON exports
     Browser->>Browser: Match times, merge duplicates and link return journeys locally
     Browser-->>Owner: Show range, energy and cost scenarios locally
-    opt Owner chooses Save
-        Browser->>API: ID token, car, revision, keyed records and optional summary
+    opt Owner chooses Save Privately
+        Browser->>API: ID token, car, revision, keyed records
         API->>API: Verify sign-in, feature access and schema
         API->>DB: Read vehicle ownership in transaction
         alt Own vehicle
-            API->>DB: Check revision, save pages and replace optional totals
-            API-->>Browser: Saved records and optional summary
+            API->>DB: Check revision, save private pages
+            API-->>Browser: Saved records
         else Missing or other vehicle
             API-->>Browser: Unavailable
         end
     end
+    opt Owner shares or withdraws independently
+        Browser->>API: ID token, private code and counts for sharing
+        API->>API: Verify access and schema
+        API->>DB: Replace or delete counts by hash of code
+    end
     Admin->>API: Request group totals
     API->>API: Verify admin and feature access
-    API->>DB: Read saved summaries
+    API->>DB: Read contributions only
     API-->>Admin: Separate reported and estimated distance groups
 ```
 
 | Location | Contents |
 |---|---|
 | Browser only | Original files, coordinates or addresses if present, trip IDs, timestamps, first limited date, capacity, battery health, reserve and prices. |
-| Private `journeySummaries/{vehicleId}/privateJourneys/{page}` | Ordered records with keyed hashes of day and start/end pair, optional numeric return link, limit period, duration and available metres, speed, energy and regeneration. Up to ten pages of 3,000. |
-| Private `journeySummaries/{vehicleId}` | Revision, page count, key identifier and private-only flag. At most one summary per car. Version, units, full range, estimation settings, before/after or unknown period, trip and driving-day impact counts, speed groups and five distance bands. Bands hold trip counts, distance, elapsed time, energy, recovery, coverage and modelled energy. |
-| Admin report | Combined counts and band totals. No per-car IDs in the response. Small groups can still be revealing. The saved summary remains linkable to an owner through the vehicle. |
+| Private `journeySummaries/{vehicleId}/privateJourneys/{page}` | Ordered records with keyed hashes of day and start/end pair, optional numeric return link, capLimit, duration and available metres, speed, energy and regeneration. Up to ten pages of 3,000. |
+| Private `journeySummaries/{vehicleId}` | Revision, page count, key identifier and private-only flag. Legacy summaries remain owner-only. |
+| `journeyContributions/{receiptHash}` | Counts grouped by numeric charge limit and a distance estimation flag. No owner, vehicle or journey keys. Browser keeps the code per car. Withdraw by code separately before removing the car or account. |
+| Admin report | Combined counts by source and charge limit. Small groups can still be revealing. |
 
 Contributions include the matched return count and extra top-up counts at 40, 20, 10 and zero miles of reserve. It cannot locate stops or establish what someone paid. The optional energy scenarios stay in memory. See the [parser](../src/assets/js/journey-analysis.js), [widget](../src/assets/js/journey-widget.js) and [storage and authorisation](../functions/firebase-go/journeys.go).
 

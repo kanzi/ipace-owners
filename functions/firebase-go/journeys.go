@@ -87,6 +87,10 @@ func (s journeySummary) valid() bool {
 			return false
 		}
 	}
+	return s.validReturns()
+}
+
+func (s journeySummary) validReturns() bool {
 	if s.Returns != nil {
 		if len(s.Returns) != 5 || s.Returns[0] < 1 || s.Returns[0] > 15000 {
 			return false
@@ -146,16 +150,15 @@ func MemberJourneys(w http.ResponseWriter, r *http.Request) {
 	if !requireMemberFeature(w, user, journeyFeature) {
 		return
 	}
+	if r.URL.Query().Has("contribution") {
+		submitJourneyCounts(w, r)
+		return
+	}
 	var input journeyRequest
 	if r.Method == "POST" {
-		limit := int64(8192)
-		history := r.URL.Query().Get("history") == "1"
-		if history {
-			limit = 7 << 20
-		}
-		r.Body = http.MaxBytesReader(w, r.Body, limit)
-		if decodeJSON(r, &input) != nil || !input.valid(history) {
-			writeJSON(w, 400, map[string]string{"error": "Invalid journey summary"})
+		r.Body = http.MaxBytesReader(w, r.Body, 7<<20)
+		if r.URL.Query().Get("history") != "1" || decodeJSON(r, &input) != nil || !input.valid() {
+			writeJSON(w, 400, map[string]string{"error": "Invalid private history"})
 			return
 		}
 	} else {
@@ -209,105 +212,6 @@ func storeJourneys(ctx context.Context, uid, method string, input journeyRequest
 	return result, err
 }
 
-type journeyTotals struct {
-	DistanceFull    []int64        `json:"distanceFull,omitempty"`
-	PairedReturns   []int64        `json:"pairedReturns,omitempty"`
-	Returns         []int64        `json:"returns,omitempty"`
-	ArrivalCharge10 []int64        `json:"arrivalCharge10,omitempty"`
-	Vehicles        int            `json:"vehicles"`
-	Groups          []journeyGroup `json:"groups"`
-}
-
-func aggregateJourneys(summaries []journeySummary) map[string]*journeyTotals {
-	totals := map[string]*journeyTotals{}
-	for _, summary := range summaries {
-		if !summary.valid() {
-			continue
-		}
-		source := "measured"
-		if summary.Speed > 0 {
-			source = "estimated"
-		}
-		if totals[source] == nil {
-			totals[source] = &journeyTotals{Groups: []journeyGroup{}}
-		}
-		t := totals[source]
-		t.Vehicles++
-		if summary.Returns != nil {
-			if t.Returns == nil {
-				t.Returns = make([]int64, 5)
-			}
-			for i, n := range summary.Returns {
-				t.Returns[i] += n
-			}
-		}
-		// Only compare like-for-like totals when older contributions lack baselines.
-		if summary.DistanceFull != nil {
-			if t.DistanceFull == nil {
-				t.DistanceFull = make([]int64, 4)
-				t.PairedReturns = make([]int64, 5)
-			}
-			for i, n := range summary.DistanceFull {
-				t.DistanceFull[i] += n
-			}
-			for i, n := range summary.Returns {
-				t.PairedReturns[i] += n
-			}
-		}
-		if summary.ArrivalCharge10 != nil {
-			if t.ArrivalCharge10 == nil {
-				t.ArrivalCharge10 = make([]int64, 3)
-			}
-			for i, n := range summary.ArrivalCharge10 {
-				t.ArrivalCharge10[i] += n
-			}
-		}
-		for _, g := range summary.Groups {
-			var target *journeyGroup
-			for i := range t.Groups {
-				if t.Groups[i].Period == g.Period {
-					target = &t.Groups[i]
-					break
-				}
-			}
-			if target == nil {
-				t.Groups = append(t.Groups, journeyGroup{Period: g.Period, Bands: make([]journeyBand, 5)})
-				target = &t.Groups[len(t.Groups)-1]
-			}
-			target.Slow += g.Slow
-			target.Middle += g.Middle
-			target.Fast += g.Fast
-			target.Days += g.Days
-			target.ExtraDays += g.ExtraDays
-			target.LongDays += g.LongDays
-			target.ExtraTrips += g.ExtraTrips
-			target.LongTrips += g.LongTrips
-			for i, b := range g.Bands {
-				a := &target.Bands[i]
-				a.Count += b.Count
-				a.Metres += b.Metres
-				a.Seconds += b.Seconds
-				a.EnergyCount += b.EnergyCount
-				a.EnergyWh += b.EnergyWh
-				a.ModelWh += b.ModelWh
-				a.RegenWh += b.RegenWh
-				a.RegenCount += b.RegenCount
-			}
-		}
-	}
-	return totals
-}
-
-var readJourneySummaries = func(ctx context.Context) ([]journeySummary, error) {
-	db, err := firestoreClient(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var summaries []journeySummary
-	err = readCollection(ctx, db.Collection("journeySummaries").Query, &summaries)
-	return summaries, err
-}
-
 func AdminJourneys(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	if cors(w, r) || rejectDisallowedOrigin(w, r) {
@@ -329,10 +233,10 @@ func AdminJourneys(w http.ResponseWriter, r *http.Request) {
 	if !requireMemberFeature(w, user, journeyFeature) {
 		return
 	}
-	summaries, err := readJourneySummaries(r.Context())
+	summaries, err := readJourneyCounts(r.Context())
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": "Journey totals unavailable"})
 		return
 	}
-	writeJSON(w, 200, aggregateJourneys(summaries))
+	writeJSON(w, 200, aggregateCounts(summaries))
 }

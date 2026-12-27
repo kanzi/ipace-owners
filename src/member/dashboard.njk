@@ -208,16 +208,16 @@ date: Last Modified
     </div>
     <details data-storage hidden>
       <summary>Save options</summary>
-      <p id="journey-share-note" class="journey-note" data-contribution-note><strong>Help us show how the cap affects owners.</strong> If these estimates reflect your driving, please share your results. Your summary will count towards the group statistics.</p>
-      <p id="journey-save-note" class="journey-note">You’re welcome to save privately. This also withdraws any previous contribution for this car.</p>
-      <p class="journey-note">Both options save journey records to your account, linked to your car. Your original files, addresses, exact dates and times stay on this device.</p>
+      <p id="journey-share-note" class="journey-note" data-contribution-note><strong>Help us show how the cap affects owners.</strong> Share counts of trips, days and top-ups by charge limit. We keep these separate from your account and car. Sharing again replaces your previous counts using a private code kept in this browser.</p>
+      <p id="journey-save-note" class="journey-note"><strong>Want to come back later?</strong> Save individual journeys to your account for this car. Saving privately leaves shared counts unchanged.</p>
+      <p class="journey-note">Your files, addresses, dates and times stay on this device. Shared before on another device? Use your code below first to avoid counting twice.</p>
       <div class="journey-save-actions">
         <button class="btn btn--primary" data-save type="button" aria-describedby="journey-share-note">Share my results</button>
         <button class="btn btn--secondary" data-private-save type="button" aria-describedby="journey-save-note">Save Privately</button>
       </div>
       <details data-payload>
         <summary>Preview exactly what we’ll send</summary>
-        <p class="journey-note">Nothing is sent until you choose a save button. Both options include your vehicle ID, record version and trips in order. Each trip includes its duration, charge limit period and available distance, speed, energy and regeneration. Coded identifiers match trips and days across files. Return journeys have a linking number.</p>
+        <p class="journey-note">This is the request body. Both choices use your sign-in token. Sharing also sends your private code in a separate header. We store a fingerprint of the code to manage your contribution.</p>
         <label for="journey-preview-mode">Preview only</label>
         <select id="journey-preview-mode">
           <option value="share">Share my results</option>
@@ -226,6 +226,14 @@ date: Last Modified
         <p class="journey-note" data-payload-description></p>
         <pre tabindex="0" aria-label="Data to send as JSON" data-payload-json></pre>
       </details>
+    </details>
+    <details data-manage>
+      <summary>Manage shared results</summary>
+      <p class="journey-note">Keep a copy of your private code. Anyone with calculator access and this code can replace or withdraw your counts. If you lose it, we can’t find them by account. Withdraw before deleting your car or account.</p>
+      <div class="cluster">
+        <button class="btn btn--secondary btn--sm" type="button" data-code>Use existing code</button>
+        <button class="btn btn--secondary btn--sm" type="button" data-withdraw hidden>Withdraw shared results</button>
+      </div>
     </details>
     <button class="btn btn--secondary btn--sm" data-clear type="button" hidden>Discard preview</button>
     <p data-status role="status"></p>
@@ -264,18 +272,20 @@ date: Last Modified
               <input type="number" id="journey-speed" data-setting="speed" min="1" max="124" aria-describedby="journey-speed-note">
               <span class="form-hint" id="journey-speed-note">Clear this to exclude days with missing distances.</span>
             </div>
-            <div class="form-group"><label for="journey-period">When did the 90% limit apply to these new journeys?</label>
-              <select id="journey-period" data-setting="period">
+            <div class="form-group"><label for="journey-cap-limit">What charge limit applied to these trips?</label>
+              <select id="journey-cap-limit" data-setting="capLimit">
                 <option value="unknown">I’m not sure</option>
-                <option value="before">No limit yet</option>
-                <option value="after">Already limited</option>
-                <option value="split">From a certain date</option>
+                <option value="100">100% (no limit)</option>
+                <option value="90">90%</option>
+                <option value="80">80%</option>
+                <option value="72">72%</option>
+                <option value="split">100% until a date, then 90%</option>
               </select>
-              <span class="form-hint">Include any H570 or H571 limit. Saved days keep their original classification.</span>
+              <span class="form-hint">Saved days keep their original limit. We always compare 100% with 90%.</span>
             </div>
             <div class="form-group" data-change hidden><label for="journey-change">First day with the limit</label>
               <input type="date" id="journey-change" data-setting="change">
-              <span class="form-hint">Your chosen date stays here. We save the period for each journey.</span>
+              <span class="form-hint">Your chosen date stays here. We use it to assign a charge limit to each journey.</span>
             </div>
           </div>
           <p class="journey-note" data-health-report aria-live="polite"></p>

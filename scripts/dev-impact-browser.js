@@ -17,9 +17,9 @@
   const template = document.getElementById('journey-template');
   if (template) {
     template.content.querySelector('.journey-note').after(notice);
-    template.content.querySelector('[data-save]').textContent = 'Save in this tab';
+    template.content.querySelector('[data-save]').textContent = 'Simulate sharing';
     template.content.querySelector('[data-contribution-note]').textContent =
-      'Local preview only. Saving keeps journeys and their summary in this tab and does not contribute to group statistics.';
+      'Local preview only. Sharing keeps counts in this tab. Save Privately keeps individual journeys here too.';
   } else {
     notice.textContent = 'Local preview · Account changes and downloads are unavailable.';
     document.querySelector('main').prepend(notice);
@@ -39,6 +39,11 @@
       if (path === '/api/member/features') return Response.json({features: {'incontrol-journeys': true}});
       if (path === '/api/member/notifications') return Response.json({dismissed: []});
       if (path === '/api/member/surveys') return Response.json({surveys: []});
+    }
+    if (String(url) === '/api/member/journeys?contribution=1') {
+      if (method === 'POST') sessionStorage.setItem('local-impact-counts', options.body);
+      if (method === 'DELETE') sessionStorage.removeItem('local-impact-counts');
+      return Response.json({ok:true});
     }
     if (path === '/api/member/journeys') {
       if (method === 'POST') sessionStorage.setItem(key, options.body);

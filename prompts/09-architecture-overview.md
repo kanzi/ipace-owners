@@ -144,8 +144,8 @@ shows a survey notice unless a survey is open or upcoming.
 | `POST /api/auth-diagnostics` | `AuthDiagnostics` | No, same-origin | Record bounded, PII-free passwordless lifecycle events under the opaque browser-session support code. |
 | `POST /api/submit-join` | `SubmitJoin` | Optional | Save Join submission; send email link for guests. |
 | `POST /api/submit-vehicle-basics` | `SubmitVehicleBasics` | Member | Create or edit one owned vehicle basics record; creation may include an initial SoH reading. |
-| `GET POST DELETE /api/member/journeys` | `MemberJourneys` | Feature enabled and vehicle owner | Load, save privately, contribute or delete per-car records and totals. |
-| `GET /api/admin/journeys` | `AdminJourneys` | Feature enabled and admin | Numeric totals by distance source, limit period and distance band. |
+| `GET POST DELETE /api/member/journeys` | `MemberJourneys` | Feature enabled and signed in | Owner-only private history, or receipt-controlled POST/DELETE of counts. |
+| `GET /api/admin/journeys` | `AdminJourneys` | Feature enabled and admin | Numeric totals by distance source, numeric charge limit. |
 | `POST /api/submit-soh` | `SubmitSOH` | Member | Create or edit an owned SoH reading after verifying vehicle ownership. |
 | `POST /api/upsert-service-event` | `UpsertServiceEvent` | Member | Add or edit an owned vehicle's service/fault timeline record. |
 | `POST /api/update-member-preferences` | `UpdateMemberPreferences` | Member | Update country, the non-unique display name, volunteering choices, contact consent and anonymised-analysis consent for all Join records of the signed-in email. |
@@ -541,12 +541,23 @@ minimum or lack battery space. Keep this preference local and the arrival reserv
 After analysis open the impact summary and Save options. Expand all sections toggles the
 remaining results independently of Save options. Close a previous saved summary when showing
 a new analysis. Place **Share my results** first, with an outlined **Save Privately** alongside.
-Explain the value of sharing, account storage for both choices and withdrawal on private save.
-Keep sharing explicit. Confirm withdrawal before replacing a contribution with a private save.
-Offer a collapsed preview built from the same request body as saving. Show readable JSON
-as plain text with a preview-only choice between available modes. Include vehicle ID, revision,
-projected rows and summary (null for private). Never show authentication headers or matching
-secrets. Previewing must send nothing. Clear stale previews when inputs or records change.
+Keep **Share my results** independent of **Save Privately**. Preview the exact JSON
+body for either action as plain text without sending it or displaying credentials.
+Private history includes vehicleId, revision, rows and null summary. Use numeric
+`capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
+100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
+Sharing sends only `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
+when available. Reject extra fields. Never send trip keys, rows, assumptions or
+vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
+for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
+hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
+code alone. Store counts only, without account links. Never log codes. Keep the
+code per car in localStorage and offer explicit backup, restore and confirmed
+withdrawal. Sharing replaces counts for that code. Private history changes and
+vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
+across devices and possible identification via logs or rare counts. Admin totals
+count contributions, not unique cars.
 In the preview, distinguish same-area legs from unmatched departures from the most frequent
 starting area. For those departures with energy readings, model an equal-energy return at
 100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
@@ -565,19 +576,16 @@ access refresh. Only the `#journey-impact-calculator` shortcut should move focus
 Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dashboards.
 Keep optional `journeySummaries` and their `privateJourneys` pages keyed by vehicle ID
 outside public and member snapshots. Only explicit save sends keyed day and trip
-hashes, optional numeric return links and selected measurements. Contributions can include the four fixed distance reserve counts and matched total from prompt 16, plus optional fixed 10% arrival-charge counts before and after the cap. Private saves exclude this car from totals.
+hashes, optional numeric return links and selected measurements. Contributions can include the four fixed distance reserve counts and matched total from prompt 16, plus optional fixed 10% arrival-charge counts before and after the cap. Private saves never change totals.
 Store optional `distanceFull` with four full-charge top-up counts in descending reserve order.
 Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
 `returns` difference to each baseline for the capped total. Require both series to be bounded
 by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
-For admin comparisons, sum `pairedReturns` only from summaries with baselines. Retain overall
-`returns` for compatibility. Show dashes for unavailable totals in legacy-only summaries.
-Follow prompts 15 and 16 for ownership, hashing, records and totals. Explicit save
-replaces a contribution. Vehicle deletion removes it in the same batch. No new bucket,
+Require all three comparison arrays together for new contributions.
+Follow prompts 15 and 16 for ownership, hashing, records and totals. Vehicle deletion removes only private records. No new bucket,
 index, secret, external service, file upload or public aggregate endpoint is required.
 
-App CSVs and portal JSON are local inputs only. Persist non-geographic speed bands
-and recovered energy totals. Exclude personal scenario settings, prices and custom reserve from the API.
+App CSVs and portal JSON are local inputs only. Keep speed bands and recovered energy totals local. Exclude personal scenario settings, prices and custom reserve from the API.
 
 ## In the press
 

@@ -342,24 +342,16 @@ Keep the dashboard widget and admin report hidden until the feature response per
   Keep measured and modelled energy distinct. Compute mean speed as total distance
   divided by total elapsed hours. Use one canonical set of 0, 5, 20, 60 and 150+
   mile lower edges converted to whole metres. Convert labels for km.
-- Ask about the first 90% limit, including H570 or H571. Accept all before, all after,
-  unknown, or split locally on the first affected calendar day. Compare each trip
+- Offer unknown, 100%, 90%, 80%, 72% or a local split from 100% to 90% by date.
+  Compare each trip
   and each start-day sum against 90% and 100% of the same original range. Count
   newly affected (>90% through 100%) separately from already over range (>100%).
   Never apply a second cut. Explain no actual charge history or stops can be inferred.
 - Preview locally. On explicit save POST `/api/member/journeys?history=1` with vehicleId,
-  revision, rows and an optional summary. Private save withdraws a previous contribution.
-  Group contribution includes the summary. Keep legacy summary-only reads. Use a
-  version 1 numeric schema with unit mi/km, range, speed (zero when measured),
-  consumptionTenths and groups. Each period has days, extraDays, longDays, extraTrips,
-  longTrips and five ordered bands containing count, metres, seconds, energyWh,
-  energyCount and modelWh. No filenames, coordinates, geocoding, raw rows, individual
-  dates, change date or free text. Reject unknown fields and invalid counts, units,
-  periods or sizes. Recheck authenticated vehicle ownership and deletion in a
-  transaction for GET, POST and DELETE. Clear on vehicle deletion. Read saved
-  summaries on expansion and allow replacement and confirmed removal.
-- In the admin dashboard, combine per-car totals by period and distance source
-  (any assumed speed places that car in estimated). Count a car once per source.
+  revision, private rows and null summary. Recheck vehicle ownership transactionally.
+  Allow legacy summary reads and confirmed deletion. Clear private records on vehicle deletion.
+- In admin, combine contributions by capLimit and distance source. Any assumed
+  speed places that contribution in estimated.
   No identifiers or individual inputs in the admin report. Keep aggregates private.
   Test overlap, midnight, thresholds, metric units, privacy, malformed input,
   authorisation and both responsive member and admin views with synthetic data.
@@ -371,7 +363,7 @@ Keep the dashboard widget and admin report hidden until the feature response per
   Merge into saved journeys by keyed hashes. Array position gives a one-based per-car
   import index. Persist only key and dayKey (first 16 bytes of HMAC-SHA256 as hex,
   inputs `trip/start/end` in export-clock milliseconds and `day/dayNumber` respectively),
-  seconds, period and available metres, speedTenths (km/h), energyWh, regenWh.
+  seconds, capLimit and available metres, speedTenths (km/h), energyWh, regenWh.
   Use -1 for unavailable measurements. Never send raw dates, inter-trip offsets,
   locations, vehicle export IDs or the local split date. Use the owner-only GET key
   derived with domain-separated HMAC from VIN_PEPPER, UID and car ID. Fail closed on
@@ -413,8 +405,7 @@ Store optional `distanceFull` with four full-charge top-up counts in descending 
 Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
 `returns` difference to each baseline for the capped total. Require both series to be bounded
 by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
-For admin comparisons, sum `pairedReturns` only from summaries with baselines. Retain overall
-`returns` for compatibility. Show dashes for unavailable totals in legacy-only summaries.
+Require all three comparison arrays together for new contributions.
 Each count is independent and bounded by the matched total. Aggregate by distance
 source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
 
@@ -429,9 +420,9 @@ Group repeated returns by distance rounded to 10 miles or km. Show public price,
 - Convert app Efficiency and portal consumption in kWh/100 miles or kWh/100 km
   to estimated energy using matching distance units. Keep direct kWh when available.
   Do not deduct regeneration again. A zero consumption rate counts as unavailable.
-  Include regenWh and regenCount per band plus period counts slow, middle, fast
+  Include regenWh and regenCount per band plus local counts slow, middle, fast
   for reported mean speeds below 20, 20 to below 45 and 45+ mph. These counts
-  exclude unknown speeds. Admin totals use the same bands.
+  exclude unknown speeds. Exclude these bands from contributions.
 - Use unnamed controls outside a form to prevent native GET submissions or URL leaks.
   Validate in the browser before calculating. No navigation, save or network lookup
   on file choice or preview. Calendar-day totals remain a separate distance report.
@@ -469,12 +460,23 @@ minimum or lack battery space. Keep this preference local and the arrival reserv
 After analysis open the impact summary and Save options. Expand all sections toggles the
 remaining results independently of Save options. Close a previous saved summary when showing
 a new analysis. Place **Share my results** first, with an outlined **Save Privately** alongside.
-Explain the value of sharing, account storage for both choices and withdrawal on private save.
-Keep sharing explicit. Confirm withdrawal before replacing a contribution with a private save.
-Offer a collapsed preview built from the same request body as saving. Show readable JSON
-as plain text with a preview-only choice between available modes. Include vehicle ID, revision,
-projected rows and summary (null for private). Never show authentication headers or matching
-secrets. Previewing must send nothing. Clear stale previews when inputs or records change.
+Keep **Share my results** independent of **Save Privately**. Preview the exact JSON
+body for either action as plain text without sending it or displaying credentials.
+Private history includes vehicleId, revision, rows and null summary. Use numeric
+`capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
+100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
+Sharing sends only `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
+when available. Reject extra fields. Never send trip keys, rows, assumptions or
+vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
+for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
+hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
+code alone. Store counts only, without account links. Never log codes. Keep the
+code per car in localStorage and offer explicit backup, restore and confirmed
+withdrawal. Sharing replaces counts for that code. Private history changes and
+vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
+across devices and possible identification via logs or rare counts. Admin totals
+count contributions, not unique cars.
 In the preview, distinguish same-area legs from unmatched departures from the most frequent
 starting area. For those departures with energy readings, model an equal-energy return at
 100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
