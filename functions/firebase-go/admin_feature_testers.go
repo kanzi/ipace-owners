@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	firebaseauth "firebase.google.com/go/v4/auth"
+	"google.golang.org/api/iterator"
 )
 
 const memberExperiencesPreviewRole = "member-experiences-preview"
@@ -93,6 +94,21 @@ func AdminFeatureTesterApproval(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Member account was not found"})
 		return
 	}
+	if input.Approved {
+		if member.Disabled || !member.EmailVerified {
+			writeJSON(w, http.StatusConflict, map[string]any{"error": "The member needs a verified, enabled account"})
+			return
+		}
+		optedIn, lookupErr := featureTesterCurrentlyOptedIn(r.Context(), member.Email)
+		if lookupErr != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "Could not verify current early-access preference"})
+			return
+		}
+		if !optedIn {
+			writeJSON(w, http.StatusConflict, map[string]any{"error": "The member has not currently opted in to feature testing"})
+			return
+		}
+	}
 	input.UID = member.UID
 	if err := client.SetCustomUserClaims(r.Context(), input.UID, featureTesterClaims(member.CustomClaims, input.Approved)); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not save feature access"})
@@ -110,4 +126,31 @@ func resolveFeatureTester(ctx context.Context, client featureTesterClaimsClient,
 		return client.GetUser(ctx, input.UID)
 	}
 	return client.GetUserByEmail(ctx, input.Email)
+}
+
+// Recheck the account's own current interest at the moment of approving access,
+// so a stale administrator queue cannot grant an opted-out account a preview.
+func featureTesterCurrentlyOptedIn(ctx context.Context, email string) (bool, error) {
+	db, err := firestoreClient(ctx)
+	if err != nil {
+		return false, err
+	}
+	iter := db.Collection("joinSubmissions").Where("userEmailHash", "==", emailFingerprint(email)).Select("contact.email", "createdAt", "membership.betaTester").Documents(ctx)
+	defer iter.Stop()
+	preferences := map[string]earlyAccessPreference{}
+	for {
+		doc, e := iter.Next()
+		if e == iterator.Done {
+			break
+		}
+		if e != nil {
+			return false, e
+		}
+		var row joinRecord
+		if e = doc.DataTo(&row); e != nil {
+			return false, e
+		}
+		recordEarlyAccessPreference(preferences, row)
+	}
+	return preferences[strings.ToLower(strings.TrimSpace(email))].optedIn, nil
 }

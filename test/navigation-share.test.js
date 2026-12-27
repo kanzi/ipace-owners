@@ -7,16 +7,18 @@ var test = require('node:test');
 
 var repoRoot = path.join(__dirname, '..');
 
-test('header exposes one My Data account action without exposing the member email', function () {
+test('header exposes one My Account account action without exposing the member email', function () {
   var header = fs.readFileSync(path.join(repoRoot, 'src/_includes/partials/header.njk'), 'utf8');
   var mobileNav = fs.readFileSync(path.join(repoRoot, 'src/_includes/partials/mobile-nav.njk'), 'utf8');
   var identityJs = fs.readFileSync(path.join(repoRoot, 'src/assets/js/identity.js'), 'utf8');
   var css = fs.readFileSync(path.join(repoRoot, 'src/assets/css/site.css'), 'utf8');
 
   assert.match(header, /data-requires-guest[\s\S]*>\{\{ item\.label \}\}<\/a>/);
-  assert.equal((header.match(/>My Data<\/a>/g) || []).length, 1);
+  const group = fs.readFileSync(path.join(repoRoot, 'src/_includes/partials/nav-group.njk'), 'utf8');
+  assert.match(group, /data-requires-auth style="display:none"/);
+  assert.match(group, /aria-controls="{{ id }}" aria-expanded="false"/);
   assert.equal((header.match(/>Dashboard<\/a>/g) || []).length, 0);
-  assert.match(header, /href="\/member\/account\/" class="btn btn--sm btn--primary" data-requires-auth[^>]*>My Data<\/a>/);
+  assert.ok(header.includes('navGroup("My Account", "/member/account/", navigation.member, false, true)'));
   assert.doesNotMatch(header, /identity-user-display/);
   assert.match(header, /id="identity-mobile-header-login-btn"[^>]+href="\/member\/account\/"[^>]*>Sign in<\/a>/);
   assert.match(header, /aria-label="Member breadcrumb"/);
@@ -24,7 +26,7 @@ test('header exposes one My Data account action without exposing the member emai
   assert.match(header, /aria-label="Admin breadcrumb"/);
   assert.match(header, /site-context-nav__current" aria-current="page">\{\{ adminBreadcrumb \}\}/);
   assert.match(mobileNav, /data-requires-guest[\s\S]*>\{\{ item\.label \}\}<\/a>/);
-  assert.match(mobileNav, /\{% for item in navigation\.member %\}/);
+  assert.ok(mobileNav.includes('navGroup("My Account", "/member/account/", navigation.member, true, true)'));
   assert.equal((mobileNav.match(/>Dashboard<\/a>/g) || []).length, 0);
   assert.match(mobileNav, /mobile-nav__identity-label">Member/);
   assert.match(mobileNav, /id="identity-mobile-login-btn"[\s\S]*>Sign in<\/a>/);

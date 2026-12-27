@@ -126,16 +126,23 @@ async function main() {
     throw new Error(`upsert-service-event unauthenticated returned ${eventUnauthenticated.status}, expected 401`);
   }
 
-  const publicStats = await fetch(url('/api/public-stats'));
+  const publicStats = await fetch(url('/api/public-stats?v=7'));
   if (!publicStats.ok) {
     throw new Error(`public-stats returned ${publicStats.status}, expected 200`);
   }
   const publicStatsData = await publicStats.json();
-  if (publicStatsData.schemaVersion !== 6) {
-    throw new Error(`public-stats returned schema ${publicStatsData.schemaVersion}, expected 6`);
+  if (publicStatsData.schemaVersion !== 7) {
+    throw new Error(`public-stats returned schema ${publicStatsData.schemaVersion}, expected 7`);
   }
   if (!Number.isFinite(publicStatsData.joinedOwners)) {
     throw new Error('public-stats did not return a numeric joinedOwners aggregate');
+  }
+
+  for (const key of ['modalReportedSoh', 'sohByMileage', 'sohByModelYear', 'sohByModelYearAndMileage']) {
+    if (!Array.isArray(publicStatsData[key])) throw new Error(`public-stats missing ${key} array`);
+  }
+  if (publicStatsData.vehiclesWithSoh > 0 && !Number.isFinite(publicStatsData.medianReportedSoh)) {
+    throw new Error('public-stats did not return the median for eligible readings');
   }
 
   console.log(`Smoke tests passed for ${baseUrl.toString()}`);

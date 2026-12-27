@@ -126,9 +126,15 @@ action must stay hidden at desktop widths even after the shared `.btn` display r
 On member and admin routes, use compact one-line `Member › current page` and
 `Admin › current page` secondary breadcrumb rows with the current crumb visibly emphasised.
 Admin tool breadcrumbs link their section crumb to `/admin/`; dashboard and page headings do
-not repeat a redundant Admin eyebrow. The mobile drawer exposes My Data and Add Vehicle. The
-primary `My Data` action links to `/member/account/`, and the member email is not shown in the
+not repeat a redundant Admin eyebrow. The mobile drawer exposes My Account with Vehicles, Surveys, feature-gated My story and Sign out on desktop and mobile. The
+primary `My Account` action links to `/member/account/`, and the member email is not shown in the
 header.
+
+My Account (`/member/account/`) keeps contact details, membership preferences and both
+export formats. Its Vehicles button and the signed-in desktop and mobile navigation
+link to My I-PACE Data (`/member/dashboard/`). This page groups vehicle details, editing,
+deletion, journeys, battery health and history under each vehicle tab. Neither page
+shows a survey notice unless a survey is open or upcoming.
 
 ## Implemented API contracts
 
@@ -138,6 +144,8 @@ header.
 | `POST /api/auth-diagnostics` | `AuthDiagnostics` | No, same-origin | Record bounded, PII-free passwordless lifecycle events under the opaque browser-session support code. |
 | `POST /api/submit-join` | `SubmitJoin` | Optional | Save Join submission; send email link for guests. |
 | `POST /api/submit-vehicle-basics` | `SubmitVehicleBasics` | Member | Create or edit one owned vehicle basics record; creation may include an initial SoH reading. |
+| `GET POST DELETE /api/member/journeys` | `MemberJourneys` | Feature enabled and signed in | Owner-only private history, or receipt-controlled POST/DELETE of counts. |
+| `GET /api/admin/journeys` | `AdminJourneys` | Feature enabled and admin | Numeric totals by distance source, numeric charge limit. |
 | `POST /api/submit-soh` | `SubmitSOH` | Member | Create or edit an owned SoH reading after verifying vehicle ownership. |
 | `POST /api/upsert-service-event` | `UpsertServiceEvent` | Member | Add or edit an owned vehicle's service/fault timeline record. |
 | `POST /api/update-member-preferences` | `UpdateMemberPreferences` | Member | Update country, the non-unique display name, volunteering choices, contact consent and anonymised-analysis consent for all Join records of the signed-in email. |
@@ -434,6 +442,29 @@ sheet and chart format without exposing member data.
   legacy values backfilled from Firebase Auth metadata are marked inferred.
 - Merges to `main` deploy production.
 
+## Support and trace correlation
+
+Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` accept signed-out sign-in problems
+only. Require a reply email and store it as unverified. Return a trace reference only. Admins
+may open an email draft manually. The calculator, Support page and footer offer “Report a bug” only. Omit the feature
+suggestion selector and send kind Bug. Existing feature requests remain readable.
+General reports require a Firebase ID
+token. POST `/api/support` binds member creates, reads and replies to the verified UID and
+a 256-bit locator from the saved link. Existing ownerless threads are admin-only. Keep the
+original incident trace or fall back to the report trace. Record only approved sign-in hosts
+and paths in diagnostics, never full links, query parameters or codes.
+
+At `/admin/support/` the server verifies an admin claim on POST `/api/admin/support` for list,
+reply, close and reopen. Keep Firestore `supportTickets` (memberThread, replyEmail, area, traceId, authTrace, status,
+version, updated, messages) private and include them in restricted recovery backups.
+`supportLimits` holds transient minute counters. Never publish these collections in snapshots.
+
+Provision telemetry.googleapis.com and cloudtrace.googleapis.com plus roles/telemetry.tracesWriter and roles/serviceusage.serviceUsageConsumer
+on the runtime account before rollout. The Go Api uses OTLP, W3C context with Cloud Run fallback,
+X-Trace-Id, structured error logs and traceId on JSON errors. Keep secrets out of spans.
+To verify, run `make dev` and `VISUAL_FOCUS=support make test-visual`, then check an authorised
+staging failure in Cloud Logging using its reference. Sampling can omit spans.
+
 ## Prompt maintenance
 
 Keep these related prompts aligned when the architecture changes:
@@ -450,7 +481,8 @@ Keep these related prompts aligned when the architecture changes:
 - `17-operations-ci-and-troubleshooting.md`
 - `20-instagram-campaign-publishing.md`
 - `21-member-stories-and-impact.md`
-- `22-clean-room-reconstruction-contract.md`
+- `22-support-and-tracing.md` covers in-site support and API traces.
+- `23-clean-room-reconstruction-contract.md`
 
 ## Private admin service export
 
@@ -470,6 +502,105 @@ redaction and analysis contract. No extra infrastructure or stored export object
   `/auth/action`, single Firebase sign-in parameters and its account continuation before navigation,
   then verify the final URL remains on that preview origin. Never retain or print authentication
   links, inbox addresses, screenshots, traces or video.
+
+## InControl summary boundary
+
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `admin,early-adopter,member-experiences-preview`. The existing tester approval
+grants the last role. Volunteering alone grants no access. Refresh the sign-in token
+after approval or revocation. Public Stories access has no effect on the calculator.
+
+For matched returns needing a top-up at 90%, simulate the gaps between recorded trips locally.
+Compare 2.3, 7, 11, 50 and 100 kW (including a 150 kW post limited to 100 kW), assuming
+90% efficiency. Model AC at constant power. For DC integrate a two-minute linear ramp
+and approximate EVKX I-PACE bands at 60/100/80/70/60/50/35 kW up to 10/40/50/60/70/80/90%
+of usable capacity, limited by the post. State the assumption of a working charger at
+each stop. Show 15-minute examples starting at 20%, all
+journeys covered and the newly affected subset. Respect trip order, reachability, the 90%
+ceiling and final reserve. Require original timings and never save breaks or change shared
+totals based on hypothetical charging. Explain availability and taper. Only show the optional
+11 kW AC comparison for known MY2021 or later, subject to onboard support and three-phase supply.
+
+Use editable UK examples in GBP/kWh: 0.2632 home (Ofgem GB Direct Debit Oct–Dec 2026),
+0.54 public below 50 kW or 0.83 from 50 kW (Zapmap PAYG Nov 2026). Preserve manual
+overrides. Include 10% charging losses in costs. Keep prices local.
+Lead with the collapsible, initially expanded “What will the 90% capacity limit mean for me?” section in the same style
+as its neighbours. Lead with “42 new return journeys now need top-ups under the 90% cap”
+using the actual additional count without a denominator. Keep the zero case, show both totals and
+place an Adjust Assumptions pill beside the labelled assumptions. Under What if I needed to get home? estimate
+direct round trips from the most frequent departure address (unique winner, at least two
+starts). Double the highest recorded outward energy per distinct destination and keep
+the selected daily reserve on arrival at either starting charge. Explain that the reserve aims to ease
+range anxiety and leave enough for an essential local trip or two.
+Head the long-drive section “Destinations over 50 miles from home”. Include recorded
+outward trips strictly over 50 miles, then
+show all destinations for context. Count distinct destinations by peak energy within
+each group. Count each long visit separately using its own energy. Include percentages
+and highlight a unique most visited long destination with repeat visits when there
+are several destinations. Never send these results or address labels.
+In Adjust assumptions provide a 5–30% Daily and home reserve slider in 1% steps.
+Default to 10% of usable capacity. Display its estimated miles or km from current
+full range while dragging and recalculate when released. Subtract the same reserve
+from both starting charges in the daily, individual distance and direct home checks. No extra mileage allowance applies.
+This local comparison is independent of the main arrival reserve. Keep address hints in memory only.
+Give each question a separate disclosure, including “Could I charge during my usual stops?”.
+Follow with Arrival Estimates, Daily Distance Check, How we counted your trips, Battery Capacity and Arrival
+Reserve, then Charging Costs. Show minimum extra charging time versus 100% for scenarios
+and repeated journeys, assuming 90% efficiency at an editable 7 kW default, capped at 100 kW.
+Default Minimum top-up to 25 percentage points of current usable capacity. Allow whole
+percentages from 0 (just enough) to 90. Apply the floor to required top-ups for costs
+and time in both scenarios, bounded by each limit. Ignore breaks that cannot supply the
+minimum or lack battery space. Keep this preference local and the arrival reserve separate.
+After analysis open the impact summary and Save options. Expand all sections toggles the
+remaining results independently of Save options. Close a previous saved summary when showing
+a new analysis. Place **Share my results** first, with an outlined **Save Privately** alongside.
+Keep **Share my results** independent of **Save Privately**. Preview the exact JSON
+body for either action as plain text without sending it or displaying credentials.
+Private history includes vehicleId, revision, rows and null summary. Use numeric
+`capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
+100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
+Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
+when available. Recompute standard day and trip counts at a 10% reserve for sharing.
+Exclude old contributions missing this baseline. Never submit the personal slider
+setting, destination counts or visit frequency. Reject extra fields. Never send trip keys, rows, assumptions or
+vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
+for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
+hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
+code alone. Store counts only, without account links. Never log codes. Keep the
+code per car in localStorage and offer explicit backup, restore and confirmed
+withdrawal. Sharing replaces counts for that code. Private history changes and
+vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
+across devices and possible identification via logs or rare counts. Admin totals
+count contributions, not unique cars.
+In the preview, distinguish same-area legs from unmatched departures from the most frequent
+starting area. For those departures with energy readings, model an equal-energy return at
+100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
+classifications from saved records and group counts. Keep daily totals unchanged.
+
+Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
+Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
+Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from
+84.7 kWh usable capacity, SoH and consumption. Leave the cap date unknown. Show assumptions with
+results and offer **Adjust assumptions** and **Analyse again** without reimporting or overwriting edits.
+
+Open the selected vehicle’s calculator by default once access is confirmed. Use an H2 with
+the question on a separate line. Keep it collapsible and preserve a manual collapse on
+access refresh. Only the `#journey-impact-calculator` shortcut should move focus and scroll to the calculator.
+
+Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dashboards.
+Keep optional `journeySummaries` and their `privateJourneys` pages keyed by vehicle ID
+outside public and member snapshots. Only explicit save sends keyed day and trip
+hashes, optional numeric return links and selected measurements. Contributions can include the four fixed distance reserve counts and matched total from prompt 16, plus optional fixed 10% arrival-charge counts before and after the cap. Private saves never change totals.
+Store optional `distanceFull` with four full-charge top-up counts in descending reserve order.
+Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
+`returns` difference to each baseline for the capped total. Require both series to be bounded
+by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
+Require all three comparison arrays together for new contributions.
+Follow prompts 15 and 16 for ownership, hashing, records and totals. Vehicle deletion removes only private records. No new bucket,
+index, secret, external service, file upload or public aggregate endpoint is required.
+
+App CSVs and portal JSON are local inputs only. Keep speed bands and recovered energy totals local. Exclude personal scenario settings, prices and custom reserve from the API.
 
 ## In the press
 
@@ -494,3 +625,15 @@ publication confirmation. Only a fresh reviewed preview clears this gate. Never 
 billing or publication approvals. To replace an expired link for a completed master, use
 `restoreOnly: true` on the admin generation status route, then save again. Renewal
 invalidates the previous link and cannot start or advance generation.
+
+The source-controlled `impact-early-access-boxing-day` marketing campaign uses the
+existing preview, exact-count confirmation and deduplicated delivery ledger, but
+rechecks the intersection of current tester opt-in, verified enabled account with
+journey-feature access, and communications consent at every preview/send batch.
+Its content is locked so changing text cannot silently broaden the audience.
+
+Keep Home and My Account as direct links with separate accessible disclosure buttons.
+Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus to the
+button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
+under Home. Place Support (/support/) and the add/edit contact button with the other
+Account actions. Keep support messages and replies as literal text, including URLs.

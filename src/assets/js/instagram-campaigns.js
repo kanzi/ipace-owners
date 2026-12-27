@@ -18,7 +18,11 @@
       body: JSON.stringify(body)
     });
     var data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'The Instagram campaign request failed.');
+    if (!response.ok) {
+      var error = new Error(data.error || 'The Instagram campaign request failed.');
+      error.traceId = data.traceId || response.headers.get('X-Trace-Id');
+      throw error;
+    }
     return data;
   }
 
@@ -230,6 +234,7 @@
       } catch (error) {
         if (sequence !== historySequence) return;
         historyStatus.textContent = error.message;
+        if (error.traceId) window.ipaceErrorPanel(historyStatus, error.message, error.traceId);
       }
       historyRefresh.disabled = false;
     }
@@ -370,7 +375,7 @@
       try {
         renderGeneration(await request(root.getAttribute('data-generation-status-endpoint'), { jobId: jobID }));
       } catch (error) {
-        generateStatus.textContent = error.message + ' Retrying shortly…';
+        window.ipaceErrorPanel(generateStatus, error.message + ' Retrying shortly…', error.traceId);
         generationTimer = window.setTimeout(function () { pollGeneration(jobID); }, 15000);
       }
     }
@@ -398,6 +403,7 @@
         generateStatus.textContent = error.message;
         lockGenerationOptions(false);
         generateButton.disabled = false;
+        if (window.ipaceErrorPanel) window.ipaceErrorPanel(generateStatus, error.message, error.traceId);
       }
     });
 
@@ -433,7 +439,7 @@
         loadHistory();
       } catch (error) {
         invalidate();
-        status.textContent = error.message;
+        window.ipaceErrorPanel(status, error.message, error.traceId);
       }
       setBusy(false);
     });
@@ -463,7 +469,7 @@
         status.textContent = 'Published successfully as Instagram media ' + result.mediaId + '.';
         loadHistory();
       } catch (error) {
-        status.textContent = error.message;
+        window.ipaceErrorPanel(status, error.message, error.traceId);
         publishButton.disabled = !current.configured;
       }
       setBusy(false);

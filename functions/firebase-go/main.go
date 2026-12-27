@@ -79,8 +79,13 @@ func init() {
 	functions.HTTP("SubmitSurveyResponse", SubmitSurveyResponse)
 }
 
-func Api(w http.ResponseWriter, r *http.Request) {
-	switch strings.TrimRight(r.URL.Path, "/") {
+func routeAPI(w http.ResponseWriter, r *http.Request) {
+	r.Pattern = strings.TrimRight(r.URL.Path, "/")
+	switch r.Pattern {
+	case "/api/support":
+		Support(w, r)
+	case "/api/admin/support":
+		AdminSupport(w, r)
 	case "/api/send-magic-link":
 		SendMagicLink(w, r)
 	case "/api/auth-diagnostics":
@@ -89,6 +94,10 @@ func Api(w http.ResponseWriter, r *http.Request) {
 		SubmitJoin(w, r)
 	case "/api/submit-vehicle-basics":
 		SubmitVehicleBasics(w, r)
+	case "/api/member/journeys":
+		MemberJourneys(w, r)
+	case "/api/admin/journeys":
+		AdminJourneys(w, r)
 	case "/api/submit-soh":
 		SubmitSOH(w, r)
 	case "/api/upsert-service-event":
@@ -196,7 +205,9 @@ func Api(w http.ResponseWriter, r *http.Request) {
 	case "/api/admin/stats":
 		AdminStats(w, r)
 	default:
+		r.Pattern = "unmatched"
 		if strings.HasPrefix(strings.TrimRight(r.URL.Path, "/"), "/api/instagram-media/") {
+			r.Pattern = "/api/instagram-media/{token}"
 			InstagramGeneratedMedia(w, r)
 			return
 		}
@@ -319,6 +330,20 @@ var authDiagnosticOutcomes = map[string]bool{
 
 const authDiagnosticsMaxBodyBytes = 1024
 
+// Only recognised routes may enter sign-in diagnostics. Drop credentials,
+// parameters, fragments and unrecognised paths before logging.
+func signInRoute(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.User != nil || u.Scheme != "https" || !originAllowed("https://"+u.Host) {
+		return ""
+	}
+	switch u.EscapedPath() {
+	case "/auth/action", "/__/auth/action", "/member/account/":
+		return "https://" + u.Host + u.EscapedPath()
+	}
+	return ""
+}
+
 // AuthDiagnostics records a deliberately small, PII-free lifecycle event for a
 // passwordless sign-in. It allows support to correlate a member-reported code
 // with Function logs without recording their email address, Firebase token, or
@@ -353,10 +378,11 @@ func AuthDiagnostics(w http.ResponseWriter, r *http.Request) {
 	}
 
 	logEvent("auth-diagnostics", "info", "passwordless sign-in lifecycle", map[string]any{
-		"authTrace": traceCode,
-		"stage":     req.Stage,
-		"outcome":   req.Outcome,
-		"origin":    r.Header.Get("Origin"),
+		"authTrace":    traceCode,
+		"landingRoute": signInRoute(r.Header.Get("Origin") + req.LandingPath),
+		"stage":        req.Stage,
+		"outcome":      req.Outcome,
+		"origin":       r.Header.Get("Origin"),
 	})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
@@ -799,6 +825,8 @@ func sendFirebaseEmailLinkRequest(ctx context.Context, email string, origin stri
 	}
 	fields := emailLogFields(email)
 	fields["continueHost"] = urlHost(continueURL)
+	fields["continueRoute"] = signInRoute(continueURL)
+	fields["authTrace"] = authTraceFromContext(ctx)
 	if linkDomain != "" {
 		fields["linkDomain"] = linkDomain
 	}
@@ -807,6 +835,7 @@ func sendFirebaseEmailLinkRequest(ctx context.Context, email string, origin stri
 		logEvent("firebase-email-link", "info", "custom email link request prepared", fields)
 		actionLink, err := generateFirebaseEmailSignInLink(ctx, email, continueURL, linkDomain)
 		if err == nil {
+			fields["actionRoute"] = signInRoute(actionLink)
 			err = sendResendMagicLinkEmail(ctx, email, actionLink, continueURL)
 		}
 		if err == nil {
@@ -827,7 +856,7 @@ func sendFirebaseEmailLinkRequest(ctx context.Context, email string, origin stri
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	res, err := http.DefaultClient.Do(req)
+	res, err := tracedRequest(http.DefaultClient, req, "Firebase Auth")
 	if err != nil {
 		return err
 	}

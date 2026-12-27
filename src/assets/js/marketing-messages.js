@@ -32,8 +32,10 @@
     return id === 'post-meeting-next-steps' || id === 'jlr-response-october-2026' || id === 'what-next-october-2026';
   }
 
+  function isEarlyAccessTemplate(id) { return id === 'impact-early-access-boxing-day'; }
+
   function isLockedPreparedCampaign(id) {
-    return isSurveyReminder(id) || isVerifiedMembersTemplate(id);
+    return isSurveyReminder(id) || isVerifiedMembersTemplate(id) || isEarlyAccessTemplate(id);
   }
 
   function newCampaignID() {
@@ -188,7 +190,7 @@
       preview.hidden = false;
       sendForm.hidden = !!data.previewOnly;
       confirm.value = '';
-      root.querySelector('[data-marketing-message-audience]').textContent = data.previewOnly ? 'Layout preview only — audience unavailable; sending disabled.' : data.eligible + (isSurveyReminder(templateID.value) ? ' members have not yet answered and are eligible for this reminder.' : isVerifiedMembersTemplate(templateID.value) ? ' verified members who have signed in at least once are currently eligible for this update.' : ' registered members are currently eligible for group communications.');
+      root.querySelector('[data-marketing-message-audience]').textContent = data.previewOnly ? 'Layout preview only — audience unavailable; sending disabled.' : data.eligible + (isSurveyReminder(templateID.value) ? ' members have not yet answered and are eligible for this reminder.' : isEarlyAccessTemplate(templateID.value) ? ' opted-in, access-enabled, verified and communication-consented testers are eligible.' : isVerifiedMembersTemplate(templateID.value) ? ' verified members who have signed in at least once are currently eligible for this update.' : ' registered members are currently eligible for group communications.');
       root.querySelector('[data-marketing-message-subject-preview]').textContent = data.subject;
       // Review this deployment's assets before they exist on the production host.
       // Delivered email HTML continues to use the server's absolute HTTPS URLs.
@@ -226,7 +228,7 @@
       if (error.status === 409 && error.data && typeof error.data.eligible === 'number') {
         current.eligible = error.data.eligible;
         confirm.value = '';
-        root.querySelector('[data-marketing-message-audience]').textContent = error.data.eligible + (isSurveyReminder(templateID.value) ? ' members have not yet answered and are eligible for this reminder.' : isVerifiedMembersTemplate(templateID.value) ? ' verified members who have signed in at least once are currently eligible for this update.' : ' registered members are currently eligible for group communications.');
+        root.querySelector('[data-marketing-message-audience]').textContent = error.data.eligible + (isSurveyReminder(templateID.value) ? ' members have not yet answered and are eligible for this reminder.' : isEarlyAccessTemplate(templateID.value) ? ' opted-in, access-enabled, verified and communication-consented testers are eligible.' : isVerifiedMembersTemplate(templateID.value) ? ' verified members who have signed in at least once are currently eligible for this update.' : ' registered members are currently eligible for group communications.');
         root.querySelector('[data-marketing-message-confirm-hint]').textContent = 'The audience changed. Type “' + error.data.confirmation + '” to confirm the updated count.';
       }
       if (error.message.indexOf('earlier provider failure without a recipient ledger entry') !== -1) {

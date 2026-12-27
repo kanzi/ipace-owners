@@ -60,3 +60,7 @@ deny decision paths.
 - Run `GOCACHE=/tmp/ipace-owners-go-build make test-go` or `go test ./...` in `functions/firebase-go`.
 - Run `make test`.
 - Run `make build`.
+
+## Support
+
+Instrument Api with W3C and Cloud Run trace context. Keep the short sign-in support code separate from the 32-digit hex trace ID. See `22-support-and-tracing.md`.

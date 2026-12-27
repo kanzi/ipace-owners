@@ -303,7 +303,9 @@ func previewMarketingMessage(ctx context.Context, input marketingMessageRequest)
 	markdown := renderMarketingMessageMarkdown(input.Markdown, previewRecipient)
 	previewUnsubscribeURL := "https://ipace-owners.org/api/email-unsubscribe?campaign=preview&token=preview-token"
 	notice := fmt.Sprintf("All registered members are included unless they have opted out of group communications. Emails are sent in resumable batches of %d; previewing never sends email.", marketingMessageBatchSize)
-	if isSurveyReminderTemplate(input.TemplateID) {
+	if input.TemplateID == impactEarlyAccessTemplateID {
+		notice = "Only currently opted-in, access-enabled, verified members who consent to group email are included. Preferences and access are checked before each batch. Previewing never sends email."
+	} else if isSurveyReminderTemplate(input.TemplateID) {
 		notice = "Only members eligible for group communications who have not submitted this survey are included. Responses and opt-outs are checked again before each batch; changes require fresh confirmation. Previewing never sends email."
 	} else if input.TemplateID == postMeetingNextStepsTemplateID || input.TemplateID == jlrResponseOctoberTemplateID || input.TemplateID == memberProgressNovemberTemplateID {
 		notice = fmt.Sprintf("Only communication-consented members with a verified account are included. Verification and opt-outs are checked again before each batch. Emails are sent in resumable batches of %d; previewing never sends email.", marketingMessageBatchSize)
@@ -1107,8 +1109,8 @@ func marketingMessageTemplates(ctx context.Context) ([]marketingMessageTemplate,
 	if err != nil {
 		return nil, err
 	}
-	result := make([]marketingMessageTemplate, 0, 11)
-	for _, id := range []string{memberProgressDecemberTemplateID, memberProgressNovemberTemplateID, whatNextOctoberTemplateID, jlrResponseOctoberTemplateID, postMeetingNextStepsTemplateID, surveyClosingReminderTemplateID, surveyReminderTemplateID, "survey-september-2026", "jlr-contact", "find-members", "reach-1000"} {
+	result := make([]marketingMessageTemplate, 0, 12)
+	for _, id := range []string{memberProgressDecemberTemplateID, impactEarlyAccessTemplateID, memberProgressNovemberTemplateID, whatNextOctoberTemplateID, jlrResponseOctoberTemplateID, postMeetingNextStepsTemplateID, surveyClosingReminderTemplateID, surveyReminderTemplateID, "survey-september-2026", "jlr-contact", "find-members", "reach-1000"} {
 		template, ok := marketingMessageTemplateSource(id)
 		if !ok {
 			continue
@@ -1125,6 +1127,7 @@ func marketingMessageTemplates(ctx context.Context) ([]marketingMessageTemplate,
 func marketingMessageTemplateSource(id string) (marketingMessageTemplate, bool) {
 	file := map[string]string{
 		memberProgressDecemberTemplateID: memberProgressDecemberTemplateID,
+		impactEarlyAccessTemplateID:      impactEarlyAccessTemplateID,
 		memberProgressNovemberTemplateID: memberProgressNovemberTemplateID,
 		whatNextOctoberTemplateID:        whatNextOctoberTemplateID,
 		jlrResponseOctoberTemplateID:     jlrResponseOctoberTemplateID,
@@ -1144,6 +1147,7 @@ func marketingMessageTemplateSource(id string) (marketingMessageTemplate, bool) 
 		return marketingMessageTemplate{}, false
 	}
 	description := map[string]string{
+		impactEarlyAccessTemplateID:      "Welcome approved, opted-in, verified early-access testers who consent to group email. Preview and send recheck access and preferences.",
 		memberProgressDecemberTemplateID: "Update all consented members on H572, legal preparations and how to help.",
 		memberProgressNovemberTemplateID: "Summarise the member survey direction and the group's legal preparation, stories, evidence and regional coordination work.",
 		whatNextOctoberTemplateID:        "Publish JLR's letter and invite verified members to set the group's next priority in the what-next survey.",

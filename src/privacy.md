@@ -18,6 +18,18 @@ controller for personal data submitted through this website.
 For privacy questions or requests, email
 [contact@ipace-owners.org](mailto:contact@ipace-owners.org).
 
+## Bug reports and feature requests
+
+We store your description, feedback type, replies, timestamps, site area and available sign-in and request
+references in a private support inbox. These help administrators investigate problems.
+Only the account that opened a member conversation and authorised administrators can read
+and reply to it. A saved link alone does not grant access.
+
+If you cannot sign in, you can send a sign-in problem with a reply email address. An
+administrator may email you about it. This does not give anyone access to an account or a
+conversation. To diagnose sign-in problems we record the site and recognised sign-in paths
+with a support reference. We exclude link parameters and sign-in codes from these diagnostics.
+
 ## Data we collect
 
 Depending on what you choose to provide, we may collect:
@@ -30,6 +42,25 @@ Depending on what you choose to provide, we may collect:
   an administrator's separate identity-verification decision.
 - Vehicle registration, country, model year, mileage, ownership dates, and the final six
   characters of a VIN.
+- **Save Privately** links InControl journeys to your account and vehicle. If you choose this, we keep
+  numbered journeys with duration, charge limit and available distance, average
+  speed, energy used and energy regenerated. Keyed hashes let us match overlapping
+  exports and group trips by day. We use city or address labels in your browser to
+  match return journeys. We store a number linking the legs of each matched return. These records are personal data. Your original
+  files, locations, exact dates, clock times and changeover date stay on your device.
+  We can associate trips with one another and with your car.
+  Delete saved journeys or the vehicle to remove these records.
+- **Share my results** sends counts of trips, days and top-ups by charge limit,
+  whether distances were estimated, and return journey comparisons at fixed reserves.
+  We check your sign-in. The shared record contains no account or vehicle ID,
+  trip identifiers or individual journeys. Request logs and distinctive totals
+  could still identify you. Admins see group totals.
+- Your browser keeps a random private code for each car you share. We receive it
+  separately and store its hash to replace or withdraw those counts. Keep a copy
+  under **Manage shared results**. Anyone with calculator access and the code
+  can change or withdraw your contribution. Use it on a new device to avoid duplicates.
+  We can’t recover it from your account. Saving or deleting private records leaves
+  shared counts unchanged. Withdraw before deleting your car or account.
 - Battery State of Health readings, measurement dates, mileage, and source.
 - Service, fault, repair, recall, and inspection records, including notes, campaigns,
   status, service-provider name and postcode, fix duration, courtesy vehicle information,

@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 test('built Updates listing includes Nunjucks and Markdown posts newest first', async () => {
   const { default: Eleventy } = await import('@11ty/eleventy');
@@ -69,6 +71,44 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   const articleBody = article.content.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1];
   assert.ok(articleBody?.includes('href="https://github.com/kanzi/ipace-owners"'), 'the update must link to the repository independently of the footer');
   assert.ok(article.content.includes('id="how-to-help"'));
+  const global = pages.find((page) => page.url === '/updates/jlr-hv-filings-around-the-globe/');
+  const dayOut = pages.find((page) => page.url === '/updates/90-percent-charge-limit/');
+  assert.ok(global && dayOut, 'both updated articles must be generated');
+  assert.ok(listing.content.indexOf('href="' + global.url + '"') >= 0);
+  assert.ok(listing.content.indexOf('href="' + global.url + '"') < listing.content.indexOf('href="' + dayOut.url + '"'));
+  for (const campaign of ['H264', 'H293', 'H420', 'H441', 'H459', 'H471', 'H484', 'H514', 'H529', 'H536', 'H570', 'H571', 'H572', 'H576', 'H468', 'H508', 'H448', 'H525']) {
+    assert.ok(global.content.includes(campaign), campaign + ' should appear in the longer history');
+  }
+  assert.ok(global.content.includes('MC-10171139-0001.pdf') && global.content.includes('MC-11013927-0001.pdf'));
+  assert.ok(dayOut.content.includes('href="/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572"'));
+  assert.ok(dayOut.content.includes('two illustrative journeys in InControl format'));
+  assert.ok(global.content.includes('RCLRPT-24V633-5344.PDF') && global.content.includes('RCLRPT-26V067-4840.pdf'));
+  assert.ok(global.content.includes('https://www.samr.gov.cn/zw/zh/art/2024/art_91efdefa93ef40c6ae09debd2dd0da4a.html'));
+  assert.ok(global.content.includes('href="' + dayOut.url + '"'));
+  for (const ref of ['R/2023/065', 'R/2023/154', 'R/2023/297', 'R/2023/227', 'R/2024/120', 'R/2024/034', 'R/2026/052', 'A12/01545/23', 'SR/01468/26', 'REC-006564', 'Gai-4176', 'S2026M0079V']) {
+    assert.ok(global.content.includes(ref), ref + ' should appear in the global filings register');
+  }
+  assert.ok(article.content.includes('href="' + global.url + '"') && article.content.includes('href="' + dayOut.url + '"'));
+  assert.match(dayOut.content, /84\.7 kWh[\s\S]*80\.465 kWh[\s\S]*72\.4185 kWh[\s\S]*5\.2 kWh/);
+  assert.match(dayOut.content, /64\.8 kWh[\s\S]*76\.5%/);
+  assert.ok(dayOut.content.includes('href="/evidence-dashboard/"'));
+  assert.ok(dayOut.content.includes('href="/downloads/oxford-littlehampton.csv"'));
+  assert.ok(dayOut.content.includes('Register interest in early access'));
+  assert.ok(dayOut.content.includes('I want to try new member features before wider release'));
+  assert.ok(dayOut.content.includes('href="/member/account/"'));
+  assert.ok(dayOut.content.includes('href="/member/dashboard/#journey-impact-calculator"'));
+  assert.ok(dayOut.content.includes('src="/images/seaside-journey.jpg"'));
+  assert.match(dayOut.content, /What does a 90%\u00a0charge\u00a0limit mean for a\u00a0regular family\u00a0journey\?/);
+  assert.ok(fs.existsSync(path.resolve(__dirname, '../public/images/seaside-journey.jpg')));
+  assert.match(dayOut.content, /70\.4 kWh over 176 miles[\s\S]*first low-charge warning at 10%/);
+  assert.doesNotMatch(dayOut.content, /Winchester|Brighton|care home/i);
+  assert.ok(dayOut.content.includes('data-public-stat="medianReportedSoh"'));
+  assert.ok(dayOut.content.includes('data-public-stat="modalReportedSoh"'));
+  assert.match(dayOut.content, /314 eligible State of Health readings from 300 of the 1,735 registered cars[\s\S]*88\.5%/);
+  assert.match(dayOut.content, /90% SoH[\s\S]*4\.5 miles[\s\S]*88\.5% SoH[\s\S]*7\.3 miles[\s\S]*9\.7 kWh/);
+  assert.match(dayOut.content, /Low Power Mode[\s\S]*not established a universal mileage threshold/);
+  assert.ok(dayOut.content.includes('MC-10187964-0001.pdf'));
+
   for (const link of ['/member/account/', '/member/dashboard/', '/join/', '/member/stories/', '/']) {
     assert.ok(article.content.includes('href="' + link + '"') && pages.some((page) => page.url === link), link);
   }
@@ -91,4 +131,26 @@ test('model names stay together without rewriting links, metadata or input value
   const untouched = '<head><title>I-PACE</title></head><script>"I-PACE"</script><textarea>I-PACE</textarea><option>I-PACE</option>';
   const link = '<a href="/I-PACE/" title="I-PACE">';
   assert.equal(format(untouched + link + 'I-PACE &amp; i-Paces</a>'), untouched + link + 'I‑PACE &amp; i‑Paces</a>');
+});
+
+
+test('fictional seaside CSV matches the worked journey and energy assumptions', () => {
+  const csv = fs.readFileSync(path.resolve(__dirname, '../public/downloads/oxford-littlehampton.csv'), 'utf8');
+  const legs = csv.trim().split(/\r?\n/).slice(1).map(row => row.split(','));
+  assert.deepEqual(legs.map(row => row.slice(4, 8)), [['Oxford', 'Littlehampton', '88', '38'], ['Littlehampton', 'Oxford', '88', '42']]);
+  const miles = legs.reduce((sum, row) => sum + Number(row[6]), 0);
+  const energy = legs.reduce((sum, row) => sum + Number(row[6]) * Number(row[7]) / 100, 0);
+  assert.equal(miles, 176);
+  assert.equal(energy, 70.4);
+  const reserveFraction = 0.1;
+  const full95 = 84.7 * 0.95;
+  const capped95 = full95 * 0.9;
+  const capped90 = 84.7 * 0.9 * 0.9;
+  assert.ok(full95 * (1-reserveFraction) >= energy && capped95 * (1-reserveFraction) < energy);
+  assert.equal(Math.round((full95 - energy) / (energy / miles)), 25);
+  assert.equal(Math.round((capped95 - energy) / (energy / miles)), 5);
+  assert.equal((energy - capped95 * (1-reserveFraction)).toFixed(1), '5.2');
+  assert.equal(((full95-energy)/full95*100).toFixed(1), '12.5');
+  assert.equal(((capped95-energy)/capped95*100).toFixed(1), '2.8');
+  assert.equal(((energy - capped90) / (energy / miles)).toFixed(1), '4.5');
 });

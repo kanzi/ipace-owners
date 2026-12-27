@@ -10,7 +10,7 @@ GOVULNCHECK_VERSION ?= v1.11.0
 GOAUDIT_TOOLCHAIN ?= go1.27.5
 INFRA_ENV_SCRIPT := scripts/infra-env.sh
 
-.PHONY: help functions check-node install ci-install dev build clean lint lint-js lint-css lint-markdown lint-data lint-templates lint-shell lint-go lint-tofu lint-svg audit audit-node audit-go test test-node test-go test-visual test-e2e-responsive test-e2e-auth test-e2e-member-story smoke join-reengagement update-service-providers write-functions-env authorize-preview-domain deploy-functions deploy-hosting-preview delete-hosting-preview deploy-hosting-production secret-version-bootstrap infra-config infra-auth infra-init infra-workspace infra-dns-records infra-resend-dns-records infra-email-domain infra-plan infra-apply deploy-hosting-env
+.PHONY: help functions check-node install ci-install dev dev-impact build clean lint lint-js lint-css lint-markdown lint-data lint-templates lint-shell lint-go lint-tofu lint-svg audit audit-node audit-go test test-node test-go test-visual test-e2e-responsive test-e2e-auth test-e2e-member-story smoke join-reengagement update-service-providers write-functions-env authorize-preview-domain deploy-functions deploy-hosting-preview delete-hosting-preview deploy-hosting-production secret-version-bootstrap infra-config infra-auth infra-init infra-workspace infra-dns-records infra-resend-dns-records infra-email-domain infra-plan infra-apply deploy-hosting-env
 
 help: ## Show available make targets.
 	@awk 'BEGIN {FS = ":.*##"; printf "Available targets:\n"} /^[a-zA-Z0-9_.-]+:.*##/ {printf "  %-28s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -37,6 +37,10 @@ ci-install: check-node ## Install npm dependencies reproducibly for CI.
 
 dev: check-node ## Start the Eleventy local development server.
 	npm run dev
+
+dev-impact: check-node ## Try the H572 calculator locally with a sample member and vehicle.
+	FIREBASE_WEB_API_KEY= npm run build
+	node scripts/dev-impact.mjs
 
 build: check-node ## Build the static site into _site/.
 	npm run build

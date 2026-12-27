@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const root = path.join(__dirname, '..');
 const promptFilenamePattern = /^\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
-const reconstructionPrompt = 'prompts/22-clean-room-reconstruction-contract.md';
+const reconstructionPrompt = 'prompts/23-clean-room-reconstruction-contract.md';
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), 'utf8');
@@ -38,6 +38,8 @@ test('clean-room route inventory maps to source pages and Hosting redirects', fu
   const firebase = read('firebase.json');
   const routes = [
     ['/', 'src/index.njk'],
+    ['/support/', 'src/support.njk'],
+    ['/admin/support/', 'src/admin/support.njk'],
     ['/about/', 'src/about.md'],
     ['/faq/', 'src/faq.njk'],
     ['/join/', 'src/join.njk'],
@@ -92,10 +94,13 @@ test('clean-room API and Firestore inventories match implemented handlers', func
     .join('\n');
   const routes = Array.from(main.matchAll(/case "(\/api\/[^"]+)"/g), (match) => match[1]);
   const collections = [
+    'supportTickets',
+    'supportLimits',
     'joinSubmissions',
     'members',
     'vehicles',
     'batteryReadings',
+    'journeySummaries',
     'serviceEvents',
     'memberSnapshots',
     'emailCampaigns',
@@ -117,9 +122,9 @@ test('clean-room API and Firestore inventories match implemented handlers', func
     assert.ok(contract.includes(`\`${collection}\``), `clean-room contract omits ${collection}`);
   }
 
-  assert.match(goSource, /const publicStatsSchemaVersion = 6/);
-  assert.match(contract, /`schemaVersion: 6`/);
-  assert.match(read('src/assets/js/public-stats.js'), /\/api\/public-stats\?v=6/);
+  assert.match(goSource, /const publicStatsSchemaVersion = 7/);
+  assert.match(contract, /`schemaVersion: 7`/);
+  assert.match(read('src/assets/js/public-stats.js'), /\/api\/public-stats\?v=7/);
   assert.doesNotMatch(contract, /JSON\/form|rate-limiting behaviour described/);
 });
 

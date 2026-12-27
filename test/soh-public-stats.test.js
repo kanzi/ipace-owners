@@ -45,10 +45,17 @@ test('homepage and evidence dashboard load real public aggregate statistics', fu
   assert.match(css, /\.launch-member-count__value\[data-count-size="four"\]\s*\{[\s\S]*font-size: 1\.5rem;/);
   assert.match(css, /\.launch-member-count\s*\{[\s\S]*height: var\(--wreath-size, 8\.25rem\);/);
   assert.match(dashboard, /data-public-stat="averageReportedSoh"/);
+  assert.match(dashboard, /data-public-stat="medianReportedSoh"/);
+  assert.match(dashboard, /data-public-stat="modalReportedSoh"/);
+  assert.match(dashboard, /data-public-cohorts="sohByModelYearAndMileage"/);
+  const articleSummary = read('src/_includes/partials/live-soh-summary.njk');
+  assert.match(articleSummary, /data-public-stat="vehiclesWithSoh"/);
+  assert.match(articleSummary, /data-public-stat="medianReportedSoh"/);
+  assert.match(articleSummary, /data-public-stat="modalReportedSoh"/);
   assert.match(dashboard, /data-public-stat="serviceEventsLogged"/);
   assert.match(dashboard, /data-public-distribution="soh"/);
   assert.doesNotMatch(dashboard, /Illustrative data|Sample data|Placeholder data/);
-  assert.match(stats, /fetch\('\/api\/public-stats\?v=6'\)/);
+  assert.match(stats, /fetch\('\/api\/public-stats\?v=7'\)/);
   assert.match(stats, /displayedCharacters = count\.toLocaleString\('en-GB'\)\.length/);
   assert.match(stats, /displayedCharacters >= 6 \? 'large' : displayedCharacters >= 5 \? 'five' : displayedCharacters >= 4 \? 'four'/);
 
