@@ -81,7 +81,7 @@ preview becomes visible; an opt-in alone never grants feature access.
   section crumb back to `/admin/` from tool pages, render it as text on the dashboard,
   emphasise the current crumb, and remove the redundant `Admin` page eyebrow.
 - Keep the mobile drawer's labelled Member section visible and colour-contrast compliant:
-  guests see Sign in; authenticated members see My Account, My I-PACE Data, Add Vehicle and Sign out. Administrators
+  guests see Sign in; authenticated members see My Account with Vehicles, Surveys, enabled My story and Sign out. Administrators
   additionally see one claim-gated Admin action.
 - The signed-out mobile header Sign in control must be visible only below the mobile
   breakpoint. Its hiding rule must outrank the shared button display rule so desktop never

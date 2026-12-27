@@ -20,7 +20,7 @@
 		if (!summary) return;
 		var values = [profile.name, profile.postalCode, profile.country].filter(function (value) { return String(value || '').trim(); });
 		summary.textContent = values.length ? values.join(' · ') : 'Not recorded';
-		editButtons.forEach(function (button) { button.textContent = values.length ? 'Edit' : 'Add contact details'; });
+		editButtons.forEach(function (button) { button.textContent = values.length ? 'Edit contact details' : 'Add contact details'; });
 	}
 
   function uk() {

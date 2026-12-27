@@ -258,7 +258,7 @@ The public site should explain the group clearly, invite owners to participate, 
 The public presentation has two feature-flagged modes:
 
 - `launch` is the deployed default and focuses on recruitment. Its main navigation contains
-  Home, About, FAQ, Updates, and Join; authenticated identity/member controls remain available.
+  Home with About and FAQ, Updates, enabled Owners’ stories, In the press and guest Join. Signed-in members see My Account.
 - `full` preserves Evidence, Methodology, technical homepage sections, and extended
   data-oriented calls to action. Reviewers can select it with `?site-mode=full`; the choice
   persists in session storage. `?site-mode=launch` restores launch mode.

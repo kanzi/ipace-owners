@@ -1255,6 +1255,11 @@ The mocked story upload browser test runs with `npm run test:e2e:stories` after 
 
 Members can soft-delete an experience after typing DELETE. Deleted experiences are hidden from member lists, exports and public output; administrators can inspect them with the deleted status filter and can soft-delete stories after confirmation.
 
+Home and My Account remain direct links. Use their adjacent controls to open submenus,
+or hover on desktop. Home groups About, FAQ and full-mode evidence pages. My Account
+groups Vehicles, Surveys, My story (when enabled) and Sign out. Account actions include
+Support (`/support/`) and Add or Edit contact details.
+
 My Account (`/member/account/`) keeps contact details, membership preferences and both
 export formats. Its Vehicles button and the signed-in desktop and mobile navigation
 link to My I-PACE Data (`/member/dashboard/`). This page groups vehicle details, editing,
@@ -1268,7 +1273,7 @@ to `admin,early-adopter,member-experiences-preview`. The existing tester approva
 grants the last role. Volunteering alone grants no access. Refresh the sign-in token
 after approval or revocation. Public Stories access has no effect on the calculator.
 
-Under My I-PACE Data, choose a vehicle and expand the 90% comparison. `journey-analysis.js`
+Under My I-PACE Data, choose a vehicle. The 90% comparison opens automatically for approved members. `journey-analysis.js`
 combines app CSV batches (up to 300 records each), previously downloaded InControl
 JSON arrays and the seven-column InControl format (ID, start date/time, end date/time, two addresses)
 locally. That format has no distance or energy measurements. Average speed is optional.

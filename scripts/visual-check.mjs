@@ -118,7 +118,7 @@ async function checkDesktopAdminHeader() {
   assert.equal(await admin.textContent(), 'Admin');
   assert.equal(await page.locator('.site-admin-nav').count(), 0);
   assert.equal(await page.locator('#identity-user-display').count(), 0);
-  assert.equal(await page.locator('.site-header__actions a[href="/member/account/"][data-requires-auth]').textContent(), 'My Account');
+  assert.equal(await page.locator('.site-header__actions [data-requires-auth] > a[href="/member/account/"]').textContent(), 'My Account');
 
   const headerBox = await header.boundingBox();
   const primaryBox = await primary.boundingBox();
@@ -147,7 +147,8 @@ async function checkMobileAdminDrawer() {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, 'admin-outreach-mobile.png'), fullPage: true });
   await revealAdminState(page);
-  assert.equal(await page.locator('.mobile-nav__identity a[href="/member/account/"][data-requires-auth]').textContent(), 'My Account');
+  assert.equal(await page.locator('.mobile-nav__identity [data-requires-auth] > a[href="/member/account/"]').textContent(), 'My Account');
+  await page.locator('[aria-controls="mobile-account"]').click();
   await expect(page.locator('.mobile-nav__identity a[href="/member/dashboard/"]')).toBeVisible();
   assert.equal(await page.locator('.mobile-nav__identity a[href="/admin/"]').isVisible(), true);
   assert.equal(await page.locator('#identity-mobile-logout-btn').isVisible(), true);
@@ -942,6 +943,7 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
   await expect(page.locator('[data-toggle-preferences]')).toBeVisible();
   await expect(page.getByRole('heading', {name:'Export your data'})).toBeVisible();
   await expect(page.locator('[data-vehicle-container]')).toHaveCount(0);
+  await expect(page.locator('[data-edit-member-profile]')).toHaveText('Edit contact details');
   const emptyNotice = page.locator('[data-member-survey-summary]');
   await expect(emptyNotice).toBeHidden();
   await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-no-surveys.png')), fullPage: true });
@@ -979,10 +981,9 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
   surveys.length = 0;
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(surveyCallout).toBeHidden();
-  const dashboardLink = page.locator('.site-nav a[href="/member/dashboard/"]');
-  await expect(dashboardLink).toHaveText(/My I[\u2011-]PACE Data/);
-  if (viewport.width >= 1024) await expect(dashboardLink).toBeVisible();
-  else await expect(page.locator('#mobile-nav a[href="/member/dashboard/"]')).toHaveText(/My I[\u2011-]PACE Data/);
+  const dashboardLink = page.locator(viewport.width >= 1024 ? '#desktop-account a[href="/member/dashboard/"]' : '#mobile-account a[href="/member/dashboard/"]');
+  await expect(dashboardLink).toHaveText('Vehicles');
+  await expect(dashboardLink).toBeHidden();
   await page.getByRole('link', { name:'Vehicles', exact:true }).click();
   await expect(page.getByRole('heading', {name:/My I[\u2011-]PACE Data/})).toBeVisible();
   await expect(page.locator('[data-member-survey-summary]')).toBeHidden();
@@ -1035,6 +1036,29 @@ async function checkJourneyImpact(viewport) {
     document.querySelector('[data-auth-content]').hidden = false;
     document.querySelectorAll('[data-auth-pending], [data-auth-login-gate], .cookie-notice').forEach(el => { el.hidden = true; });
   });
+  await expect(page.locator('[data-auth-content] a[href="/support/"]')).toBeVisible();
+  await expect(page.locator('[data-edit-member-profile]')).toHaveClass(/btn--primary/);
+  await page.evaluate(() => {
+    document.querySelectorAll('[data-requires-auth], #identity-logout-btn, #identity-mobile-logout-btn').forEach(el => { el.style.display = ''; });
+    document.querySelectorAll('[data-requires-guest], #identity-login-btn, #identity-mobile-login-btn, #identity-mobile-header-login-btn').forEach(el => { el.style.display = 'none'; });
+  });
+  const mobile = viewport.width < 600;
+  if (mobile) await page.click('#mobile-menu-toggle');
+  const nav = page.locator(mobile ? '#mobile-nav' : '.site-header');
+  for (const name of ['Home', 'My Account']) {
+    const button = nav.getByRole('button', {name:name + ' menu',exact:true});
+    if (mobile) await button.click();
+    else await nav.locator('.nav-group > a').filter({hasText:name}).hover();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(nav.locator('.nav-group__links:visible').getByText(name === 'Home' ? 'FAQ' : 'Vehicles')).toBeVisible();
+    await page.screenshot({path:path.join(outputDir, 'navigation-' + name.toLowerCase().replace(' ', '-') + '-' + viewport.width + '.png')});
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+    await button.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+  }
+  if (mobile) await page.keyboard.press('Escape');
   const shortcut = page.getByRole('link', {name:'H572 journey calculator'});
   await expect(shortcut).toBeHidden();
   approved = true;
@@ -1946,7 +1970,7 @@ async function checkPress(viewport) {
 async function checkSupport(viewport) {
   const page = await browser.newPage({ viewport });
   const traceId = 'abcdef0123456789abcdef0123456789';
-  const message = 'The sign-in link did not arrive.';
+  const message = 'The sign-in link did not arrive. <a href="https://example.org/">Help</a>';
   const ticket = { area: 'Sign-in', kind: 'Bug', traceId, status: 'Open', version: 1, id: 'a'.repeat(64),
     messages: [{ text: message, author: 'Reporter', at: '2026-12-23T10:00:00Z' }] };
   let key;
@@ -1990,6 +2014,7 @@ async function checkSupport(viewport) {
   assert.equal(await page.locator('[data-support-link]').getAttribute('href'), '/support/#' + key);
   await page.locator('[data-support-link]').click();
   await expect(page.locator('.support-message')).toContainText(message);
+  await expect(page.locator('.support-message a')).toHaveCount(0);
   await page.route('**/api/admin/support', r => {
     assert.equal(r.request().headers().authorization, 'Bearer admin-test');
     const data = r.request().postDataJSON();
@@ -2010,14 +2035,17 @@ async function checkSupport(viewport) {
     document.dispatchEvent(new CustomEvent('admin:data'));
   });
   await page.locator('[data-support-list] summary').click();
-  await page.locator('[data-support-list] textarea').fill('Please try requesting a fresh link.');
+  await expect(page.locator('[data-support-list] summary a, .support-message a')).toHaveCount(0);
+  await page.locator('[data-support-list] textarea').fill('Please try requesting a fresh link. <b>https://example.org/</b>');
   await capture('admin');
   await page.getByRole('button', { name: 'Send reply' }).click();
-  await expect(page.locator('.support-message--reply')).toContainText('fresh link');
+  await expect(page.locator('.support-message--reply')).toContainText('<b>https://example.org/</b>');
+  await expect(page.locator('.support-message--reply :is(a, b)')).toHaveCount(0);
   await page.getByRole('button', { name: 'Close report' }).click();
   await expect(page.getByRole('button', { name: 'Reopen' })).toBeVisible();
   await page.goto(baseURL + '/support/#' + key, {waitUntil: 'networkidle'});
-  await expect(page.locator('.support-message--reply')).toContainText('fresh link');
+  await expect(page.locator('.support-message--reply')).toContainText('<b>https://example.org/</b>');
+  await expect(page.locator('.support-message--reply :is(a, b)')).toHaveCount(0);
   await expect(page.locator('[data-support-thread] textarea')).toHaveCount(0);
   await capture('reply');
 

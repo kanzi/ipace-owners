@@ -22,7 +22,7 @@ without compressing each car into a narrow dashboard column.
 - Keep Add vehicle as a separate button linking to the vehicle-basics form.
 - Use registration as the tab label when available, otherwise a non-sensitive generated
   vehicle reference.
-- Use My I-PACE Data for the dashboard title, heading, breadcrumb and signed-in primary navigation.
+- Use My I-PACE Data for the dashboard title, heading and breadcrumb. Link it as Vehicles under My Account.
   The Vehicles button on Account links to `/member/dashboard/`.
   The selected vehicle header shows details and latest SoH. Place edit and delete
   controls there, with full-width panels. Keep contact details, preferences and both

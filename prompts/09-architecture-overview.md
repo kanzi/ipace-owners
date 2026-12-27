@@ -126,7 +126,7 @@ action must stay hidden at desktop widths even after the shared `.btn` display r
 On member and admin routes, use compact one-line `Member › current page` and
 `Admin › current page` secondary breadcrumb rows with the current crumb visibly emphasised.
 Admin tool breadcrumbs link their section crumb to `/admin/`; dashboard and page headings do
-not repeat a redundant Admin eyebrow. The mobile drawer exposes My Account, My I-PACE Data and Add Vehicle. Include My I-PACE Data in signed-in desktop navigation too. The
+not repeat a redundant Admin eyebrow. The mobile drawer exposes My Account with Vehicles, Surveys, feature-gated My story and Sign out on desktop and mobile. The
 primary `My Account` action links to `/member/account/`, and the member email is not shown in the
 header.
 
@@ -548,3 +548,9 @@ existing preview, exact-count confirmation and deduplicated delivery ledger, but
 rechecks the intersection of current tester opt-in, verified enabled account with
 journey-feature access, and communications consent at every preview/send batch.
 Its content is locked so changing text cannot silently broaden the audience.
+
+Keep Home and My Account as direct links with separate accessible disclosure buttons.
+Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus to the
+button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
+under Home. Place Support (/support/) and the add/edit contact button with the other
+Account actions. Keep support messages and replies as literal text, including URLs.

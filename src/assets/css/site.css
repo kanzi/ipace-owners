@@ -610,6 +610,74 @@ a.site-context-nav__section:focus-visible {
   }
 }
 
+.nav-group {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.nav-group__toggle {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  min-height: 2.5rem;
+  background: transparent;
+  color: white;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.nav-group__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.nav-group__links {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  min-width: 11rem;
+  padding: var(--space-2);
+  background: var(--color-primary-dark);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.identity-controls .nav-group__links { right: 0; left: auto; }
+
+.nav-group__links > :is(a, button) {
+  display: block;
+  width: 100%;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: white;
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  padding: var(--space-3);
+  cursor: pointer;
+}
+
+.nav-group__toggle:is(:hover, :focus-visible, [aria-expanded="true"]),
+.nav-group__links > :is(:hover, :focus-visible, [aria-current]) {
+  background: var(--color-accent);
+  color: white;
+}
+
+.nav-group > .btn { margin-right: var(--space-1); }
+.mobile-nav .nav-group { flex-wrap: wrap; }
+.mobile-nav .nav-group > a { flex: 1; }
+.mobile-nav .nav-group__toggle { width: 3rem; min-height: 2.75rem; }
+
+.mobile-nav .nav-group__links {
+  position: static;
+  width: 100%;
+  padding-left: var(--container-padding);
+  box-shadow: none;
+  background: var(--color-primary);
+}
+
 /* Mobile nav drawer */
 .mobile-nav {
   display: none;

@@ -9,6 +9,57 @@
   const toggle = document.getElementById('mobile-menu-toggle');
   const mobileNav = document.getElementById('mobile-nav');
 
+  let activeGroup;
+  function closeGroup() {
+    if (!activeGroup) return;
+    activeGroup.querySelector('button').setAttribute('aria-expanded', 'false');
+    activeGroup.querySelector('.nav-group__links').hidden = true;
+    activeGroup = null;
+  }
+
+  document.querySelectorAll('.nav-group').forEach(function (group) {
+    const button = group.querySelector('.nav-group__toggle');
+    const links = group.querySelector('.nav-group__links');
+    let timer;
+    function openGroup() {
+      if (activeGroup !== group) closeGroup();
+      activeGroup = group;
+      button.setAttribute('aria-expanded', 'true');
+      links.hidden = false;
+    }
+    button.addEventListener('click', function () {
+      clearTimeout(timer);
+      if (links.hidden) openGroup();
+      else closeGroup();
+    });
+    group.addEventListener('pointerenter', function (event) {
+      if (event.pointerType !== 'mouse' || group.closest('.mobile-nav')) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (!activeGroup || !activeGroup.contains(document.activeElement)) openGroup();
+      }, 120);
+    });
+    group.addEventListener('pointerleave', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (activeGroup === group && !group.contains(document.activeElement)) closeGroup();
+      }, 180);
+    });
+  });
+  function closeOutside(event) {
+    if (activeGroup && !activeGroup.contains(event.target)) closeGroup();
+  }
+  document.addEventListener('click', closeOutside);
+  document.addEventListener('focusin', closeOutside);
+  document.addEventListener('identity:logout', closeGroup);
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || !activeGroup) return;
+    const button = activeGroup.querySelector('button');
+    closeGroup();
+    button.focus();
+    event.preventDefault();
+  });
+
   if (toggle && mobileNav) {
     toggle.addEventListener('click', function () {
       const isOpen = mobileNav.classList.toggle('is-open');
@@ -21,7 +72,7 @@
 
     // Close on Escape
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && mobileNav.classList.contains('is-open')) {
+      if (!e.defaultPrevented && e.key === 'Escape' && mobileNav.classList.contains('is-open')) {
         mobileNav.classList.remove('is-open');
         toggle.setAttribute('aria-expanded', 'false');
         toggle.setAttribute('aria-label', 'Open navigation menu');

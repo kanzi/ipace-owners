@@ -255,7 +255,7 @@ Member section. `/admin/` is the directory for individual tools; do not duplicat
 in shared navigation. Member and admin routes render compact, single-line
 `Member › current page` and `Admin › current page` secondary breadcrumbs with the active
 crumb visibly emphasised. Admin tool section crumbs link back to `/admin/`, and page headings
-do not repeat a redundant Admin eyebrow. The drawer provides My Account, My I-PACE Data and Add Vehicle. Include My I-PACE Data in signed-in desktop navigation too.
+do not repeat a redundant Admin eyebrow. The drawer provides My Account with Vehicles, Surveys, feature-gated My story and Sign out on desktop and mobile.
 `My Account` links to `/member/account/`, and the member email is not displayed as a header
 action. The signed-out mobile
 header exposes Sign in beside the menu toggle and repeats it in the drawer for discoverability;
@@ -884,3 +884,9 @@ Boxing Day impact-calculator mail is restricted to opted-in, verified, enabled,
 feature-authorised and communication-consented recipients, using the existing
 exact-count, individually delivered, deduplicated confirmation flow. No automatic
 email is triggered by role approval or deployment.
+
+Keep Home and My Account as direct links with separate accessible disclosure buttons.
+Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus to the
+button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
+under Home. Place Support (/support/) and the add/edit contact button with the other
+Account actions. Keep support messages and replies as literal text, including URLs.
