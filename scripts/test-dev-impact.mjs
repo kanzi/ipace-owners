@@ -103,7 +103,7 @@ try {
     await expect(page.locator('[data-energy-headline]')).toContainText('20% of available charge left');
     await page.selectOption('#j-reserve','20');
     await expect(page.locator('[data-energy-headline]')).toContainText('20 mi left');
-    await expect(page.locator('.journey-arrivals tbody tr')).toHaveCount(5);
+    await expect(page.getByRole('table',{name:/Estimated range on arrival/}).locator('tbody tr')).toHaveCount(5);
     await page.selectOption('#j-reserve','40');
     await expect(page.locator('[data-energy-headline]')).toContainText('40 mi left');
     await page.selectOption('#j-reserve','10');
@@ -113,7 +113,7 @@ try {
     await page.fill('#j-custom','0');
     await expect(page.locator('[data-energy-headline]')).toContainText('0 mi left');
     await expect(page.locator('[data-energy-headline]')).toContainText('2 of 2 return journeys');
-    await expect(page.locator('[data-repeat]')).toContainText('minutes');
+    await expect(page.locator('[data-repeat]')).toContainText('Minimum extra charging time');
     await expect(page.locator('[data-repeat]')).toContainText('difference vs home');
     if (process.env.IMPACT_SHOTS) {
       await page.addStyleTag({content: '.site-header { position:static !important }'});

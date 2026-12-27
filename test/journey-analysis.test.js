@@ -302,3 +302,35 @@ test('local legs and possible returns stay separate from recorded returns and sa
   assert.equal(compareReturns(data,options,80,100,0,0.1).coverage.already,2);
   assert.doesNotMatch(JSON.stringify(project(data,options)),/departure|coverage|outward|local/);
 });
+
+test('charging breaks respect timing, usable headroom, arrival reserve and saved privacy', async () => {
+  context.crypto = require('node:crypto').webcrypto;
+  context.TextEncoder = TextEncoder;
+  async function compare(out, back, date='01/02/2025', reserve=0, minimum=0) {
+    const batch = parse([[header + ',Start location,End location',
+      measured(date,'09:15','10:15',70,back)+',Away,Base',
+      measured('01/02/2025','08:00','09:00',70,out)+',Base,Away'
+    ].join('\n')]);
+    await context.window.ipaceJourneys.tagTrips(batch.trips,'test');
+    const data = mergeBatches([],[batch]);
+    const saved = project(data,options);
+    assert.doesNotMatch(JSON.stringify(saved),/start|end|break|time|gap/i);
+    assert.equal(compareReturns(mergeBatches(saved,[]),options,100,100,0,reserve).breaks.missing,1);
+    return compareReturns(data,options,100,100,0,reserve,minimum).breaks;
+  }
+  const short = await compare(42,42,undefined,0.1);
+  assert.equal(short.newlyAffected,1);
+  assert.deepEqual(Array.from(short.rates,r=>r.newlyCovered),[0,0,0,1,1]);
+  const threshold = await compare(42,42,undefined,0.1,25);
+  assert.equal(threshold.rates[4].covered,0);
+  const data = {trips:[{km:100,energy:94},{km:100,energy:105}]};
+  const plan = compareReturns(data,options,100,100,0,0,25);
+  assert.equal(plan.scenarios[1].added,25);
+  assert.equal(plan.scenarios[1].extra,1);
+  const overnight = await compare(55,55,'02/02/2025');
+  assert.equal(overnight.newlyAffected,0);
+  assert.equal(overnight.rates[0].covered,1);
+  for (const report of [await compare(91,4),await compare(4,91)]) {
+    assert.equal(report.rates[4].covered,0);
+  }
+});

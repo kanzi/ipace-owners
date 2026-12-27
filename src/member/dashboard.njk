@@ -145,8 +145,10 @@ date: Last Modified
     <div data-preview hidden>
       <div data-energy-headline tabindex="-1" aria-live="polite"></div>
       <p class="journey-note" data-assumptions></p>
+      <details open><summary>Arrival Estimates</summary><div data-breakdown></div></details>
+      <div data-result tabindex="-1"></div>
       <details open data-reserve-settings>
-        <summary>Battery capacity and arrival reserve</summary>
+        <summary>Battery Capacity and Arrival Reserve</summary>
         <div class="journey-fields" data-energy-settings>
           <div class="form-group"><label for="j-capacity">Usable kWh when new</label>
             <input id="j-capacity" type="number" min="1" max="150" step="0.1" value="84.7" aria-describedby="j-capacity-note">
@@ -169,16 +171,18 @@ date: Last Modified
           </div>
         </div>
       </details>
-      <details open><summary>Arrival estimates</summary><div data-breakdown></div></details>
-      <div data-result tabindex="-1"></div>
       <details open data-scenarios hidden>
-        <summary>Charging costs and other limits</summary>
+        <summary>Charging Costs</summary>
         <p class="journey-note">These settings stay on your device. Enter prices in the same currency, for example 0.90 per kWh.</p>
         <div class="journey-fields">
           <div class="form-group"><label for="j-limit">Charge limit for regular journeys</label>
             <select id="j-limit"><option value="90">90%</option><option value="80">80%</option><option value="72">72%</option></select></div>
-          <div class="form-group"><label for="j-power">Charging rate in kW (optional)</label>
-            <input id="j-power" type="number" min="1" max="500" step="any" placeholder="Car’s rate, e.g. 100"></div>
+          <div class="form-group"><label for="j-power">Charging rate (kW)</label>
+            <input id="j-power" type="number" min="1" max="500" step="any" value="7" aria-describedby="j-power-hint">
+            <span class="form-hint" id="j-power-hint">Use the lower of the car and charger rates. We model up to 100 kW.</span></div>
+          <div class="form-group"><label for="j-minimum">Minimum top-up (%)</label>
+            <input id="j-minimum" type="number" min="0" max="90" required step="1" value="25" aria-describedby="j-minimum-hint">
+            <span class="form-hint" id="j-minimum-hint">Set to 0 to charge only what you need.</span></div>
           <div class="form-group"><label for="j-home">Home price per kWh</label>
             <input id="j-home" type="number" min="0" max="9999" step="any" placeholder="Optional"></div>
           <div class="form-group"><label for="j-away">Public price per kWh</label>
@@ -187,7 +191,7 @@ date: Last Modified
         <div data-repeat aria-live="polite"></div>
         <h4>Energy comparison across charge limits</h4>
         <div data-energy-report aria-live="polite"></div>
-        <p class="journey-note">These are alternative limits. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start for each comparison at the selected limit. Costs assume only the extra energy is bought away from home, ignoring charging losses, fees and detours.</p>
+        <p class="journey-note">Minimum extra charging time assumes constant power with 10% losses. It excludes delays and may overlap with planned stops. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start for each comparison at the selected limit. Costs assume only the extra energy is bought away from home, ignoring charging losses, fees and detours.</p>
       </details>
     </div>
     <details data-storage hidden>

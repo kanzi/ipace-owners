@@ -508,6 +508,21 @@ to `admin,early-adopter,member-experiences-preview`. The existing tester approva
 grants the last role. Volunteering alone grants no access. Refresh the sign-in token
 after approval or revocation. Public Stories access has no effect on the calculator.
 
+For matched returns needing a top-up at 90%, simulate the gaps between recorded trips locally.
+Compare 2.3, 7, 11, 50 and 100 kW (including a 150 kW post limited to 100 kW), assuming
+90% efficiency and constant power throughout every break. Show 15-minute examples, all
+journeys covered and the newly affected subset. Respect trip order, reachability, the 90%
+ceiling and final reserve. Require original timings and never save breaks or change shared
+totals based on hypothetical charging. Explain availability and taper. Only show the optional
+11 kW AC comparison for known MY2021 or later, subject to onboard support and three-phase supply.
+
+Order expanded panels as Arrival Estimates, Distance by Day, Battery Capacity and Arrival
+Reserve, then Charging Costs. Show minimum extra charging time versus 100% for scenarios
+and repeated journeys, assuming 90% efficiency at an editable 7 kW default, capped at 100 kW.
+Default Minimum top-up to 25 percentage points of current usable capacity. Allow whole
+percentages from 0 (just enough) to 90. Apply the floor to required top-ups for costs
+and time in both scenarios, bounded by each limit. Ignore breaks that cannot supply the
+minimum or lack battery space. Keep this preference local and the arrival reserve separate.
 Show saved summaries and result panels expanded by default. Place **Save Privately** and
 **Share my results** side by side after analysis, above file import and assumption controls.
 Keep sharing explicit. Allow switching a shared summary to private with confirmation.

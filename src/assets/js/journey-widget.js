@@ -11,6 +11,28 @@
     var minutes = Math.round(seconds / 60);
     return Math.floor(minutes / 60) + 'h ' + minutes % 60 + 'm';
   }
+  function breakReport(report, modelYear, minimum) {
+    if (!report.assessed && !report.missing) return '';
+    var heading = '<h4>Could I charge during my usual stops?</h4>';
+    var missing = report.missing ? '<p>Import the original files to check stop times for ' +
+      count(report.missing,'journey') + '. We don’t save those times.</p>' : '';
+    if (!report.assessed) return heading + missing;
+    var focus = report.newlyAffected > 0 && report.newlyAffected < report.assessed;
+    var labels = ['13 A socket (2.3 kW)', '7 kW AC', '11 kW AC (three-phase)', '50 kW DC', '100–150 kW DC'];
+    return heading + '<p>Starting at 90%, ' + count(report.assessed,'return journey') +
+      ' would need a top-up. We checked ' + count(report.stops,'break') + ' to see if you could get back with your chosen reserve without stopping for longer.</p>' +
+      (minimum ? '<p>We only count stops where you could add at least ' + fmt(minimum) + '% of the battery. Change this in Charging Costs.</p>' : '') +
+      (focus ? '<p>Of these, ' + fmt(report.newlyAffected) + ' would only need a top-up because of the 90% limit. The last column covers just those journeys.</p>' : '') +
+      '<table class="journey-arrivals"><caption>Journeys covered by charging during breaks</caption>' +
+      '<thead><tr><th scope="col">Charger</th><th scope="col">All top-ups</th>' + (focus ? '<th scope="col">New top-ups</th>' : '') + '</tr></thead><tbody>' +
+      report.rates.map(function (charger,i) {
+        if (charger.kw === 11 && !(Number(modelYear) >= 2021)) return '';
+        return '<tr><th scope="row">' + labels[i] + '<br><small>' + fmt(charger.kw * 0.9 / 4) + ' kWh in 15 min</small></th><td>' +
+          fmt(charger.covered) + ' of ' + fmt(report.assessed) + '</td>' +
+          (focus ? '<td>' + fmt(charger.newlyCovered) + ' of ' + fmt(report.newlyAffected) + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table>' + missing +
+      '<p class="journey-note">Best case for each row. A charger is available for every break, with 10% losses and room to charge up to 90%. We assume 10 A at a domestic socket and up to 100 kW on rapid chargers. A tethered cable doesn’t determine the charging speed. For 11 kW AC you need a compatible onboard charger and a three-phase supply. Cold batteries and slower charging near full can reduce these figures. We can’t tell if you actually charged.</p>';
+  }
   function speedUnit(unit) { return unit === 'mi' ? 'mph' : 'km/h'; }
   function sum(g, key) {
     return g.bands.reduce(function (n, b) { return n + b[key]; }, 0);
@@ -235,7 +257,9 @@
       var fraction = reserve.value === 'charge10' ? 0.1 : reserve.value === 'charge20' ? 0.2 : 0;
       var km = fraction ? 0 : bespoke ? +custom.value * factor : +reserve.value * engine.mile;
       var label = fraction ? fmt(fraction*100) + '% of available charge' : fmt(km / factor) + ' ' + options.unit;
-      var model = engine.compareReturns(data,options,+capacity.value,+healthInput.value,km,fraction);
+      var topUp = get('#j-minimum'), hint = get('#j-minimum-hint');
+      var minimum = topUp.validity.valid ? +topUp.value : 0;
+      var model = engine.compareReturns(data,options,+capacity.value,+healthInput.value,km,fraction,minimum);
       var scenarios = model.scenarios, full = scenarios[0], capped = scenarios[1];
       var noun = model.linked ? 'return journey' : 'individual trip';
       var total = model.counts[0];
@@ -277,15 +301,31 @@
         (model.estimated ? '<p>We estimated missing distance or energy use for ' + count(model.estimated,'journey') + '.</p>' : '') +
         '<p>We used ' + fmt(+healthInput.value) + '% battery health for every journey. We assumed you didn’t charge along the way because the trip data doesn’t show charging stops.</p>' +
         (fraction ? '<p>Your reserve is ' + fmt(fraction*100) + '% of the energy you start with.</p>' : '') + '</details>' +
+        (topUp.validity.valid ? breakReport(model.breaks, modelYear, minimum) : '') +
         (fraction === 0.1 ? '' : chargeReport(model.arrivalCharge10,model.linked ? 'return journeys' : 'individual trips')) + arrivals(full,capped,options.unit) + '<h4>New top-ups at 90% by distance reserve</h4>' + returnReport(model.counts,options.unit);
+      if (!topUp.validity.valid) {
+        hint.textContent = 'Enter a whole percentage from 0 to 90.';
+        return;
+      }
       var priced = home.value && away.value && home.validity.valid && away.validity.valid;
       var selected = scenarios.find(function (s) { return s.limit === limit; });
+      function minimumTime(kwh) {
+        if (!power.value || !power.validity.valid || !(kwh > 0)) return '';
+        var kw = Math.min(100, +power.value);
+        var minutes = Math.ceil(kwh * 60 / (kw * 0.9));
+        return 'Minimum extra charging time at ' + fmt(kw) + ' kW · ' +
+          (minutes >= 60 ? duration(minutes * 60) : count(minutes,'minute'));
+      }
+      var minimumKwh = model.scenarios[0].budget * minimum / 100;
+      var time = minimumTime(minimumKwh);
+      hint.textContent = minimum ? 'Add at least ' + fmt(minimumKwh) + ' kWh when a top-up is needed, up to the charge limit. ' +
+        (time ? time + '. ' : '') + 'Set to 0 for just enough to get back.' : 'Charge just enough to get back with your reserve.';
       repeat.innerHTML = '<h4>Regular ' + noun + 's at ' + limit + '%</h4>' +
         (selected.groups.length ? selected.groups.map(function (g) {
           var costs = ' About ' + fmt(g.extra) + ' extra kWh away from home.';
           if (away.value && away.validity.valid) costs += ' Extra public charging ' + (g.extra * +away.value).toFixed(2) +
             (priced ? ' (' + (g.extra * (+away.value - +home.value)).toFixed(2) + ' difference vs home)' : '') + '.';
-          if (power.value && power.validity.valid) costs += ' At least ' + Math.ceil(g.extra * 60 / +power.value) + ' minutes at that rate.';
+          if (minimumTime(g.extra)) costs += ' ' + minimumTime(g.extra) + '.';
           return '<p><strong>' + fmt(g.min) + (g.min === g.max ? '' : '–' + fmt(g.max)) + ' ' + options.unit + '</strong> · ' +
             fmt(g.affected + g.already) + ' of ' + count(g.total,'similar ' + noun) + ' below your reserve (' +
             fmt(g.affected) + ' newly affected, ' + fmt(g.already) + ' below it at full charge).' + costs + '</p>';
@@ -295,7 +335,7 @@
         var cost = s.added * (+away.value - +home.value);
         return '<div><strong>' + s.limit + '% · ' + fmt(s.budget) + ' kWh</strong>' + count(s.over,noun) + ' needing a top-up' +
           (s.limit === 100 ? '<p>Original battery limit</p>' : '<p>' + fmt(s.extra) + ' newly affected · ' + fmt(s.added) +
-            ' extra kWh away from home</p>' + (priced ? '<p>Cost difference vs 100% in your currency <b>' + cost.toFixed(2) + '</b></p>' : '')) + '</div>';
+            ' extra kWh away from home</p>' + (minimumTime(s.added) ? '<p>' + minimumTime(s.added) + '</p>' : '') + (priced ? '<p>Cost difference vs 100% in your currency <b>' + cost.toFixed(2) + '</b></p>' : '')) + '</div>';
       }).join('') + '</div>';
     }
     preview.addEventListener('input', function (event) {
@@ -555,7 +595,7 @@
         if (omitted) result.querySelector('.journey-range').insertAdjacentHTML('beforeend',
           '<p>' + count(omitted,'day') + ' excluded from range comparisons because distance is missing. Add average speed for an estimate.</p>');
         get('[data-save]').hidden = get('[data-contribution-note]').hidden = !comparable;
-        result.innerHTML = '<details open><summary>Distance by day</summary>' + result.innerHTML + '</details>';
+        result.innerHTML = '<details open><summary>Distance by Day</summary>' + result.innerHTML + '</details>';
         explorer.hidden = !comparable && !data.trips.some(function (t) { return isFinite(t.energy); });
         get('[data-reserve-settings]').hidden = explorer.hidden;
         describeAssumptions();

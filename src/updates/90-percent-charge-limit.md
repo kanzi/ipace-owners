@@ -54,6 +54,16 @@ To arrive home with at least 10% of the capped battery available, we’d need to
 
 The same principle applies to any regular journey: if the outward leg used 45% of the unrestricted usable charge, it now uses half the capped energy. The same energy on the way back leaves **zero reserve**. If the return needs more energy, you cannot complete it without charging. At a 10% arrival reserve, the maximum comparable round-trip energy falls from 90% to 81% of the unrestricted usable charge. A same-energy outward leg above 40.5% can therefore consume too much to retain that reserve under the cap; actual recorded returns are a fairer measure than assuming both legs use the same energy.
 
+## Could you charge during a stop you already make?
+
+For return journeys that need a top-up at 90%, we check the time between trips. A 15-minute stop could add about 0.5 kWh at 2.3 kW, 1.6 kWh at 7 kW or 11.3 kWh at 50 kW. We allow 10% for losses and stop adding energy at 90%. We also check you could reach each stop and finish with your chosen reserve.
+
+Under **Charging Costs**, the minimum top-up starts at 25% of your battery’s current usable capacity. For example, if you have 60 kWh available, a stop must allow you to add at least 15 kWh. At 7 kW that takes about 2 hours 23 minutes including losses. Set the minimum to 0% to count shorter stops too. Your arrival reserve stays the same.
+
+These are optimistic estimates. We assume a suitable charger is available for the whole break. Actual charging can slow down, especially near full. We model a 150 kW charger at up to 100 kW and show 11 kW AC for [I-PACEs that support it](https://media.jlr.com/archive-jaguar/news/2020/06/jaguar-i-pace-now-smarter-better-connected-and-faster-charging).
+
+A gap in your records doesn’t prove you charged. This comparison uses the original files on your device and leaves the group results unchanged.
+
 ## Battery ageing and the recall limit are separate
 
 Our [Evidence Dashboard](/evidence-dashboard/) gives us a better starting point than a guess. At 14:28 UTC on 26 December 2026, it recorded 314 eligible State of Health readings from 300 of the 1,735 registered cars. Using the latest reading per car, the mean was **88.5%**.

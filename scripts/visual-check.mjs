@@ -1093,7 +1093,7 @@ async function checkJourneyImpact(viewport) {
         data: {
           vehicleRecords: [{
             id: 'vehicle-example',
-            vehicle: { registration: 'EXAMPLE', modelYear: '2021', country: 'United Kingdom', mileage: 42000 }
+            vehicle: { registration: 'EXAMPLE', modelYear: window.innerWidth < 600 ? '2020' : '2021', country: 'United Kingdom', mileage: 42000 }
           }],
           batteryReadings: [
             {vehicleId:'vehicle-example',battery:{stateOfHealth:76.5,measuredAt:'2026-03-01'}},
@@ -1175,9 +1175,22 @@ async function checkJourneyImpact(viewport) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.addStyleTag({content: '.site-header {position:static !important}'});
   await expect(widget.locator('#j-reserve')).toHaveValue('charge10');
+  await expect(widget.locator('[data-breakdown]')).toContainText('Could I charge during my usual stops?');
+  await expect(widget.locator('[data-breakdown]')).toContainText('22.5 kWh');
+  await expect(widget.getByRole('rowheader', {name:/11 kW AC/})).toHaveCount(viewport.width < 600 ? 0 : 1);
   await expect(widget.locator('[data-energy-headline]')).toContainText('10% of available charge left');
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
   await widget.screenshot({path:path.join(outputDir, `journey-impact-${viewport.width}.png`)});
+  assert.deepEqual(await widget.locator('[data-preview] > details > summary, [data-result] > details > summary').allTextContents(),
+    ['Arrival Estimates','Distance by Day','Battery Capacity and Arrival Reserve','Charging Costs']);
+  await expect(widget.locator('[data-energy-report]')).toContainText('Minimum extra charging time at 7 kW');
+  await expect(widget.locator('#j-minimum')).toHaveValue('25');
+  await expect(widget.locator('#j-minimum-hint')).toContainText('16.2 kWh');
+  await widget.locator('#j-minimum').fill('0');
+  await expect(widget.locator('#j-minimum-hint')).toContainText('just enough');
+  await widget.locator('#j-minimum').fill('25');
+  await widget.locator('#j-power').fill('150');
+  await expect(widget.locator('[data-energy-report]')).toContainText('Minimum extra charging time at 100 kW');
   await widget.locator('#j-capacity').fill('84');
   await widget.locator('#j-home').fill('0.10');
   await widget.locator('#j-away').fill('0.80');

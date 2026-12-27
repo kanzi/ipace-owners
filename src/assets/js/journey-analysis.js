@@ -53,6 +53,7 @@
 
   // Temporary matching hints never become enumerable trip or submission fields.
   var endpoints = new WeakMap();
+  var tripTimes = new WeakMap();
   function area(value) {
     if (typeof value !== 'string') return '';
     var parts = value.trim().toLowerCase().split(',');
@@ -257,6 +258,7 @@
         }
         if (!local.has(trip.key) || endpoints.has(trip)) {
           var leg = {start:trip.start, end:trip.end, record:seen.get(trip.key)};
+          tripTimes.set(leg.record, {start:trip.start, end:trip.end});
           endpoints.set(leg,endpoints.get(trip));
           local.set(trip.key,leg);
         }
@@ -312,14 +314,55 @@
     return data.trips.filter(function (t) { return !incomplete.has(t.day); });
   }
 
+  // Only the local import has timestamps. Simulate breaks in travel order,
+  // even when overlapping files were imported in reverse order.
+  function chargingBreaks() {
+    return {assessed:0, newlyAffected:0, missing:0, stops:0, rates:[2.3,7,11,50,100].map(function (kw) {
+      return {kw:kw, covered:0, newlyCovered:0};
+    })};
+  }
+  function assessBreaks(report, legs, budget, reserve, rate, measured, newlyAffected, minimum) {
+    if (legs.length < 2 || legs.some(function (leg) { return !leg.time; })) {
+      report.missing++;
+      return;
+    }
+    legs.sort(function (a,b) { return a.time.start - b.time.start; });
+    var gaps = [];
+    for (var i = 1; i < legs.length; i++) {
+      var gap = (legs[i].time.start - legs[i-1].time.end) / 3600000;
+      if (gap < 0) { report.missing++; return; }
+      gaps.push(gap);
+    }
+    report.assessed++;
+    if (newlyAffected) report.newlyAffected++;
+    report.stops += gaps.filter(function (gap) { return gap > 0; }).length;
+    report.rates.forEach(function (charger) {
+      var remaining = budget;
+      for (var n = 0; n < legs.length; n++) {
+        if (n) {
+          var gain = Math.min(budget - remaining, gaps[n-1] * charger.kw * 0.9);
+          if (gain + 1e-8 >= minimum) remaining += gain;
+        }
+        remaining -= measured ? legs[n].energy : legs[n].km * rate;
+        if (remaining < -1e-8) return;
+      }
+      if (remaining + 1e-8 >= reserve) {
+        charger.covered++;
+        if (newlyAffected) charger.newlyCovered++;
+      }
+    });
+  }
+
   // Similar distances are a clue, not evidence of a shared destination.
   // Distances inside the model are in km. Apply one reserve per outing,
   // using the outing’s distance-weighted energy consumption, or a fraction of each scenario’s available charge.
-  function compareReturns(data, options, capacity, health, reserveKm, reserveFraction) {
+  function compareReturns(data, options, capacity, health, reserveKm, reserveFraction, minimumPercent) {
     reserveFraction = reserveFraction || 0;
     var unit = options.unit === 'mi' ? mile : 1;
     var usable = capacity * health / 100;
     var linked = data.trips.some(function (t) { return t.outing; });
+    var minimum = usable * (minimumPercent || 0) / 100;
+    var breaks = chargingBreaks();
     var journeys = new Map(), unmatched = 0;
     // Preview only. Never project inferred directions or hypothetical trips into saved records.
     var coverage = {local:0, outward:0, assessed:0, already:0, extra:0};
@@ -337,8 +380,9 @@
     data.trips.forEach(function (t,i) {
       if (linked && !t.outing) { unmatched++; assessDeparture(t); return; }
       var key = linked ? t.outing : i;
-      var j = journeys.get(key) || {km:0, energy:0, estimated:false};
+      var j = journeys.get(key) || {km:0, energy:0, estimated:false, legs:[]};
       var km = isFinite(t.km) ? t.km : options.speed ? options.speed * unit * t.seconds / 3600 : NaN;
+      if (linked) j.legs.push({time:tripTimes.get(t), energy:t.energy, km:km});
       j.km += km;
       j.estimated = j.estimated || !isFinite(t.km);
       j.energy += t.energy;
@@ -368,9 +412,13 @@
         var demandBefore = energy + (reserveFraction ? usable * reserveFraction : reserveKm * rate);
         var demandAfter = energy + (reserveFraction ? budget * reserveFraction : reserveKm * rate);
         var before = demandBefore > usable + 1e-8, after = demandAfter > budget + 1e-8;
-        var delta = Math.max(0, Math.max(0,demandAfter-budget)-Math.max(0,demandBefore-usable));
+        // Apply the same charging preference to both sides of the comparison.
+        var original = before ? Math.max(minimum, demandBefore - usable) : 0;
+        var planned = after ? Math.max(Math.min(minimum, budget), demandAfter - budget) : 0;
+        var delta = Math.max(0, planned - original);
         if (limit === 100 && energy > usable * 0.9 + 1e-8) arrivalCharge10[1]++;
         if (limit === 90) {
+          if (linked && after) assessBreaks(breaks, j.legs, budget, demandAfter - energy, rate, measured, !before, minimum);
           if (energy > budget * 0.9 + 1e-8) arrivalCharge10[2]++;
           if (!measured || j.estimated) estimated++;
           thresholds.forEach(function (km,i) {
@@ -396,7 +444,7 @@
       }).sort(function (a,b) { return b.affected-a.affected || b.extra-a.extra; });
       return {arrivals:arrivals,limit:limit,budget:budget,over:over,extra:extra,added:added,groups:groups};
     });
-    return {linked:linked, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
+    return {linked:linked, breaks:breaks, coverage:coverage, unmatched:unmatched, omitted:journeys.size-complete.length,
       estimated:estimated, counts:counts, arrivalCharge10:arrivalCharge10, scenarios:scenarios};
   }
 
