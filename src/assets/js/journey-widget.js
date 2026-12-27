@@ -106,16 +106,14 @@
   }
 
   function homeReport(home,unit,range) {
-    var miles = unit === 'mi' ? 15 : 15 * engine.mile;
-    var reserve = unit === 'mi' ? '15 miles' : fmt(miles) + ' km';
-    var intro = '<p>We allow <b>' + reserve + ' of range</b> for another local trip after you get home. That’s about <b>' +
-      fmt(100 * miles / range) + '% state of charge</b> at your estimated full range of ' + fmt(range) + ' ' + unit + '.</p>';
+    var intro = '<p>We aim to get you home with <b>10% charge left</b> for essential local trips. ' +
+      'At your estimated full range, that’s about <b>' + fmt(range * 0.1) + ' ' + unit +
+      '</b> of estimated range. Actual range varies.</p>';
     if (!home) return intro + '<p>To estimate a direct drive home, we need an export with addresses, energy use and a clear most frequent starting address.</p>';
     return intro + '<p><b>Starting at 90%, you’d need to charge on a round trip to ' +
       fmt(home.capped) + ' of ' + count(home.total,'destination') + '.</b> Starting at 100%, that figure is ' + fmt(home.full) +
       (home.capped > home.full ? '. That’s ' + count(home.capped - home.full,'additional destination') + ' under the cap' : '') +
-      '.</p><p class="journey-note">We estimate home from your most frequent starting address. We double the energy used on your most demanding direct trip to each destination, then set aside ' +
-      reserve + ' using your full-charge range. This separate estimate stays on your device.</p>';
+      '.</p><p class="journey-note">We estimate home from your most frequent starting address. We double the energy used on your most demanding direct trip to each destination, then allow for 10% of the battery’s usable capacity at either starting charge. This separate estimate stays on your device.</p>';
   }
 
   function returnReport(values,unit,full,noun) {

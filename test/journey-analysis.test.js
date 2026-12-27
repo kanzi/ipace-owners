@@ -340,16 +340,16 @@ test('charging breaks respect timing, usable headroom, arrival reserve and saved
 test('home estimates use direct journeys, distinct addresses and the highest demand per destination', async () => {
   context.crypto = require('node:crypto').webcrypto;
   context.TextEncoder = TextEncoder;
-  const rows = [['House','Shop',45],['House','School',15],['House','School',46],['HOUSE','Clinic',51],['Clinic','Work',60]];
+  const rows = [['House','Shop',40],['House','School',15],['House','School',40.2],['HOUSE','Clinic',45],['House','Park',46],['Clinic','Work',60]];
   const batch = parse([[header + ',Start location,End location', ...rows.map(([a,b,n],i) =>
     measured('0'+(i+1)+'/02/2025','08:00','09:00',80,n)+','+a+','+b)].join('\n')]);
   await context.window.ipaceJourneys.tagTrips(batch.trips,'test');
   const data = mergeBatches([],[batch]);
-  // 15 miles at a full range of 200 miles requires 7.5 kWh here.
+  // A fixed 10% on arrival allows exactly 80 or 90 kWh of travel on a 100 kWh battery.
   const result = compareReturns(data,options,100,100,0);
-  assert.deepEqual({...result.home},{total:3,full:1,capped:3});
+  assert.deepEqual({...result.home},{total:4,full:1,capped:3});
   assert.deepEqual({...compareReturns(data,{...options,unit:'km',range:200*mile},100,100,0,0.1).home},{...result.home});
-  assert.deepEqual({...compareReturns(data,{...options,range:100},100,100,0).home},{total:3,full:3,capped:3});
+  assert.deepEqual({...compareReturns(data,{...options,range:100},100,100,0).home},{...result.home});
   assert.doesNotMatch(JSON.stringify(data),/House|Shop|School|Clinic/);
   assert.equal(compareReturns(mergeBatches(project(data,options),[]),options,100,100,0).home,null);
 });

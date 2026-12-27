@@ -1185,7 +1185,8 @@ async function checkJourneyImpact(viewport) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.addStyleTag({content: '.site-header {position:static !important}'});
   await expect(widget.locator('#j-reserve')).toHaveValue('charge10');
-  await expect(widget.locator('[data-home-report]')).toContainText('7.5% state of charge');
+  await expect(widget.locator('[data-home-report]')).toContainText('10% charge left');
+  await expect(widget.locator('[data-home-report]')).toContainText('20 mi');
   await expect(widget.locator('[data-break-panel]')).toHaveJSProperty('open',false);
   await widget.locator('[data-break-panel] summary').click();
   await expect(widget.locator('[data-break-report]')).toBeVisible();

@@ -1299,9 +1299,10 @@ Lead with the expanded “What’s the impact of a 90% cap?” section in the sa
 as its neighbours. Use the extra journeys as the subheading, show both totals and
 place an Adjust Assumptions pill beside the labelled assumptions. Under What if I needed to get home? estimate
 direct round trips from the most frequent departure address (unique winner, at least two
-starts). Double the highest recorded outward energy per distinct destination and add
-energy for a further 15 miles (24.1 km) using the selected full-charge range.
-This onward allowance is independent of the main arrival reserve. Show its equivalent SoC as 15 divided by the full range in miles. Keep address hints in memory only.
+starts). Double the highest recorded outward energy per distinct destination and keep
+10% of usable battery capacity on arrival for essential local trips at either starting charge.
+Show its estimated distance as 10% of full range. No extra mileage allowance applies.
+This local comparison is independent of the main arrival reserve. Keep address hints in memory only.
 Give each question a separate disclosure, including “Could I charge during my usual stops?”.
 Follow with Arrival Estimates, Daily Distance Check, How we counted your trips, Battery Capacity and Arrival
 Reserve, then Charging Costs. Show minimum extra charging time versus 100% for scenarios
