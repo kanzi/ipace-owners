@@ -1064,7 +1064,7 @@ async function checkJourneyImpact(viewport) {
     await page.keyboard.press('Escape');
   }
   if (mobile) await page.keyboard.press('Escape');
-  const shortcut = page.getByRole('link', {name:'H572 journey calculator'});
+  const shortcut = page.getByRole('link', {name:'H572 Journey Calculator'});
   await expect(shortcut).toBeHidden();
   approved = true;
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data')));
@@ -1125,7 +1125,7 @@ async function checkJourneyImpact(viewport) {
   }
   await expect(widget.locator('details').first()).toHaveJSProperty('open', true);
   await load;
-  await expect(widget.locator('summary h2')).toContainText('H572 journey calculator');
+  await expect(widget.locator('summary h2')).toContainText('H572 Journey Calculator');
   await expect(widget.locator('summary h2 span')).toBeVisible();
   await widget.screenshot({path:path.join(outputDir, 'journey-open-' + viewport.width + '.png')});
   await widget.locator('summary').first().click();

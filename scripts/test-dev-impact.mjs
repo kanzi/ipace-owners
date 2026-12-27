@@ -33,7 +33,7 @@ try {
     });
     await page.goto(origin + '/member/account/');
     await page.locator('[data-cookie-decline]').click();
-    await page.getByRole('link', {name: 'H572 journey calculator'}).click();
+    await page.getByRole('link', {name: 'H572 Journey Calculator'}).click();
     await expect(page.locator('#journey-files')).toBeVisible();
     const link = page.getByRole('link', {name: 'Download sample CSV'});
     expect(await link.evaluate(el => el.getClientRects().length)).toBeLessThanOrEqual(2);

@@ -1360,7 +1360,7 @@ source. Individual leg fallback, custom reserve, prices and arrival bands stay l
 Group recurring returns by distance rounded to the nearest 10 miles or km.
 Cost uses additional kWh times public minus home price. Charging time is a lower bound.
 
-Show the H572 journey calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
+Show the H572 Journey Calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
 
 ## In the press
 
