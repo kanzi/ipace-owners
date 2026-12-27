@@ -1305,6 +1305,13 @@ use entered consumption or capacity at current SoH divided by current full range
 Count only crossings from sufficient at 100% to insufficient at the selected limit
 as new top-ups. Compare shortfalls in kWh including increased existing deficits.
 
+Run `node --test test/journey-calculator-reference.test.js` for independent
+literal arithmetic examples and the downloadable fictional CSV. The suite checks
+all four charge limits, battery health, reserve boundaries, incremental deficits,
+unit conversion, incomplete measurements and repeated returns. The expected
+numbers are independently checkable and do not establish actual vehicle range
+or safety.
+
 `journey-widget.js` compares each trip and each start day's total against the original
 range and 90% of that same range, even for cars already limited. Days between the two
 thresholds might need extra charging under a full-start, no-top-up scenario. These are

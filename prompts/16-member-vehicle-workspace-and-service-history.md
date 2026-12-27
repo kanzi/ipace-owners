@@ -395,6 +395,16 @@ use entered consumption or capacity at current SoH divided by current full range
 Count only crossings from sufficient at 100% to insufficient at the selected limit
 as new top-ups. Compare shortfalls in kWh including increased existing deficits.
 
+Maintain a table-driven arithmetic reference suite, separate from parser and UI tests.
+Use hand-checkable literal expected values (not production formulas to generate
+expectations) for 100%, 90%, 80% and 72% starting charge, exact threshold equality
+and one Wh either side, percentage and distance reserves, already versus newly
+affected journeys, energy shortfall deltas, metric/imperial conversion, missing
+measurements and distance estimates. Test the downloadable fictional Oxford–
+Littlehampton CSV through parsing, tagging and return linking at 100%, 95%,
+90%, 88.5% and 85% SoH. No real member records in the fixtures. The tests validate
+the stated model, not the accuracy of predicted journeys or vehicle safety.
+
 Optional row field `outing` points to the one-based import index of the first leg
 of a linked return. Require a self-referencing first leg and at least two rows.
 A contribution may include `returns`, five integers comprising matched comparable
