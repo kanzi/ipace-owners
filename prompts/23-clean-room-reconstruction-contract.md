@@ -803,6 +803,8 @@ In the preview, distinguish same-area legs from unmatched departures from the mo
 starting area. For those departures with energy readings, model an equal-energy return at
 100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
 classifications from saved records and group counts. Keep daily totals unchanged.
+Explain extra charging in plain language. Put trip matching, exclusions and assumptions
+under “How we counted your trips”. Omit empty categories and keep results expanded.
 
 Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
 Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.

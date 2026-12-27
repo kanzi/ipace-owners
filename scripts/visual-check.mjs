@@ -1155,6 +1155,11 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-assumptions]')).toContainText('154 mi');
   await expect(widget.locator('[data-assumptions]')).toContainText('48 mph');
   await expect(widget.locator('[data-energy-headline]')).toContainText('1 return journey');
+  const explanation = widget.locator('[data-breakdown] details');
+  await expect(explanation).toHaveJSProperty('open', false);
+  await expect(explanation).toContainText('2 of your 3 trips into 1 return journey');
+  await expect(explanation).not.toContainText('0 incomplete');
+  await expect(widget.locator('[data-breakdown]')).toContainText('without charging on this trip');
   assert.equal(writes, 0);
   await widget.locator('[data-preview]').screenshot({path:path.join(outputDir, 'journey-first-' + viewport.width + '.png')});
   await widget.locator('[data-edit-assumptions]').click();

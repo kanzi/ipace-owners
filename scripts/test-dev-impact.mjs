@@ -80,7 +80,7 @@ try {
     await expect(page.locator('[data-result]')).toContainText('1 of 2 driving days');
     await page.click('[data-edit-assumptions]');
     await page.locator('#j-health').fill('85');
-    await expect(page.locator('[data-breakdown]')).toContainText('85% SoH throughout');
+    await expect(page.locator('[data-breakdown]')).toContainText('85% battery health');
     await expect(page.locator('[data-preview]')).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('local-impact-summary'))).toBeNull();
     await page.click('[data-save]');

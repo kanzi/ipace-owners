@@ -218,7 +218,9 @@
       var bespoke = reserve.value === 'custom';
       get('[data-custom-reserve]').hidden = !bespoke;
       if (!summary) return;
-      get('[data-breakdown]').replaceChildren();
+      var breakdown = get('[data-breakdown]');
+      var keepOpen = breakdown.querySelector('details[open]');
+      breakdown.replaceChildren();
       delete summary.returns;
       delete summary.arrivalCharge10;
       repeat.replaceChildren();
@@ -235,10 +237,10 @@
       var label = fraction ? fmt(fraction*100) + '% of available charge' : fmt(km / factor) + ' ' + options.unit;
       var model = engine.compareReturns(data,options,+capacity.value,+healthInput.value,km,fraction);
       var scenarios = model.scenarios, full = scenarios[0], capped = scenarios[1];
-      var noun = model.linked ? 'return journey' : 'individual leg';
+      var noun = model.linked ? 'return journey' : 'individual trip';
       var total = model.counts[0];
       if (!total) {
-        energyHeadline.textContent = 'No complete distances. Enter an average speed to estimate missing legs.';
+        energyHeadline.textContent = 'No complete distances. Enter an average speed to estimate missing distances.';
         return;
       }
       if (model.linked) { summary.returns = model.counts; summary.arrivalCharge10 = model.arrivalCharge10; }
@@ -246,21 +248,36 @@
         '</h3><p>To arrive with ' + label + ' left, ' + fmt(full.over) +
         ' would need a top-up from a full charge and ' + fmt(capped.over) + ' from 90%.</p></div>';
       var coverage = model.coverage;
-      var possible = coverage.outward ? '<h4>Could I have got back?</h4><p>Of ' +
-        count(coverage.outward,'unmatched outward leg') + ', we could assess ' + fmt(coverage.assessed) +
-        '. With the selected reserve, ' + fmt(coverage.already) + ' would need a top-up even from full and ' +
-        fmt(coverage.extra) + ' more from 90%.</p><p>We assume the return uses the same energy as the outward leg. These estimates stay out of recorded returns and group totals.</p>' : '';
-      get('[data-breakdown]').innerHTML =
-        (model.linked ? '<p>We linked consecutive legs back to your most frequent starting area, including stops across midnight. ' +
-          count(data.trips.length - model.unmatched,'leg') + ' matched out of ' + fmt(data.trips.length) + '.</p>' +
-          (model.unmatched ? '<p>Outside matched returns · ' + fmt(coverage.local) + ' within your usual starting area, ' +
-            fmt(coverage.outward) + ' leaving it and ' + fmt(model.unmatched - coverage.local - coverage.outward) +
-            ' other or unknown. These legs still count in daily totals where distance is available.</p>' : '') + possible :
-          '<p><strong>Individual legs only.</strong> We couldn’t match a return journey. Add overlapping exports with start and end locations to include both legs.</p>') +
-        '<p>' + count(model.omitted,'incomplete journey') + ' excluded. ' + fmt(model.estimated) +
-        ' estimates use your speed, consumption or range to fill gaps. ' + (fraction ? 'The charge reserve is a fraction of each scenario’s available energy. ' : 'We use each journey’s energy per mile or kilometre for the distance reserve. ') +
-        fmt(+healthInput.value) + '% SoH throughout and no charging between legs. Actual charging stops are unknown.</p>' +
-        (fraction === 0.1 ? '' : chargeReport(model.arrivalCharge10,model.linked ? 'return journeys' : 'individual legs')) + arrivals(full,capped,options.unit) + '<h4>New top-ups at 90% by distance reserve</h4>' + returnReport(model.counts,options.unit);
+      var other = model.unmatched - coverage.local - coverage.outward;
+      var possible = '';
+      if (coverage.assessed) {
+        var outcome = coverage.extra ?
+          'Starting at 90% instead of 100%, you’d need to charge on ' + count(coverage.extra,'additional trip') + '.' :
+          coverage.already ? 'You’d need to charge on ' + fmt(coverage.already) + ' of ' + fmt(coverage.assessed) +
+            ' trips whether you started at 90% or 100%.' :
+            'You could get back without charging on ' + (coverage.assessed === 1 ? 'this trip' : 'all ' + fmt(coverage.assessed) + ' trips') + ', even starting at 90%.';
+        possible = '<h4>What if I’d driven back?</h4><p><strong>' + outcome + '</strong></p>' +
+          '<p>We couldn’t find the drive back for ' + count(coverage.assessed,'trip') +
+          '. We assumed the same energy use each way and allowed for your chosen reserve. These estimates stay out of your recorded returns and group results.</p>';
+      }
+      var explanation = model.linked ? '<p>We grouped ' + fmt(data.trips.length - model.unmatched) + ' of your ' +
+        count(data.trips.length,'trip') + ' into ' + count(total + model.omitted,'return journey') +
+        '. Each starts and ends in the area you most often leave from. It can include several stops or an overnight stay.</p>' +
+        (model.unmatched ? '<p>We couldn’t confirm a round trip for the remaining ' + count(model.unmatched,'trip') + '.</p><ul>' +
+          (coverage.local ? '<li>' + fmt(coverage.local) + ' started and ended within that area.</li>' : '') +
+          (coverage.outward ? '<li>' + fmt(coverage.outward) + ' left the area without a matching trip back.</li>' : '') +
+          (other ? '<li>' + fmt(other) + ' started elsewhere or lacked location data.</li>' : '') +
+          '</ul><p>We still count these trips in daily mileage when we can work out the distance.</p>' : '') : '';
+      breakdown.innerHTML = (model.linked ? possible :
+        '<p>We couldn’t identify any round trips, so we compared individual trips instead.</p>') +
+        '<details' + (keepOpen ? ' open' : '') + '><summary>How we counted your trips</summary>' + explanation +
+        (coverage.outward > coverage.assessed ? '<p>We lacked enough data to estimate the drive back for ' +
+          count(coverage.outward - coverage.assessed,'outward trip') + '.</p>' : '') +
+        (model.omitted ? '<p>We left out ' + count(model.omitted,'journey') + ' because the distance was missing.</p>' : '') +
+        (model.estimated ? '<p>We estimated missing distance or energy use for ' + count(model.estimated,'journey') + '.</p>' : '') +
+        '<p>We used ' + fmt(+healthInput.value) + '% battery health for every journey. We assumed you didn’t charge along the way because the trip data doesn’t show charging stops.</p>' +
+        (fraction ? '<p>Your reserve is ' + fmt(fraction*100) + '% of the energy you start with.</p>' : '') + '</details>' +
+        (fraction === 0.1 ? '' : chargeReport(model.arrivalCharge10,model.linked ? 'return journeys' : 'individual trips')) + arrivals(full,capped,options.unit) + '<h4>New top-ups at 90% by distance reserve</h4>' + returnReport(model.counts,options.unit);
       var priced = home.value && away.value && home.validity.valid && away.validity.valid;
       var selected = scenarios.find(function (s) { return s.limit === limit; });
       repeat.innerHTML = '<h4>Regular ' + noun + 's at ' + limit + '%</h4>' +
