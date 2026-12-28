@@ -2269,6 +2269,11 @@ async function checkSupport(viewport) {
   await page.close();
 }
 
+async function checkMemberProgressArticle() {
+  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
+  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 390, height: 844 }, 'member-progress-update-mobile.png');
+}
+
 async function checkPageSpacing(width) {
   const page = await browser.newPage({viewport: {width, height: 844}});
   for (const route of ['about', 'join']) {
@@ -2276,6 +2281,10 @@ async function checkPageSpacing(width) {
     await page.locator('.cookie-notice').evaluateAll(nodes => nodes.forEach(node => { node.hidden = true; }));
     const header = await page.locator('.page-header').boundingBox();
     const first = await page.locator(route === 'about' ? '.prose > h2:first-child' : '.page-header + .section > .container').boundingBox();
+    if (route === 'about') {
+      const paragraph = await page.locator('.prose > p').first().boundingBox();
+      assert.ok(paragraph.width >= Math.min(width - 32, 840), 'Use the available reading width');
+    }
     const gap = first.y - header.y - header.height;
     assert.ok(gap >= 16 && gap <= (width <= 390 ? 20 : 32), route + ' opening gap ' + gap);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
@@ -2310,8 +2319,7 @@ try {
     await checkMemberAccountManagement({width:1440,height:1000},'member-account-management-desktop.png');
     await checkMemberAccountManagement({width:390,height:844},'member-account-management-mobile.png');
   } else if (process.env.VISUAL_FOCUS === 'member-progress') {
-    await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
-    await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
+    await checkMemberProgressArticle();
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
   } else if (process.env.VISUAL_FOCUS === 'instagram') {
     await checkInstagramCampaigns({ width: 1440, height: 1100 }, 'admin-instagram-campaigns-desktop.png');
@@ -2349,8 +2357,7 @@ try {
   decemberEmailHTML = await checkCampaignEmail('TestRenderDecemberProgressEmailFixture', 'DECEMBER_PROGRESS_EMAIL_PREVIEW', 'member-progress-motorway-v7.png', 1738, 'december-progress-email');
   await checkPublicContentPage('/updates/', 'Updates', { width: 1440, height: 1000 }, 'updates-list-desktop.png');
   await checkPublicContentPage('/updates/', 'Updates', { width: 390, height: 844 }, 'updates-list-mobile.png');
-  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
-  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 390, height: 844 }, 'member-progress-update-mobile.png');
+  await checkMemberProgressArticle();
   await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 1440, height: 1000 }, 'survey-results-update-desktop.png');
   await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 390, height: 844 }, 'survey-results-update-mobile.png');
   await checkPublicContentPage('/updates/after-our-first-jlr-meeting/', 'Our first meeting with JLR: substance must follow', { width: 1440, height: 1000 }, 'post-jlr-meeting-update-desktop.png');
