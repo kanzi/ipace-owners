@@ -15,7 +15,7 @@
       var media = byId[id];
       if (!media || !media.url) return alt || '';
       if (media.contentType.indexOf('video/') === 0) return '<video src="' + esc(media.url) + '" controls preload="metadata"></video>';
-      return '<a class="story-inline-image" href="' + esc(media.url) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(media.url) + '" alt="' + (alt || esc(media.name)) + '"></a>';
+      return '<a class="story-inline-image" href="' + esc(media.url) + '" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="' + esc(media.url) + '" alt="' + (alt || esc(media.name)) + '"></a>';
     }).replace(/^### (.+)$/gm, '<h3>$1</h3>')
       .replace(/^## (.+)$/gm, '<h2>$1</h2>')
       .replace(/^# (.+)$/gm, '<h2>$1</h2>')

@@ -12,6 +12,10 @@ See the [data map and Mermaid diagrams](doc/README.md) for collected fields, acc
 
 ---
 
+## Responsive images
+
+Eleventy uses Sharp to resize local JPEG and PNG heroes during the build. Keep originals in public/images for social previews and browser fallback. The generated WebP files in _site/images/responsive are disposable.
+
 ## Project overview
 
 Static, mobile-first, accessible website built with:

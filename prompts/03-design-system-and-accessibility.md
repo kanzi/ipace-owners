@@ -2,6 +2,10 @@
 
 Refine the visual system and accessibility baseline for the I-PACE Owners' Advocacy Group website.
 
+## Responsive images
+
+Use responsive picture sources with sizes matching the homepage columns, page container and update article width. Prioritise hero images, preserve alt text and defer inline story photos with native lazy loading.
+
 ## Goal
 
 Create a calm, credible, technical-feeling public site that is mobile-first, accessible, and easy to maintain without a CSS framework.
