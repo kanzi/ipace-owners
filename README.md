@@ -198,7 +198,7 @@ To exercise a real staging story video upload after the independent magic-link c
 `PLAYWRIGHT_STORY_E2E_ENABLED` to `true` as well. Read the staging flag inside the authentication job and pass its boolean output to the story job. A job-level condition cannot read the staging environment directly. CI reports it as **playwright-member-story**; locally use `make test-e2e-member-story`. The test uses the redacted story fixture and substitutes non-personal media fixtures for its local image and video paths. The dedicated staging-only member must have
 a contact name, display name and access to member experiences
 (staging normally grants this to all members). If the test member has no vehicle, the test creates one synthetic staging vehicle. The test reuses one private draft titled
-“Automated staging story upload test”; do not submit or edit it. Each run removes the previous
+“Automated staging private media draft”. Match both title and Draft status. Never reuse a record in review. Do not submit or edit the fixture. Each run removes the previous
 media references and uploads small image and video fixtures. It records the website, truthfulness and media-copyright confirmations needed for an administrator to manually test approval and publication, but keeps the story as a private draft and does not submit or publish it. It verifies the example text and media order. Removed objects remain in the private, versioned
 story bucket because the application does not yet delete detached media; arrange periodic
 cleanup of this test account's detached objects. For local runs set `E2E_STORY_UPLOAD_ENABLED=true`

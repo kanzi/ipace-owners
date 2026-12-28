@@ -43,6 +43,8 @@ test('the live magic-link journey is opt-in and does not retain sensitive diagno
   assert.match(spec, /I own, or have permission to supply, uploaded media/);
   assert.match(spec, /This is true to the best of my knowledge/);
   assert.match(spec, /publication permissions and uploaded video reference/);
+  assert.match(spec, /getByText\('Draft', \{ exact: true \}\)/);
+  assert.match(spec, /story.title === title && story.status === 'draft'/);
   assert.match(spec, /timeout: 180_000/);
   assert.match(spec, /a registered member can upload and save a private story draft/);
   assert.match(spec, /data-cookie-notice/);
