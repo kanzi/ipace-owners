@@ -471,7 +471,13 @@ async function checkMemberStories(viewport, screenshotName) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
   await page.locator('[data-story-editor]').fill('A story about my I-PACE.');
+  // A late member snapshot must not replace draft text or selected media.
+  await page.evaluate(() => {
+    document.dispatchEvent(new CustomEvent('member:data'));
+  });
   await page.getByRole('button', { name: 'Insert video' }).click();
+  await expect(page.locator('[data-story-editor] video')).toHaveCount(1);
+  await expect(page.locator('[data-story-editor]')).toContainText('A story about my I-PACE.');
   await page.getByRole('button', { name: 'Preview story' }).click();
   await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-preview.png')), fullPage: true });
   await page.getByRole('button', { name: 'Close preview' }).click();
@@ -2315,6 +2321,7 @@ try {
       const viewport = {width, height:width === 390 ? 844 : 1000};
       await checkPublicStoryCards(viewport,'stories-' + width + '.png');
       await checkPublicMemberStory(viewport,'story-' + width + '.png');
+      await checkMemberStories(viewport,'story-editor-' + width + '.png');
     }
   } else if (process.env.VISUAL_FOCUS === 'member-experiences') {
     await checkJoinCountry({ width: 1440, height: 1000 }, 'launch', 'join-country-launch-desktop.png');
