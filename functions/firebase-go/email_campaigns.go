@@ -16,6 +16,7 @@ import (
 
 	"cloud.google.com/go/firestore"
 	"firebase.google.com/go/v4/auth"
+	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/mailroute"
 	"github.com/resend/resend-go/v4"
 	"google.golang.org/api/iterator"
 )
@@ -679,10 +680,8 @@ func tracedCampaignPayload(ctx context.Context, email, subject, htmlBody, text, 
 }
 
 func sendCampaignPayload(ctx context.Context, email, subject, htmlBody, text, category, id string) (string, error) {
-	request := &resend.SendEmailRequest{From: strings.TrimSpace(os.Getenv("RESEND_FROM")), To: []string{email}, Subject: subject, Html: htmlBody, Text: text, Tags: []resend.Tag{{Name: "category", Value: category}}}
-	if reply := strings.TrimSpace(os.Getenv("RESEND_REPLY_TO")); reply != "" {
-		request.ReplyTo = reply
-	}
+	request := &resend.SendEmailRequest{From: mailroute.Automated(), To: []string{email}, Subject: subject, Html: htmlBody, Text: text, Tags: []resend.Tag{{Name: "category", Value: category}}}
+
 	response, err := newResendEmailClient(strings.TrimSpace(os.Getenv("RESEND_API_KEY"))).Emails.SendWithOptions(ctx, request, &resend.SendEmailOptions{IdempotencyKey: id + "/" + campaignEmailFingerprint(email)})
 	if err != nil {
 		return "", err

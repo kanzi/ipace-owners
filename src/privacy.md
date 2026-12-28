@@ -16,7 +16,7 @@ The I-PACE Owners' Advocacy Group is the
 controller for personal data submitted through this website.
 
 For privacy questions or requests, email
-[contact@ipace-owners.org](mailto:contact@ipace-owners.org).
+[{{ mailboxes.privacy }}](mailto:{{ mailboxes.privacy }}).
 
 ## Bug reports and feature requests
 
@@ -132,7 +132,7 @@ We use service providers to operate the site:
 - **Google Cloud and Firebase** provide hosting, authentication, Cloud Functions, structured
   storage, logs, and security services.
 - **Resend** processes email addresses and delivery information when it sends sign-in links
-  or consented group emails.
+  or consented group emails. For mass mailings we share eligible email addresses with Resend Contacts to manage delivery and unsubscribes. We do not upload names or vehicle details to the mailing list.
 
 These providers process data under their own data-protection and security terms. Their
 services may involve processing outside the UK. Where UK data-protection law restricts a
@@ -195,7 +195,7 @@ Depending on the circumstances and lawful basis, you may have rights to:
 - Receive eligible data you provided in a structured, commonly used, machine-readable format.
 
 These rights are not absolute in every situation. Contact us at
-[contact@ipace-owners.org](mailto:contact@ipace-owners.org) and we will respond in line with
+[{{ mailboxes.privacy }}](mailto:{{ mailboxes.privacy }}) and we will respond in line with
 applicable data-protection law. We may need to verify your identity before acting.
 
 If you are unhappy with our response, you can complain to the

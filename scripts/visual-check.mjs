@@ -1610,7 +1610,7 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
 
 let decemberEmailHTML;
 
-async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false) {
+async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false, broadcast = false) {
   const page = await browser.newPage({ viewport });
   const december = {
     id: 'member-progress-december-2026',
@@ -1645,7 +1645,8 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
       subject: survey.subject,
       html: '<!doctype html><html><body><h1>September survey</h1>' + (previewOnly ? '<img src="https://ipace-owners.org/images/september-survey-reminder-2026-hero.jpg" alt="Campaign hero" style="max-width:100%">' : '') + '</body></html>',
       text: 'September survey',
-      confirmation: previewOnly ? '' : 'SEND 412',
+      previewDigest: broadcast ? 'example' : '',
+      confirmation: broadcast ? 'PREPARE 412' : previewOnly ? '' : 'SEND 412',
       notice: previewOnly ? 'Layout preview only: survey missing in this environment. Dated figures; sending disabled.' : 'Only members who opted in to group communications are included.'
     })
   }));
@@ -1667,6 +1668,19 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
   assert.equal(await page.locator('[data-marketing-message-send]').isVisible(), !previewOnly);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  if (broadcast) {
+    await page.route('**/api/admin/marketing-message-send', route => {
+      const body = route.request().postDataJSON();
+      assert.equal(body.confirmation, 'PREPARE 412');
+      return route.fulfill({ json: { prepared:true, importId:'example', confirmation:'BROADCAST 412' } });
+    });
+    await page.locator('[data-marketing-message-confirm]').fill('PREPARE 412');
+    await page.locator('[data-marketing-message-send-button]').click();
+    await expect(page.locator('[data-marketing-message-confirm-hint]')).toContainText('BROADCAST 412');
+    await page.locator('[data-marketing-message-send]').screenshot({path:path.join(outputDir, 'prepared-' + screenshotName)});
+    await page.close();
+    return;
+  }
   if (previewOnly) {
     const previewImage = page.frameLocator('[data-marketing-message-html]').locator('img');
     await previewImage.waitFor({ state: 'visible' });
@@ -2288,6 +2302,12 @@ try {
   }
   if (['support', 'press', 'journeys', 'early-access'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
+  } else if (process.env.VISUAL_FOCUS === 'mail') {
+    for (const width of [390, 1440]) {
+      const viewport = { width, height: width === 390 ? 844 : 1000 };
+      await checkMarketingMessages(viewport, 'mail-' + width + '.png', false, false, true);
+      await checkPublicContentPage('/contact/', 'Contact', viewport, 'contact-' + width + '.png');
+    }
   } else if (process.env.VISUAL_FOCUS === 'account') {
     await checkMemberAccountManagement({width:1440,height:1000},'member-account-management-desktop.png');
     await checkMemberAccountManagement({width:390,height:844},'member-account-management-mobile.png');

@@ -54,6 +54,12 @@ func decodeResendRequest(t *testing.T, request *http.Request) map[string]any {
 	if err := json.NewDecoder(request.Body).Decode(&payload); err != nil {
 		t.Fatal(err)
 	}
+	if payload["from"] != `"I-PACE Owners" <noreply@example.com>` {
+		t.Fatalf("sender %v", payload["from"])
+	}
+	if payload["subject"] != "Your secure sign-in link for I-PACE Owners" && payload["reply_to"] != nil {
+		t.Fatal("campaign routes replies into human inbox")
+	}
 	return payload
 }
 
@@ -61,11 +67,12 @@ func TestFunctionResendSendPathsUseSDKAPIContract(t *testing.T) {
 	t.Setenv("RESEND_API_KEY", "test-key")
 	t.Setenv("RESEND_FROM", "I-PACE Owners <members@example.com>")
 	t.Setenv("RESEND_REPLY_TO", "contact@example.com")
+	t.Setenv("RESEND_SUPPORT_REPLY_TO", "support@example.com")
 
 	t.Run("magic link", func(t *testing.T) {
 		useResendTestTransport(t, func(request *http.Request) map[string]any {
 			payload := decodeResendRequest(t, request)
-			if payload["subject"] != "Your secure sign-in link for I-PACE Owners" || payload["reply_to"] != "contact@example.com" {
+			if payload["subject"] != "Your secure sign-in link for I-PACE Owners" || payload["reply_to"] != "support@example.com" {
 				t.Fatalf("payload = %#v", payload)
 			}
 			return map[string]any{"id": "magic-link-id"}

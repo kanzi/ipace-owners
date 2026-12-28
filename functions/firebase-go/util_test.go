@@ -573,7 +573,7 @@ func TestResendMagicLinkPayloadUsesTextMastheadHeroAndReplyTo(t *testing.T) {
 		"https://ipace-owners.org/member/account/",
 	)
 
-	if payload.From != "I-PACE Owners <members@ipace-owners.org>" {
+	if payload.From != `"I-PACE Owners" <noreply@ipace-owners.org>` {
 		t.Fatalf("from = %v", payload.From)
 	}
 	if payload.ReplyTo != "contact@ipace-owners.org" {

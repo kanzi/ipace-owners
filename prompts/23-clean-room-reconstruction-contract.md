@@ -569,7 +569,7 @@ forms explicitly use POST even when JavaScript intercepts them.
   registrations that have not completed magic-link sign-in. Explicit withdrawals recorded through
   Join preferences or unsubscribe must always win.
   Load source-controlled templates and public evidence totals server-side, render a sandboxed
-  preview with no provider effect, and require `SEND <count>` before creating a fresh Resend
+  preview with no provider effect. For staging and legacy campaigns require `SEND <count>` for the Resend
   direct-email batch ledger. Log a privacy-safe aggregate outcome for every send attempt, including campaign ID,
   accepted, held/failed and remaining counts, and any supplied auth trace; never log recipient or provider IDs.
   Send only contact name/email to Resend and ensure the application's unsubscribe link is mandatory. The registration reminder remains the sole legacy batch workflow because it must mint
@@ -985,3 +985,7 @@ Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus
 button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
 under Home. Place Support (/support/) and the add/edit contact button with the other
 Account actions. Keep support messages and replies as literal text, including URLs.
+
+## Mail routing and production delivery
+
+New production campaigns use RESEND_BROADCASTS=true. Preserve preview without provider calls, verified-admin self-tests, PREPARE <count> email-only CSV import into a fresh segment, and separate BROADCAST <count> confirmation. Compare content and every address, recheck eligibility, record observed unsubscribes in communicationsConsents, reserve once in emailCampaigns, and use the native Resend unsubscribe link. Store import, segment, digest and broadcast ID. Hold uncertain sends. Use noreply on the configured domain. Gate public support and privacy mailboxes independently with SUPPORT_INBOX_READY_PRODUCTION and PRIVACY_INBOX_READY_PRODUCTION. Route sign-in replies through RESEND_SUPPORT_REPLY_TO with RESEND_REPLY_TO fallback.

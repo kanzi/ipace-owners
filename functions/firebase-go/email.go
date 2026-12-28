@@ -10,6 +10,7 @@ import (
 
 	"firebase.google.com/go/v4/auth"
 	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/authlink"
+	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/mailroute"
 	"github.com/resend/resend-go/v4"
 )
 
@@ -20,7 +21,7 @@ var (
 )
 
 func resendEmailConfigured() bool {
-	return strings.TrimSpace(os.Getenv("RESEND_API_KEY")) != "" && strings.TrimSpace(os.Getenv("RESEND_FROM")) != ""
+	return strings.TrimSpace(os.Getenv("RESEND_API_KEY")) != "" && mailroute.Automated() != ""
 }
 
 func firebaseEmailActionCodeSettings(continueURL string, linkDomain string) *auth.ActionCodeSettings {
@@ -60,9 +61,9 @@ func sendResendMagicLinkEmailRequest(ctx context.Context, email string, actionLi
 
 func resendMagicLinkPayload(email, actionLink, continueURL string) *resend.SendEmailRequest {
 	return &resend.SendEmailRequest{
-		From:    strings.TrimSpace(os.Getenv("RESEND_FROM")),
+		From:    mailroute.Automated(),
 		To:      []string{email},
-		ReplyTo: strings.TrimSpace(os.Getenv("RESEND_REPLY_TO")),
+		ReplyTo: mailroute.Support(),
 		Subject: "Your secure sign-in link for I-PACE Owners",
 		Html:    magicLinkEmailHTML(actionLink, emailAssetBaseURL(continueURL)),
 		Text:    magicLinkEmailText(actionLink),

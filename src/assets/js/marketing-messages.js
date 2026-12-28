@@ -16,6 +16,7 @@
   var status = root.querySelector('[data-marketing-message-status]');
   var preview = root.querySelector('[data-marketing-message-preview-panel]');
   var sendButton = root.querySelector('[data-marketing-message-send-button]');
+  var testButton = root.querySelector('[data-mail-test]');
   var deliveries = root.querySelector('[data-marketing-message-deliveries]');
   var deliverySummary = root.querySelector('[data-marketing-message-delivery-summary]');
   var deliveryList = root.querySelector('[data-marketing-message-delivery-list]');
@@ -79,6 +80,8 @@
       subject: subject.value,
       markdown: markdown.value,
       expectedEligible: current ? current.eligible : 0,
+      previewDigest: current && current.previewDigest || '',
+      importId: current && current.importId || '',
       confirmation: confirm.value
     };
   }
@@ -202,19 +205,63 @@
       previousFrame.replaceWith(frame);
       root.querySelector('[data-marketing-message-text]').textContent = data.text;
       root.querySelector('[data-marketing-message-confirm-hint]').textContent = data.previewOnly ? '' : 'Type “' + data.confirmation + '” exactly to send the next batch.';
+      root.querySelector('[data-mail-action]').textContent = data.previewDigest ? 'Prepare the recipient list' : 'Send the next email batch';
+      sendButton.textContent = data.previewDigest ? 'Prepare list' : 'Send next 100 emails';
+      testButton.hidden = !data.previewDigest;
+      if (data.previewDigest) {
+        root.querySelector('[data-marketing-message-confirm-hint]').textContent = 'Type “' + data.confirmation + '” to sync email addresses. No email will be sent.';
+      }
       status.textContent = data.notice;
     }).catch(function (error) {
       status.textContent = error.message;
     });
   });
 
+  testButton.addEventListener('click', function () {
+    if (!current || !current.previewDigest || sending) return;
+    sending = true;
+    testButton.disabled = true;
+    sendButton.disabled = true;
+    var body = payload();
+    body.confirmation = 'TEST';
+    request('/api/admin/marketing-message-send', body).then(function () {
+      status.textContent = 'Test sent to your account only. The test unsubscribe link opens the privacy page.';
+    }).catch(function (error) {
+      status.textContent = error.message;
+    }).finally(function () {
+      sending = false;
+      testButton.disabled = false;
+      sendButton.disabled = false;
+    });
+  });
+
   sendForm.addEventListener('submit', function (event) {
     event.preventDefault();
     if (!current || current.previewOnly || sending) return;
+    if (current.previewDigest && confirm.value !== current.confirmation) {
+      status.textContent = 'Type the confirmation exactly as shown.';
+      return;
+    }
     sending = true;
     sendButton.disabled = true;
-    status.textContent = 'Sending the next batch of up to 100 consented members…';
+    status.textContent = current.previewDigest ? 'Checking the list with Resend…' : 'Sending the next batch of up to 100 consented members…';
     request('/api/admin/marketing-message-send', payload()).then(function (data) {
+      if (data.prepared) {
+        current.importId = data.importId;
+        current.confirmation = data.confirmation;
+        confirm.value = '';
+        root.querySelector('[data-mail-action]').textContent = 'Send to the whole list';
+        root.querySelector('[data-marketing-message-confirm-hint]').textContent = 'Type “' + data.confirmation + '” to send to all eligible members once the import finishes.';
+        sendButton.textContent = 'Send broadcast';
+        status.textContent = 'Resend is importing addresses. No email has been sent.';
+        return;
+      }
+      if (data.broadcastId) {
+        sendForm.hidden = true;
+        root.querySelector('[data-marketing-message-audience]').textContent = 'Submitted to Resend. Check delivery statistics in Broadcasts.';
+        status.textContent = 'Broadcast ID ' + data.broadcastId;
+        return;
+      }
       current.eligible = data.eligible;
       campaignID.value = data.campaignId;
       confirm.value = '';

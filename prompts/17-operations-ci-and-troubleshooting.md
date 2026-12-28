@@ -18,8 +18,7 @@ requires the current campaign ID, exact audience count, and `SEND <count>` confi
 and records a hashed Firestore delivery ledger with Resend idempotency keys. Re-preview between
 batches and stop to investigate any provider or ledger error.
 
-All group-wide messages use `/admin/marketing-messages/` and resumable direct Resend email batches, never the
-resumable reminder batches. Prepared source-controlled templates cover the September survey, JLR
+All group-wide messages use `/admin/marketing-messages/`. Existing direct campaigns and staging retain the following batch flow. Prepared source-controlled templates cover the September survey, JLR
 meeting update, finding more owners and growing the evidence base. They normally target the
 canonical-email-deduplicated member audience: verified historic Firebase Auth accounts (whose
 membership flow required contact consent) and modern Join registrations, excluding explicit
@@ -655,3 +654,7 @@ Disable implicit Firebase CLI domain sync on preview deployment. The authorisati
 ## Support
 
 Apply the Telemetry and Cloud Trace API and runtime IAM changes before deployment. Search structured API failure logs by traceId when no trace was sampled. During staging rollout the first Hosting preview can briefly use the preceding API. Wait for the final Hosting refresh and smoke checks before trying a new request schema. See `22-support-and-tracing.md`.
+
+## Mail routing and production delivery
+
+Use RESEND_BROADCASTS=true in production. Grant the runtime key Contacts, import, segment and Broadcast permissions. Check Marketing capacity before preparing. Use Resend for delivery stats. Treat an attempting campaign as locked pending manual reconciliation. Keep contact@ for human correspondence. Publish support@ and dataprotection@ independently only after LiveMail testing via SUPPORT_INBOX_READY_PRODUCTION and PRIVACY_INBOX_READY_PRODUCTION. No DNS change is needed for mailbox aliases. A future Cloud DNS migration requires a complete Fasthosts export, parallel verification and rollback plan separate from any mail-provider switch.

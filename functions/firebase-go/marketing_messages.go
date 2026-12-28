@@ -17,6 +17,7 @@ import (
 
 	"cloud.google.com/go/firestore"
 	"firebase.google.com/go/v4/auth"
+	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/mailroute"
 	"github.com/resend/resend-go/v4"
 	"google.golang.org/api/iterator"
 	"google.golang.org/grpc/codes"
@@ -38,6 +39,8 @@ const (
 var marketingMessagePlaceholderRegexp = regexp.MustCompile(`\{\{[^}]+\}\}`)
 
 type marketingMessageRequest struct {
+	PreviewDigest    string `json:"previewDigest,omitempty"`
+	ImportID         string `json:"importId,omitempty"`
 	CampaignID       string `json:"campaignId"`
 	TemplateID       string `json:"templateId"`
 	Name             string `json:"name"`
@@ -58,14 +61,15 @@ type marketingMessageTemplate struct {
 }
 
 type marketingMessagePreview struct {
-	PreviewOnly  bool   `json:"previewOnly,omitempty"`
-	CampaignID   string `json:"campaignId"`
-	Eligible     int    `json:"eligible"`
-	Subject      string `json:"subject"`
-	HTML         string `json:"html"`
-	Text         string `json:"text"`
-	Confirmation string `json:"confirmation"`
-	Notice       string `json:"notice"`
+	PreviewDigest string `json:"previewDigest,omitempty"`
+	PreviewOnly   bool   `json:"previewOnly,omitempty"`
+	CampaignID    string `json:"campaignId"`
+	Eligible      int    `json:"eligible"`
+	Subject       string `json:"subject"`
+	HTML          string `json:"html"`
+	Text          string `json:"text"`
+	Confirmation  string `json:"confirmation"`
+	Notice        string `json:"notice"`
 }
 
 type marketingMessageSent struct {
@@ -95,6 +99,10 @@ type marketingMessageDelivery struct {
 }
 
 type marketingMessageRecord struct {
+	Broadcast  bool      `firestore:"broadcast,omitempty"`
+	Segment    string    `firestore:"segment,omitempty"`
+	ImportID   string    `firestore:"importId,omitempty"`
+	Digest     string    `firestore:"digest,omitempty"`
 	CampaignID string    `firestore:"campaignId"`
 	Kind       string    `firestore:"kind"`
 	TemplateID string    `firestore:"templateId,omitempty"`
@@ -186,6 +194,17 @@ func AdminMarketingMessageSend(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not calculate the consented audience"})
 		return
+	}
+	if broadcastEnabled() {
+		enabled, err := useBroadcast(r.Context(), input)
+		if err != nil {
+			writeJSON(w, 503, map[string]any{"error": "Cannot check campaign history."})
+			return
+		}
+		if enabled {
+			handleBroadcast(w, r, input, audience)
+			return
+		}
 	}
 	if input.Confirmation != fmt.Sprintf("SEND %d", len(audience)) {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "Confirmation did not match; no message was sent.", "eligible": len(audience), "confirmation": fmt.Sprintf("SEND %d", len(audience))})
@@ -293,6 +312,20 @@ func previewMarketingMessage(ctx context.Context, input marketingMessageRequest)
 	audience, err := marketingMessageAudienceFor(ctx, input)
 	if err != nil {
 		return marketingMessagePreview{}, err
+	}
+	if broadcastEnabled() {
+		enabled, err := useBroadcast(ctx, input)
+		if err != nil {
+			return marketingMessagePreview{}, errors.New("Cannot check campaign history.")
+		}
+		if enabled {
+			content, err := broadcastCSV(audience)
+			if err != nil {
+				return marketingMessagePreview{}, err
+			}
+			payload := broadcastPayload(input, "")
+			return marketingMessagePreview{PreviewDigest: broadcastDigest(input, content), CampaignID: marketingMessageCampaignID(input), Eligible: len(audience), Subject: payload.Subject, HTML: payload.Html, Text: payload.Text, Confirmation: fmt.Sprintf("PREPARE %d", len(audience)), Notice: "Preparing shares email addresses only with Resend. Sending requires a separate confirmation. Everyone receives the same greeting."}, nil
+		}
 	}
 	previewRecipient := campaignRecipient{Name: "Member", Email: "member@example.com"}
 	if len(audience) > 0 {
@@ -555,6 +588,9 @@ func sendMarketingMessageBatch(ctx context.Context, input marketingMessageReques
 	if err != nil {
 		return marketingMessageSent{}, err
 	}
+	if record.Broadcast {
+		return marketingMessageSent{}, errors.New("Cannot send a broadcast as individual emails.")
+	}
 	// A resumed prepared campaign retains its delivery ledger, but each remaining
 	// recipient must receive the current server-controlled copy.
 	record = currentPreparedMarketingMessageRecord(record, input)
@@ -662,8 +698,8 @@ func loadOrCreateMarketingMessageRecord(ctx context.Context, db *firestore.Clien
 		return legacy[0], nil
 	}
 	now := time.Now().UTC()
-	record := marketingMessageRecord{CampaignID: id, Kind: marketingMessageKind, TemplateID: strings.TrimSpace(input.TemplateID), Name: strings.TrimSpace(input.Name), Subject: strings.TrimSpace(input.Subject), Markdown: input.Markdown, Eligible: eligible, Remaining: eligible, Status: "draft", CreatedAt: now, UpdatedAt: now}
-	if _, err := doc.Set(ctx, record); err != nil {
+	record := marketingMessageRecord{Broadcast: broadcastEnabled(), CampaignID: id, Kind: marketingMessageKind, TemplateID: strings.TrimSpace(input.TemplateID), Name: strings.TrimSpace(input.Name), Subject: strings.TrimSpace(input.Subject), Markdown: input.Markdown, Eligible: eligible, Remaining: eligible, Status: "draft", CreatedAt: now, UpdatedAt: now}
+	if _, err := doc.Create(ctx, record); err != nil {
 		return marketingMessageRecord{}, err
 	}
 	return record, nil
@@ -962,13 +998,11 @@ func marketingUnsubscribeURL(campaignID, token string) string {
 }
 
 func sendMarketingMessagePayload(ctx context.Context, email, subject, htmlBody, text, campaignID, unsubscribeURL string) (string, error) {
-	request := &resend.SendEmailRequest{From: strings.TrimSpace(os.Getenv("RESEND_FROM")), To: []string{email}, Subject: subject, Html: htmlBody, Text: text,
+	request := &resend.SendEmailRequest{From: mailroute.Automated(), To: []string{email}, Subject: subject, Html: htmlBody, Text: text,
 		Tags:    []resend.Tag{{Name: "category", Value: marketingMessageKind}, {Name: "campaign_id", Value: campaignID}},
 		Headers: map[string]string{"List-Unsubscribe": "<" + unsubscribeURL + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"},
 	}
-	if reply := strings.TrimSpace(os.Getenv("RESEND_REPLY_TO")); reply != "" {
-		request.ReplyTo = reply
-	}
+
 	response, err := newResendEmailClient(strings.TrimSpace(os.Getenv("RESEND_API_KEY"))).Emails.SendWithOptions(ctx, request, &resend.SendEmailOptions{IdempotencyKey: campaignID + "/" + campaignEmailFingerprint(email)})
 	if err != nil {
 		return "", err
