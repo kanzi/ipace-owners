@@ -11,7 +11,11 @@ layout: base.njk
 
 {% if heroImage %}
 <figure class="page-hero-image container">
-  <img src="{{ heroImage }}" alt="{{ heroImageAlt | default('') }}"{% if heroImageAlt %} loading="eager"{% else %} aria-hidden="true"{% endif %}>
+  {% set sources = heroImage | heroSources %}
+  <picture>
+    {% if sources %}<source type="image/webp" srcset="{{ sources }}" sizes="min(100vw - 2rem, 70rem)">{% endif %}
+    <img fetchpriority="high" src="{{ heroImage }}" alt="{{ heroImageAlt | default('') }}"{% if heroImageAlt %} loading="eager"{% else %} aria-hidden="true"{% endif %}>
+  </picture>
 </figure>
 {% endif %}
 
