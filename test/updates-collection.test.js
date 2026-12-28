@@ -9,6 +9,18 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   const pages = await site.toJSON();
   const listing = pages.find((page) => page.url === '/updates/');
   assert.ok(listing, 'Updates listing must be generated');
+  const feed = pages.find(page => page.url === '/updates/rss.xml').content;
+  assert.match(feed, /^<\?xml/);
+  assert.ok(feed.includes('<guid>https://ipace-owners.org/updates/xmas-wishes-an-open-letter-to-jlr/</guid>'));
+  assert.ok(!feed.includes('/updates/group-launched/'));
+  const dates = [...feed.matchAll(/<pubDate>([^<]+)<\/pubDate>/g)].map(m => Date.parse(m[1]));
+  assert.ok(dates.length > 1 && dates.every((d,i) => Number.isFinite(d) && (!i || dates[i-1] >= d)));
+  for (const route of ['/updates/','/in-the-press/','/admin/press/']) {
+    const url = route === '/updates/' ? '/updates/rss.xml' : '/api/press.xml';
+    const content = pages.find(page => page.url === route).content;
+    assert.ok(content.includes('rel="alternate" type="application/rss+xml"'));
+    assert.ok(content.includes('href="' + url + '"'));
+  }
   const meeting = 'href="/updates/after-our-first-jlr-meeting/"';
   const december = 'href="/updates/member-progress-december-2026/"';
   const letter = pages.find(page => page.url === '/updates/xmas-wishes-an-open-letter-to-jlr/');

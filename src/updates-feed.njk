@@ -1,0 +1,25 @@
+---
+permalink: /updates/rss.xml
+eleventyExcludeFromCollections: true
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>I-PACE Owners Advocacy Group — Updates</title>
+    <link>{{ site.url }}/updates/</link>
+    <atom:link href="{{ site.url }}/updates/rss.xml" rel="self" type="application/rss+xml"/>
+    <description>News and updates from the I-PACE Owners Advocacy Group.</description>
+    <language>en-GB</language>
+    {% for post in collections.updates %}
+    {% if post.url and not post.data.draft and not post.data.noindex and (not post.data.fullModeOnly or site.defaultMode == "full") %}
+    <item>
+      <title>{{ post.data.title | escape }}</title>
+      <link>{{ site.url }}{{ post.url | escape }}</link>
+      <guid>{{ site.url }}{{ post.url | escape }}</guid>
+      <pubDate>{{ post.date | rssDate }}</pubDate>
+      <description>{{ (post.data.summary or post.data.description or post.data.title) | escape }}</description>
+    </item>
+    {% endif %}
+    {% endfor %}
+  </channel>
+</rss>

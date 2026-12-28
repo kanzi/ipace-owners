@@ -1,4 +1,5 @@
 ---
+rssFeed: /api/press.xml
 layout: base.njk
 title: In the press
 description: "Reporting on the I-PACE Owners Advocacy Group, Jaguar battery recalls and the impact on owners."
@@ -16,6 +17,7 @@ pressPage: true
       <button type="button" class="press-filter" data-filter="named" aria-pressed="false">Mentions our group</button>
       <button type="button" class="press-filter" data-filter="related" aria-pressed="false">Related reporting</button>
     </div>
+    <a href="{{ rssFeed }}">Press RSS feed</a>
     <label>Search coverage<input type="text" data-search placeholder="Publication, author or topic"></label>
   </div>
   <p class="press-count" role="status" data-count>Loading coverage…</p>
