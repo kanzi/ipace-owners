@@ -3907,14 +3907,24 @@ canvas.admin-timeline {
 .page-header {
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
-  padding-block: var(--space-10);
+  padding-block: clamp(var(--space-4), 4vw, var(--space-8));
+}
+
+.page-header + .section,
+.page-hero-image + .section {
+  padding-block-start: clamp(var(--space-5), 4vw, var(--space-8));
+}
+
+/* The section already separates the first heading from the header or image. */
+:where(.page-header, .page-hero-image) + .section > .container > .prose > :is(h2, h3):first-child {
+  margin-top: 0;
 }
 
 .page-header--compact {
   padding-block: var(--space-5);
 }
 
-.page-header--compact .page-header__title:last-child {
+.page-header__title:last-child {
   margin-bottom: 0;
 }
 
@@ -4508,7 +4518,7 @@ details .details-body p:last-child {
 }
 
 .page-hero-image {
-  margin-block: var(--space-8) 0;
+  margin-block: clamp(var(--space-5), 4vw, var(--space-8)) 0;
 }
 
 .page-hero-image img {
