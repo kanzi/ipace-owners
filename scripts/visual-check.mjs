@@ -2291,6 +2291,10 @@ try {
   } else if (process.env.VISUAL_FOCUS === 'account') {
     await checkMemberAccountManagement({width:1440,height:1000},'member-account-management-desktop.png');
     await checkMemberAccountManagement({width:390,height:844},'member-account-management-mobile.png');
+  } else if (process.env.VISUAL_FOCUS === 'filings') {
+    for (const width of [390,1440]) {
+      await checkPublicContentPage('/updates/jlr-hv-filings-around-the-globe/', 'JLR high-voltage battery filings around the globe', { width, height: 900 }, 'filings-' + width + '.png');
+    }
   } else if (process.env.VISUAL_FOCUS === 'member-progress') {
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
     await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');

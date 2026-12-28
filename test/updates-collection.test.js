@@ -72,6 +72,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(articleBody?.includes('href="https://github.com/kanzi/ipace-owners"'), 'the update must link to the repository independently of the footer');
   assert.ok(article.content.includes('id="how-to-help"'));
   const global = pages.find((page) => page.url === '/updates/jlr-hv-filings-around-the-globe/');
+  assert.ok(global.content.includes('src="/images/global-battery-filings.jpg"'));
+  assert.equal(global.content.split('https://ipace-owners.org/images/global-battery-filings.jpg').length, 3);
   const dayOut = pages.find((page) => page.url === '/updates/90-percent-charge-limit/');
   assert.ok(global && dayOut, 'both updated articles must be generated');
   assert.ok(listing.content.indexOf('href="' + global.url + '"') >= 0);
