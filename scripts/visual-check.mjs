@@ -628,7 +628,10 @@ async function checkPublicMemberStory(viewport, screenshotName) {
   assert.match(html,/name="twitter:title" content="Owners’ stories/);
   assert.doesNotMatch(html,/Page Not Found|property="og:url"|rel="canonical"/);
   await expect(page).toHaveTitle(/Three modules and still waiting/);
-  await page.locator('.member-story').waitFor({ state: 'visible' });
+  const headline = page.locator('.member-story > h2:first-child');
+  await expect(headline).toHaveText('Three modules and still waiting');
+  await expect(headline).toHaveCSS('margin-top', '0px');
+  await expect(page.locator('.member-story > h2 + .lede')).toHaveText('By Alex Owner');
   await page.evaluate(() => document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; }));
   await page.getByRole('button', { name: 'Share this story' }).click();
   await page.locator('[data-story-share-options]').waitFor({ state: 'visible' });
@@ -636,6 +639,7 @@ async function checkPublicMemberStory(viewport, screenshotName) {
   await page.getByRole('button', { name: 'Copy for Instagram' }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Copy for TikTok' }).waitFor({ state: 'visible' });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
   await page.close();
 }
