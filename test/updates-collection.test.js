@@ -25,6 +25,15 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   const december = 'href="/updates/member-progress-december-2026/"';
   const letter = pages.find(page => page.url === '/updates/xmas-wishes-an-open-letter-to-jlr/');
   assert.ok(letter && letter.inputPath.endsWith('/xmas-wishes-an-open-letter-to-jlr.md'));
+  for (const url of ['/', letter.url, '/updates/member-experiences/']) {
+    const page = pages.find(item => item.url === url);
+    assert.match(page.content, /<picture>\s*<source type="image\/webp" srcset="[^"]+828\.webp 828w[^"]+" sizes="/);
+    assert.match(page.content, /<img fetchpriority="high" src="\/images\/[^"]+\.(jpg|png)"/);
+    const file = page.content.match(/(\/images\/responsive\/[^ "]+-828\.webp) 828w/)[1];
+    const metadata = await require('sharp')(path.join('_site', file)).metadata();
+    assert.equal(metadata.width, 828);
+    assert.equal(metadata.format, 'webp');
+  }
   const letterPosition = listing.content.indexOf('href="' + letter.url + '"');
   assert.ok(letterPosition >= 0 && letterPosition < listing.content.indexOf(december));
   assert.ok(letter.content.includes('src="/images/christmas-journey-2026.jpg"'));
