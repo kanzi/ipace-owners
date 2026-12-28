@@ -289,7 +289,7 @@ change rather than assuming it exists.
 | `POST /api/auth-diagnostics` | Public, same-origin | JSON `traceCode`, bounded `stage`, and bounded `outcome`; accept only a valid opaque support code and never accept email, Firebase tokens, URLs, exception text, or free-form client diagnostics. |
 | `POST /api/submit-join` | Optional Firebase token | `name`, `email`, required allowlisted `country`, `relationship`, `skills[]`, `consent-contact`, `consent-not-legal`, `consent-data`, and `bot-field`; save the Join record and initiate guest activation. |
 | `POST /api/submit-vehicle-basics` | Member | Optional `id` for an owned edit; otherwise `vin`, `registration`, `country`, `modelYear`, `mileage`, `ownedSince`, `firstReg`, plus optional initial `soh`, `sohDate`, `sohMileage`, `sohSource`. |
-| `GET POST DELETE /api/member/journeys` | Feature enabled and signed in | Owner-only private history, or receipt-controlled POST/DELETE of counts. |
+| `GET POST DELETE /api/member/journeys` | Feature enabled and signed in | Owner-only private history, or receipt-controlled POST/DELETE of counts and optional driving profiles. |
 | `GET /api/admin/journeys` | Feature enabled and admin | Numeric totals by distance source, numeric charge limit. |
 | `POST /api/submit-soh` | Member/vehicle owner | Optional `id` for an owned edit plus `vehicleId`, `soh`, `sohDate`, `sohMileage`, `sohSource`; maintain the vehicle compatibility value. |
 | `POST /api/upsert-service-event` | Member/vehicle and record owner | `id`, `vehicleId`, `eventType`, `occurredAt`, `mileage`, `title`, `description`, `status`, `campaigns[]`, `serviceProviderId`, `serviceProviderName`, `serviceProviderPostcode`, `serviceProviderAuthorised`, `finalFixAt`, `courtesyVehicleOffered`, `courtesyVehicleProvided`, `partsDelay`, `goodwillPayment`, `milesDrivenWhilstFaulty`, `warrantyCover`, `disputeStatus`, `executiveOfficeAcknowledgedAt`, `executiveOfficeRepliedAt`, `executiveOfficeOutcome`, `executiveOfficeSatisfied`. Derive `daysToFinalFix` server-side. For Executive Office contacts, supplied acknowledgement/reply dates must be valid, non-future, and on or after `occurredAt`. |
@@ -851,7 +851,20 @@ body for either action as plain text without sending it or displaying credential
 Private history includes vehicleId, revision, rows and null summary. Use numeric
 `capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
 100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
-Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+Sharing defaults to counts. An unchecked research option adds `research.profiles`
+with at least five deduplicated trips per starting country (derived locally from
+the final location component, never vehicle registration), crossBorder (null when
+unknown), season (DJF, MAM, JJA, SON across years) and capLimit. Use unknown
+for absent location or date context, including private-only history. Send trips,
+total seconds and sum/count pairs with five or more readings for metres, energyWh,
+regenWh, speedKmh, temperatureC, gainM and lossM. Only use explicit temperature
+and elevation fields, never geocode or send coordinates. Optional latestSohBand
+is the latest recorded reading rounded down to five points. Validate the strict
+schema, up to 256 groups and 30,000 trips. Do not expose individual profiles in
+admin totals. Replace the whole contribution by private code and drop research
+when sharing without opting in. No submission time in the document. Database
+metadata and logs can have timestamps. Different codes cannot be deduplicated.
+The default contribution sends `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
 extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
 when available. Recompute standard day and trip counts at a 10% reserve for sharing.
 Exclude old contributions missing this baseline. Never submit the personal slider
@@ -859,7 +872,7 @@ setting, destination counts or visit frequency. Reject extra fields. Never send 
 vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
 for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
 hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
-code alone. Store counts only, without account links. Never log codes. Keep the
+code alone. Store counts and optional grouped research without account links. Never log codes. Keep the
 code per car in localStorage and offer explicit backup, restore and confirmed
 withdrawal within Save options, including without a journey import. Only show
 backup and withdrawal when a code is stored. Otherwise offer code recovery

@@ -1025,7 +1025,10 @@ async function checkJourneyImpact(viewport) {
         writes++;
         contribution = request.postDataJSON();
         assert.deepEqual(contribution,expectedBody);
-        assert.doesNotMatch(request.postData(),/vehicle|revision|rows|key|speed|range|seconds|[a-f0-9]{32}/i);
+        assert.doesNotMatch(request.postData(),/vehicle|revision|rows|key|range|address|coordinates|timestamp|memberId|userId|[a-f0-9]{32}/i);
+        const {research, ...countsOnly} = contribution;
+        assert.doesNotMatch(JSON.stringify(countsOnly), /speed|seconds/i);
+        if (research) assert.ok(research.profiles.every(group => group.trips >= 5));
       } else {
         assert.equal(request.method(),'DELETE');
         contribution = null;
@@ -1273,6 +1276,10 @@ async function checkJourneyImpact(viewport) {
   await expect(payload).toContainText('capLimit');
   expectedBody = JSON.parse(await payload.textContent());
   assert.deepEqual(expectedBody.groups.map(g => g.capLimit),[100,90]);
+  assert.equal('research' in expectedBody,false);
+  await widget.locator('[data-research]').check();
+  await expect(widget.locator('[data-research-note]')).toContainText('No groups of five');
+  await widget.locator('[data-research]').uncheck();
   await widget.locator('#journey-preview-mode').selectOption('private');
   const privateBody = JSON.parse(await payload.textContent());
   assert.equal(privateBody.summary,null);
@@ -1333,6 +1340,26 @@ async function checkJourneyImpact(viewport) {
   await expect(home).toContainText('1 of 2 visits (50%)');
   await expect(home).not.toContainText('School');
   await widget.locator('[data-home-panel]').screenshot({path:path.join(outputDir, 'journey-home-' + viewport.width + '.png')});
+  const frenchTrips = ['Start date,Start time,End date,End time,Distance(km),Start location,End location',
+    ...[1,2,3,4,5].map(d => d + '/07/2025,08:00,' + d + '/07/2025,09:00,40,"Rue A, France","Rue B, France"')];
+  await widget.locator('#journey-files').setInputFiles({name:'country.csv',mimeType:'text/csv',buffer:Buffer.from(frenchTrips.join('\n'))});
+  await expect(widget.locator('[data-read]')).toContainText('9 unique journeys');
+  await widget.locator('[data-calculate]').click();
+  await widget.locator('[data-research]').check();
+  await widget.locator('[data-payload] summary').click();
+  await expect(payload).toContainText('profiles');
+  await widget.locator('[data-storage]').screenshot({path:path.join(outputDir, 'journey-research-' + viewport.width + '.png')});
+  expectedBody = JSON.parse(await payload.textContent());
+  assert.equal(expectedBody.research.profiles[0].country,'FR');
+  assert.equal(expectedBody.research.profiles[0].season,'JJA');
+  assert.equal(expectedBody.research.latestSohBand,75);
+  assert.doesNotMatch(JSON.stringify(expectedBody),/Rue A|2025|EXAMPLE|vehicleId|dayKey/);
+  await widget.locator('#journey-preview-mode').selectOption('private');
+  await expect(payload).not.toContainText('research');
+  await widget.locator('#journey-preview-mode').selectOption('share');
+  await widget.locator('[data-save]').click();
+  await expect(widget.locator('[data-status]')).toContainText('Results shared');
+  assert.deepEqual(contribution,expectedBody);
   await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{contributions:1, groups, returns, distanceFull, arrivalCharge10}}}));
   await page.goto(baseURL + '/admin/', {waitUntil:'networkidle'});
   await revealAdminState(page);
