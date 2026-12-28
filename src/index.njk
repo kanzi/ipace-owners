@@ -8,9 +8,13 @@ date: Last Modified
 
 {% from "partials/racing-wreath.njk" import racingWreath %}
 
+{% set sources = '/images/christmas-journey-2026.jpg' | heroSources %}
 {% set christmasHero %}
-  <img src="/images/christmas-journey-2026.jpg" width="1774" height="887"
+  <picture>
+    {% if sources %}<source type="image/webp" srcset="{{ sources }}" sizes="(min-width: 64em) min(55vw, 39rem), min(100vw - 2rem, 42rem)">{% endif %}
+    <img fetchpriority="high" src="/images/christmas-journey-2026.jpg" width="1774" height="887"
     alt="A family drives through snow with Christmas presents. The I-PACE shows 42 miles of range and 43 miles to Mum’s.">
+  </picture>
 {% endset %}
 
 {% set h572Introduction %}

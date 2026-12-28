@@ -15,6 +15,10 @@ sorted newest first. Build-level tests must cover the listing as well as individ
 a new template format cannot silently disappear from public navigation.
 It is the current source of truth for the I-PACE Owners' Advocacy Group architecture.
 
+## Responsive images
+
+Register scripts/hero-images.js with Eleventy. Share Sharp conversion work per source within each build and write WebP variants directly to the output directory. No runtime image service is required.
+
 ## Current target architecture
 
 - **Typography:** At build time, use htmlparser2 text offsets to insert a non-breaking

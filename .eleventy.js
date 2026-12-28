@@ -11,6 +11,8 @@ module.exports = function (eleventyConfig) {
     return this.page.outputPath?.endsWith('.html') ? keepModelTogether(html) : html;
   });
 
+  require('./scripts/hero-images.js')(eleventyConfig);
+
   // Passthrough copies
   eleventyConfig.addPassthroughCopy("src/assets");
   eleventyConfig.addPassthroughCopy({ "node_modules/pptxgenjs/dist/pptxgen.bundle.js": "assets/js/vendor/pptxgen.bundle.js" });

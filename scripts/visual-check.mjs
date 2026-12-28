@@ -2331,7 +2331,7 @@ try {
   } else if (process.env.VISUAL_FOCUS === 'homepage') {
     for (const width of [390, 1440]) {
       await checkPublicContentPage('/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls',
-        'All I want for Christmas is the car I paid for',
+        'All we want for Christmas is the car we paid for',
         {width, height:width === 390 ? 844 : 1000}, 'christmas-recalls-' + width + '.png');
       for (const mode of ['launch','full']) {
         await checkPublicContentPage('/?site-mode=' + mode, /10%.*range.*fair/i,
