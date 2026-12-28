@@ -23,24 +23,24 @@
     "smoke:deployment": "node scripts/smoke-test-deployment.mjs"
   },
   "dependencies": {
-    "@11ty/eleventy": "^3.1.8",
-    "htmlparser2": "7.2.0",
+    "@11ty/eleventy": "^3.2.0",
+    "htmlparser2": "12.0.0",
     "jszip": "3.10.2",
     "pptxgenjs": "4.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "firebase-tools": "^16.0.1",
-    "globals": "^17.15.0",
-    "markdownlint-cli2": "^0.24.2",
+    "globals": "^17.15.1",
+    "markdownlint-cli2": "^0.25.0",
     "nunjucks-date-filter": "^0.1.1",
     "playwright-core": "^1.66.0",
     "prettier": "^3.10.3",
-    "stylelint": "^18.2.0",
+    "stylelint": "^18.3.0",
     "stylelint-config-recommended": "^19.1.0"
   },
   "overrides": {

@@ -6,6 +6,14 @@ Refine the visual system and accessibility baseline for the I-PACE Owners' Advoc
 
 Create a calm, credible, technical-feeling public site that is mobile-first, accessible, and easy to maintain without a CSS framework.
 
+## Page spacing
+
+On standard pages and forms, leave 20px on phones and up to 32px on wider screens
+between the page header or hero and the start of the content at default text size.
+Avoid adding a first heading margin to the section padding. Keep later heading
+spacing and the separate update article layout. Check About Us and Join at 390,
+1085 and 1440px with VISUAL_FOCUS=spacing make test-visual.
+
 ## CSS rules
 
 - Put all CSS in `src/assets/css/site.css`.
