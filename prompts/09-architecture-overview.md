@@ -15,6 +15,10 @@ sorted newest first. Build-level tests must cover the listing as well as individ
 a new template format cannot silently disappear from public navigation.
 It is the current source of truth for the I-PACE Owners' Advocacy Group architecture.
 
+## Public DNS migration
+
+The optional public-dns module manages only the production Cloud DNS API, protected zone and grouped records. The existing external registrar retains delegation control. Use Resend Inboxes for monitored correspondence once tested. Keep outbound email and mailbox migration independent.
+
 ## Responsive images
 
 Register scripts/hero-images.js with Eleventy. Share Sharp conversion work per source within each build and write WebP variants directly to the output directory. No runtime image service is required.

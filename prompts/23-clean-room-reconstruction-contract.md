@@ -184,6 +184,10 @@ Use this terminal prompt as the final acceptance contract when recreating the re
 numbered prompts and `AGENTS.md`. It defines precedence, the minimum product surface, and the
 information that must be preserved outside source control.
 
+## Public DNS migration
+
+Recreate infra/opentofu/modules/public-dns with production-only public_dns_records (null by default), DNS API, protected ipace-owners.org zone, grouped record sets, public_dns_nameservers output and mock-provider tests. Preserve the production state and full private zone export. Resend Inboxes, permissions, mail archives, registrar and delegation are external inventory. Do not couple nameserver changes with inbound MX changes.
+
 ## Responsive images
 
 Retain original public/images assets and social URLs. Build local JPEG and PNG hero WebPs with Sharp at quality 80 for widths 400, 600, 828, 1080 and 1440 below source width plus native width. Test responsive homepage and update markup and actual output dimensions. Preserve original img fallbacks and lazy-load inline story photos.
