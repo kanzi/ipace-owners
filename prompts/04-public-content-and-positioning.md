@@ -195,7 +195,7 @@ vehicle registration and service/fault or Executive Office experience actions,
 and must remain source controlled.
 
 Keep I-PACE together on one line in rendered copy, including mixed case and plurals.
-Use 78ch for shared prose and 70ch for page introductions. Keep article padding outside
+Use 86ch for shared prose and 70ch for page introductions. Keep article padding outside
 the reading width and retain mobile gutters. Let update headlines fill 100% of the available header content width (within mobile gutters), wrapping naturally rather than balancing lines prematurely. Use 4.2vw fluid sizing within the existing heading tokens so the split pane accommodates “mean” or more on the first line across platform font differences. Use compact update header padding (1.5rem above, 2rem below) at all widths.
 
 Preserve the 23 December 2026 Christmas open letter to JLR at
@@ -518,6 +518,17 @@ For the October 2026 Executive Office evidence, explain that the reports are ear
 
 The 2 October JLR response update must direct members who contact the Executive Office to add a private service-history entry through the member dashboard. Ask for the date sent, acknowledgement or reply timing, offer, whether it resolved the concern, and any diagnosis or repair costs. Explain that this is how the group tests whether individual review delivers fair, timely and lasting outcomes.
 
+## Public RSS feeds
+
+Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
+Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
+published articles as the public press API and links directly to publishers.
+Link this public feed from the admin press toolbar. Never include drafts, contacts,
+notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
+and UTC publication dates. No additional storage or sign-in is needed.
+
 ## In the press
 
 Link In the press alongside Stories in navigation and the footer. Use the story card grid with publication, date, byline, headline, plain text summary, a mention label and a direct link to the source. Offer All, Mentions our group and Related reporting filters plus search. Generic mentions of owners do not count as naming the group.
@@ -564,7 +575,7 @@ Invite owners to privately record existing incidents, not reproduce them.
 ## Global high-voltage recall filings
 
 Publish the 26 December 2026 Markdown update at `/updates/jlr-hv-filings-around-the-globe/`
-using the existing motorway convoy hero with descriptive alt text. Compare specific battery
+using the `/images/global-battery-filings.jpg` hero and social image (orange I-PACE model on a pinned world map beside a battery drawing) with descriptive alt text. Compare specific battery
 cohorts and remedies in China, the US, Canada, UK and other markets with direct regulatory
 links. Open with the chronological history from H264 (superseding H237/H247), H293, H420, H441, H459/H471, H484, H514/H529/H536, H570/H571/H572 and separate H576 study; note distinct H468, H508 and H448/H525 high-voltage campaigns. Distinguish service actions from safety recalls, interrelated thermal-overload remedies from unrelated HV defects, and cumulative ownership impact from proof of a common failure cause. Distinguish H484 pack replacement or repurchase, the broader US MY2019 H514/H536
 buyback and H572 software restrictions. Cite the Chinese SAMR 2024 and 2026 filings, US

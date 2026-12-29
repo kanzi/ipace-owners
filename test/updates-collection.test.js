@@ -9,6 +9,18 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   const pages = await site.toJSON();
   const listing = pages.find((page) => page.url === '/updates/');
   assert.ok(listing, 'Updates listing must be generated');
+  const feed = pages.find(page => page.url === '/updates/rss.xml').content;
+  assert.match(feed, /^<\?xml/);
+  assert.ok(feed.includes('<guid>https://ipace-owners.org/updates/xmas-wishes-an-open-letter-to-jlr/</guid>'));
+  assert.ok(!feed.includes('/updates/group-launched/'));
+  const dates = [...feed.matchAll(/<pubDate>([^<]+)<\/pubDate>/g)].map(m => Date.parse(m[1]));
+  assert.ok(dates.length > 1 && dates.every((d,i) => Number.isFinite(d) && (!i || dates[i-1] >= d)));
+  for (const route of ['/updates/','/in-the-press/','/admin/press/']) {
+    const url = route === '/updates/' ? '/updates/rss.xml' : '/api/press.xml';
+    const content = pages.find(page => page.url === route).content;
+    assert.ok(content.includes('rel="alternate" type="application/rss+xml"'));
+    assert.ok(content.includes('href="' + url + '"'));
+  }
   const meeting = 'href="/updates/after-our-first-jlr-meeting/"';
   const december = 'href="/updates/member-progress-december-2026/"';
   const letter = pages.find(page => page.url === '/updates/xmas-wishes-an-open-letter-to-jlr/');
@@ -81,6 +93,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(articleBody?.includes('href="https://github.com/kanzi/ipace-owners"'), 'the update must link to the repository independently of the footer');
   assert.ok(article.content.includes('id="how-to-help"'));
   const global = pages.find((page) => page.url === '/updates/jlr-hv-filings-around-the-globe/');
+  assert.ok(global.content.includes('src="/images/global-battery-filings.jpg"'));
+  assert.equal(global.content.split('https://ipace-owners.org/images/global-battery-filings.jpg').length, 3);
   const dayOut = pages.find((page) => page.url === '/updates/90-percent-charge-limit/');
   assert.ok(global && dayOut, 'both updated articles must be generated');
   assert.ok(listing.content.indexOf('href="' + global.url + '"') >= 0);

@@ -55,9 +55,16 @@ Depending on what you choose to provide, we may collect:
   We check your sign-in. The shared record contains no account or vehicle ID,
   trip identifiers or individual journeys. Request logs and distinctive totals
   could still identify you. Admins see group totals.
+- Optional driving research groups five or more trips by starting country, whether
+  the end country differs, season across years and charge limit. We store counts,
+  duration and totals for distance, energy used and regenerated, speed, temperature
+  and elevation changes where available, plus the latest measured battery health
+  in five-point bands. Countries are read locally from address endings. Unknown
+  values stay unknown. No coordinates, journey dates or submission date are added
+  to the research record. Hosting logs and database metadata can include times.
 - Your browser keeps a random private code for each car you share. We receive it
-  separately and store its hash to replace or withdraw those counts. Keep a copy
-  under **Manage shared results**. Anyone with calculator access and the code
+  separately and store its hash to replace or withdraw your counts and any research statistics. Keep a copy
+  under **Save options**. Anyone with calculator access and the code
   can change or withdraw your contribution. Use it on a new device to avoid duplicates.
   We can’t recover it from your account. Saving or deleting private records leaves
   shared counts unchanged. Withdraw before deleting your car or account.

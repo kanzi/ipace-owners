@@ -1,4 +1,5 @@
 ---
+rssFeed: /updates/rss.xml
 layout: page.njk
 title: Updates
 eyebrow: News & Updates
@@ -8,6 +9,7 @@ date: Last Modified
 bodyClass: updates-index
 ---
 
+<p><a href="{{ rssFeed }}">Updates RSS feed</a></p>
 {% if collections.updates.length %}
   <div class="stack">
     {% for post in collections.updates %}

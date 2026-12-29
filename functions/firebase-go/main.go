@@ -142,7 +142,7 @@ func routeAPI(w http.ResponseWriter, r *http.Request) {
 		AdminMemberSearch(w, r)
 	case "/api/admin/feature-testers":
 		AdminFeatureTesterApproval(w, r)
-	case "/api/press":
+	case "/api/press", "/api/press.xml":
 		pressAPI(w, r, false)
 	case "/api/admin/press":
 		pressAPI(w, r, true)

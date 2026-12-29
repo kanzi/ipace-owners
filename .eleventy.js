@@ -27,6 +27,7 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addWatchTarget("src/assets/js/");
 
   // Date filters
+  eleventyConfig.addFilter("rssDate", date => date.toUTCString());
   eleventyConfig.addFilter("readableDate", (dateObj) => {
     const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
     return d.toLocaleDateString("en-GB", {
