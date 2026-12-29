@@ -244,8 +244,7 @@ func handleBroadcast(w http.ResponseWriter, r *http.Request, input marketingMess
 		return
 	}
 	err = verifySegment(ctx, client, record.Segment, audience, func(email string) error {
-		_, err := db.Collection(communicationsConsentCollection).Doc(emailFingerprint(email)).Set(ctx, map[string]any{"contact": false, "source": "resend", "updatedAt": firestore.ServerTimestamp}, firestore.MergeAll)
-		return err
+		return recordResendOptOut(ctx, email, time.Now().UTC())
 	})
 	if err != nil {
 		fail(err.Error())

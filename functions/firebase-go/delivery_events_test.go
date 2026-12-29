@@ -117,3 +117,52 @@ func TestFailureDetailAndReplay(t *testing.T) {
 		t.Fatal("incorrect duplicate detection")
 	}
 }
+
+func TestSignedContactUpdate(t *testing.T) {
+	key := []byte("fixture-only")
+	t.Setenv("RESEND_WEBHOOK_SECRET", "whsec_"+base64.StdEncoding.EncodeToString(key))
+	old := recordResendOptOut
+	t.Cleanup(func() { recordResendOptOut = old })
+	calls := 0
+	recordResendOptOut = func(_ context.Context, email string, at time.Time) error {
+		calls++
+		if email != "owner@example.org" || at.Format(time.RFC3339) != "2026-12-28T12:00:00Z" {
+			t.Fatal(email, at)
+		}
+		if calls == 2 {
+			return context.Canceled
+		}
+		return nil
+	}
+	body := `{"type":"contact.updated","created_at":"2026-12-29T14:00:00Z","data":{"email":"Owner@example.org","updated_at":"2026-12-28T12:00:00Z","unsubscribed":true}}`
+	for _, tc := range []struct {
+		project, body string
+		tamper        bool
+		want, calls   int
+	}{
+		{"staging", body, false, 204, 0},
+		{"production", body, true, 401, 0},
+		{"production", strings.Replace(body, "true", "false", 1), false, 204, 0},
+		{"production", strings.Replace(body, "Owner@example.org", "invalid", 1), false, 400, 0},
+		{"production", body, false, 204, 1},
+		{"production", body, false, 503, 2},
+	} {
+		t.Setenv("GOOGLE_CLOUD_PROJECT", "ipace-owners-"+tc.project)
+		ts := strconv.FormatInt(time.Now().Unix(), 10)
+		mac := hmac.New(sha256.New, key)
+		mac.Write([]byte("contact." + ts + "." + tc.body))
+		raw := tc.body
+		if tc.tamper {
+			raw += " "
+		}
+		req := httptest.NewRequest("POST", "/api/resend/events", strings.NewReader(raw))
+		req.Header.Set("svix-id", "contact")
+		req.Header.Set("svix-timestamp", ts)
+		req.Header.Set("svix-signature", "v1,"+base64.StdEncoding.EncodeToString(mac.Sum(nil)))
+		res := httptest.NewRecorder()
+		routeAPI(res, req)
+		if res.Code != tc.want || calls != tc.calls {
+			t.Fatalf("status %d calls %d", res.Code, calls)
+		}
+	}
+}

@@ -139,7 +139,7 @@ We use service providers to operate the site:
 - **Google Cloud and Firebase** provide hosting, authentication, Cloud Functions, structured
   storage, logs, and security services.
 - **Resend** processes email addresses and delivery information when it sends sign-in links
-  or consented group emails. For mass mailings we share eligible email addresses with Resend Contacts to manage delivery and unsubscribes. We do not upload names or vehicle details to the mailing list. Administrators can see delivery problems, including the affected address and whether the email was a sign-in link. We schedule delivery records for deletion 30 days after the last new event. We keep a separate block against an email fingerprint after a permanent bounce or spam complaint to prevent further marketing.
+  or consented group emails. For mass mailings we share eligible email addresses with Resend Contacts to manage delivery and unsubscribes. We do not upload names or vehicle details to the mailing list. When you unsubscribe through Resend, we use your email address to turn off group emails in your member preferences. You can still request a sign-in link. Administrators can see delivery problems, including the affected address and whether the email was a sign-in link. We schedule delivery records for deletion 30 days after the last new event. We keep a separate block against an email fingerprint after a permanent bounce or spam complaint to prevent further marketing.
 
 These providers process data under their own data-protection and security terms. Their
 services may involve processing outside the UK. Where UK data-protection law restricts a

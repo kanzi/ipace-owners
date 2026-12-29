@@ -726,7 +726,7 @@ func dateIsFuture(value string, now time.Time) bool {
 }
 
 var memberDataRequireUser = requireUser
-var memberDataLoadSnapshot = loadMemberSnapshot
+var memberDataLoadSnapshot = memberSnapshotWithConsent
 
 func MemberData(w http.ResponseWriter, r *http.Request) {
 	if cors(w, r) {

@@ -22,14 +22,17 @@ type mailEvent struct {
 	Type    string
 	Created time.Time `json:"created_at"`
 	Data    struct {
-		ID         string `json:"email_id"`
-		Broadcast  string `json:"broadcast_id"`
-		From       string
-		To         []string
-		Tags       map[string]string
-		Bounce     struct{ Type, SubType string }
-		Failed     struct{ Reason string }
-		Suppressed struct{ Type string }
+		Email        string
+		Unsubscribed bool
+		UpdatedAt    time.Time `json:"updated_at"`
+		ID           string    `json:"email_id"`
+		Broadcast    string    `json:"broadcast_id"`
+		From         string
+		To           []string
+		Tags         map[string]string
+		Bounce       struct{ Type, SubType string }
+		Failed       struct{ Reason string }
+		Suppressed   struct{ Type string }
 	}
 }
 
@@ -57,6 +60,10 @@ func deliveryWebhook(w http.ResponseWriter, r *http.Request) {
 	var e mailEvent
 	if json.Unmarshal(raw, &e) != nil {
 		w.WriteHeader(400)
+		return
+	}
+	if e.Type == "contact.updated" {
+		w.WriteHeader(contactUpdate(r.Context(), e))
 		return
 	}
 	event, block := e.fields(os.Getenv("RESEND_FROM"))
