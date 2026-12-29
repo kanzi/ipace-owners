@@ -108,9 +108,15 @@ configure_auth_email() {
 		node "${repo_root}/scripts/configure-firebase-auth-email.mjs"
 }
 
+run_with_inputs() {
+	require_command node
+	ENV="${environment}" node "${repo_root}/scripts/infra-inputs.mjs" "${action}" "${infra_dir}" "${tfvars_path}"
+}
+
 case "${action}" in
 	config)
 		show_config
+		run_with_inputs
 		;;
 	auth)
 		show_config
@@ -142,14 +148,14 @@ case "${action}" in
 		ensure_auth
 		ensure_init
 		ensure_workspace
-		tofu -chdir="${infra_dir}" plan -var-file="${tfvars_path}"
+		run_with_inputs
 		;;
 	apply)
 		show_config
 		ensure_auth
 		ensure_init
 		ensure_workspace
-		tofu -chdir="${infra_dir}" apply -var-file="${tfvars_path}"
+		run_with_inputs
 		;;
 	email-domain)
 		show_config
