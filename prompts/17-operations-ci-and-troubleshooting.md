@@ -4,6 +4,10 @@ Use this prompt when changing GitHub Actions, Firebase Hosting preview deploymen
 production deployment, smoke tests, operational documentation, or passwordless email-link
 troubleshooting.
 
+## Public DNS migration
+
+Follow the README Cloud DNS migration procedure. Export the complete source zone and mailbox inventory. Check every authoritative server, DNSSEC and rollback before delegation. Keep LiveMail MX during DNS migration. Test forwarding and verify staging API key isolation and inbox permissions before sending real mail into Resend. Back up historical mail and test all aliases before changing apex MX. Do not publish unmonitored addresses.
+
 ## Goal
 
 Keep local and CI operations reproducible through `make`, avoid skipped or misleading
@@ -655,3 +659,7 @@ Disable implicit Firebase CLI domain sync on preview deployment. The authorisati
 ## Support
 
 Apply the Telemetry and Cloud Trace API and runtime IAM changes before deployment. Search structured API failure logs by traceId when no trace was sampled. During staging rollout the first Hosting preview can briefly use the preceding API. Wait for the final Hosting refresh and smoke checks before trying a new request schema. See `22-support-and-tracing.md`.
+
+### Resend Forge DNS
+
+After Cloud DNS delegation, manage both Forge CNAMEs in the production public-dns module. Keep `resend_forge_labels` empty until Resend issues the exact return-path label for each domain. Enable staging first, verify DNS and sending, then add production. Map staging to LABEL.stage.ipace-owners.org and production to LABEL.ipace-owners.org with target send.forge.rmta.net. and TTL 300. Refuse inventory collisions. Require legacy send MX, SPF and DKIM records for both environments. Preserve inbound MX. Follow README for the separate Resend activation and verification steps.

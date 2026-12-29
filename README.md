@@ -756,6 +756,55 @@ found, so the configuration deliberately does not automate changes in Fasthosts.
 authoritative DNS to Cloud DNS would make the records fully manageable in OpenTofu, but is
 not required for Firebase Hosting and would require a careful migration of every DNS record.
 
+### Moving ipace-owners.org to Cloud DNS and Resend
+
+The optional public DNS module creates a parallel zone in ipace-owners-production.
+It does not update delegation or change mail providers. Standard Cloud DNS usage
+charges start when the zone is created. Keep one authoritative production state.
+
+1. Export the complete Fasthosts zone and inventory aliases, forwards, catch-all
+   behaviour, mailbox contents, renewal and DNSSEC delegation. Preserve a verified
+   archive of old mail separately. Public DNS lookups alone cannot list every record.
+2. In the private production.tfvars, set `public_dns_records` to the reviewed list.
+   Use one object per record set, grouping all values of a type at a name. For
+   example, the current inbound record alone would be
+   `{ name = "ipace-owners.org.", type = "MX", ttl = 3600, rrdatas = ["10 mailserver.livemail.co.uk."] }`.
+   Use actual source TTLs and Google record syntax. Preserve web, auth, ACME, staging,
+   wildcard, DKIM, SPF, DMARC and delegated records. Exclude provider-managed apex
+   SOA and NS. Keep any signed delegation coordinated with DNSSEC key changes.
+3. Run `make infra-plan ENV=production` and review all changes. Apply only the
+   reviewed plan through the existing production workflow. Verify each record on
+   every server in `public_dns_nameservers` against the source servers, including
+   all TXT values and long DKIM strings. Continue mirroring changes on both sides.
+4. Switch delegation at the registrar only after parity. Keep the old servers
+   available through propagation and monitor HTTPS, sign-in, inbound and outgoing
+   mail. Restore the old delegation if needed. Do not remove the records variable
+   after adoption. The zone has deletion protection.
+5. Once delegation is stable, enable Forge for stage.ipace-owners.org in Resend.
+   The pinned Resend provider manages the sending domain but has no Forge switch.
+   Check the [Forge response](https://resend.com/changelog/activate-forge-api)
+   for a CNAME to `send.forge.rmta.net`. If the owner is `mail.stage`, set
+   `resend_forge_labels = { staging = "mail" }` in production.tfvars. Use the
+   actual single label for each domain. Stop if the target differs. Leave these
+   aliases out of public_dns_records. Check that the production plan adds only
+   the expected 300-second alias. Apply, check each authoritative server with
+   `dig @SERVER mail.stage.ipace-owners.org CNAME +short`, verify Forge in Resend
+   and test staging delivery. Repeat for production, retaining the staging entry
+   and adding the confirmed production label. Preserve the legacy sending records
+   and apex MX. Coordinate any rollback with Resend before removing a verified alias.
+6. Separately test Resend Inboxes using forwarding while retaining LiveMail copies.
+   Verify team and API key access, especially for staging and data protection.
+   Restrict automated access before forwarding real correspondence. Keep support
+   and privacy addresses unpublished until individually tested and monitored.
+   Reconcile all aliases before enabling domain receiving. Use the exact inbound
+   MX supplied by Resend, preserving the separate send subdomain. Restore the
+   previous apex MX if delivery fails. Check historical mail and late deliveries
+   before retiring LiveMail. Retain registration until an external registrar
+   transfer preserving the new delegation is complete.
+
+Run `tofu -chdir=infra/opentofu/env test` after initialisation for offline
+mock-provider coverage. Minimum record checks cannot prove complete zone parity.
+
 ### Submission storage
 
 Cloud Firestore is the intended canonical source for structured owner data.
