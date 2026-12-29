@@ -379,6 +379,7 @@ resource "terraform_data" "local_secret_versions" {
   depends_on = [
     google_secret_manager_secret.vin_pepper,
     google_secret_manager_secret.resend_api_key,
+    google_secret_manager_secret.resend_webhook_secret,
     google_secret_manager_secret.ideal_postcodes_api_key,
     google_secret_manager_secret.instagram_access_token,
   ]

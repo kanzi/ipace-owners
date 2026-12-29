@@ -76,3 +76,6 @@ manage_github_actions = true
 # A local apply creates or rotates versions from any exported VIN_PEPPER,
 # RESEND_API_KEY, IDEAL_POSTCODES_API_KEY, or INSTAGRAM_ACCESS_TOKEN value.
 # Unset values are skipped and never enter OpenTofu state.
+
+# Set only after adding a version of resend-webhook-secret to Secret Manager.
+resend_webhook_enabled = false

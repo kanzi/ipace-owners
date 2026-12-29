@@ -233,3 +233,24 @@ variable "manage_github_actions" {
   type        = bool
   default     = true
 }
+
+variable "resend_webhook_enabled" {
+  description = "Bind the signing secret after its version has been provisioned."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "support_inbox_ready" {
+  description = "Publish the tested support mailbox in production."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "privacy_inbox_ready" {
+  description = "Publish the tested data protection mailbox in production."
+  type        = bool
+  default     = false
+  nullable    = false
+}
