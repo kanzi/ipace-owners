@@ -141,6 +141,14 @@ date: Last Modified
       <h2>H572 Journey Calculator<span>How would the 90% charge limit affect my journeys?</span></h2>
     </summary>
     <p class="journey-note">Compare a full charge with the 90% limit using your InControl journeys. Analysis runs on this device.</p>
+    <div data-resume hidden>
+      <h3>Your saved journeys</h3>
+      <p class="journey-note">We recalculate results using your current assumptions. Add files to include more trips, then analyse and save again. Duplicate trips count once.</p>
+      <div class="cluster">
+        <button type="button" class="btn btn--primary" data-view-saved>View saved results</button>
+        <button type="button" class="btn btn--secondary" data-add-journeys>Add journeys</button>
+      </div>
+    </div>
     <div data-saved></div>
     <div data-preview hidden>
       <details open data-impact>
@@ -210,7 +218,7 @@ date: Last Modified
       <summary>Save options</summary>
       <div data-save-content hidden>
         <p id="journey-share-note" class="journey-note" data-contribution-note><strong>Help us show how the cap affects owners.</strong> Share counts of trips, days and top-ups by charge limit. We keep these separate from your account and car. Sharing again replaces your previous counts using a private code kept in this browser.</p>
-        <p id="journey-save-note" class="journey-note"><strong>Want to come back later?</strong> Save individual journeys to your account for this car. Saving privately leaves shared counts unchanged.</p>
+        <p id="journey-save-note" class="journey-note"><strong>Want to come back later?</strong> Choose Save Privately even if you’ve shared. Only a private save lets you reopen journeys for this car. Saving privately leaves shared counts unchanged.</p>
         <p class="journey-note">Your files, addresses, dates and times stay on this device.</p>
         <div data-research-option>
           <label class="check-label"><input type="checkbox" data-research autocomplete="off"> Share driving statistics for research</label>

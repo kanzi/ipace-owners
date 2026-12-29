@@ -1008,3 +1008,5 @@ Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus
 button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
 under Home. Place Support (/support/) and the add/edit contact button with the other
 Account actions. Keep support messages and replies as literal text, including URLs.
+
+Reopen private journeys for the selected car with “View saved results” using current assumptions. “Add journeys” merges new exports and counts overlaps once before analysis and explicit resaving. Shared aggregates alone cannot restore individual trips. Keep private saving and sharing independent.

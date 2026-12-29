@@ -523,3 +523,5 @@ the question on a separate line. Keep it collapsible and preserve a manual colla
 access refresh. Only the `#journey-impact-calculator` shortcut should move focus and scroll to the calculator.
 
 Show the H572 Journey Calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
+
+Reopen private journeys for the selected car with “View saved results” using current assumptions. “Add journeys” merges new exports and counts overlaps once before analysis and explicit resaving. Shared aggregates alone cannot restore individual trips. Keep private saving and sharing independent.
