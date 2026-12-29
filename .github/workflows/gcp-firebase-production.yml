@@ -110,6 +110,9 @@ jobs:
           FIREBASE_EMAIL_CONTINUE_URL: ${{ vars.FIREBASE_EMAIL_CONTINUE_URL_PRODUCTION }}
           FIREBASE_EMAIL_LINK_DOMAIN: ${{ vars.FIREBASE_EMAIL_LINK_DOMAIN_PRODUCTION }}
           RESEND_BROADCASTS: "true"
+          # Existing I-PACE consented member segments, reserved for this app.
+          RESEND_SMALL_SEGMENT_ID: "10fed213-7ad8-4d0b-bd78-19666e125a7d"
+          RESEND_MEMBER_SEGMENT_ID: "2a81c0ed-669d-4faa-80b6-1cf4432d01f7"
           RESEND_SUPPORT_REPLY_TO: ${{ vars.SUPPORT_INBOX_READY_PRODUCTION == 'true' && 'support@ipace-owners.org' || '' }}
           RESEND_WEBHOOK_ENABLED: ${{ vars.RESEND_WEBHOOK_ENABLED_PRODUCTION }}
           RESEND_FROM: ${{ vars.RESEND_FROM_PRODUCTION }}
