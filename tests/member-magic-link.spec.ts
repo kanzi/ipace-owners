@@ -71,7 +71,7 @@ async function waitForMagicLink(notBefore: number) {
 
 // This test account and its draft are staging-only. Never submit the draft for review.
 async function verifyStoryUpload(page: Page) {
-  const marker = 'Automated staging story upload test';
+  const marker = 'Automated staging private media draft';
   const example = fs.readFileSync(path.resolve('tests/fixtures/story-example.md'), 'utf8');
   const { body, placements } = prepareStoryExample(example);
   // Provision at most one synthetic vehicle on the dedicated test member.
@@ -96,7 +96,9 @@ async function verifyStoryUpload(page: Page) {
   await page.locator('[data-cookie-notice]').evaluateAll((notices) => notices.forEach((notice) => { (notice as HTMLElement).hidden = true; }));
   const root = page.locator('[data-member-stories]');
   await expect(root.locator('[data-story-form], [data-new-story]'), 'The staging member needs story access, a name, display name and registered vehicle.').toBeVisible();
-  const matches = root.locator('.story-submission-list li').filter({ has: page.getByText(marker, { exact: true }) });
+  const matches = root.locator('.story-submission-list li')
+    .filter({ has: page.getByText(marker, { exact: true }) })
+    .filter({ has: page.getByText('Draft', { exact: true }) });
   expect(await matches.count(), 'The dedicated account must have at most one test draft.').toBeLessThanOrEqual(1);
   if (await matches.count()) {
     await matches.getByRole('button', { name: 'Edit' }).click();
@@ -104,11 +106,13 @@ async function verifyStoryUpload(page: Page) {
     while (await removeButtons.count()) await removeButtons.first().click();
     await root.locator('[data-save-story]').click();
     await expect(root.locator('[data-story-form]')).toHaveCount(0);
-    await expect(root.locator('.story-submission-list li').filter({ has: page.getByText(marker, { exact: true }) })).toHaveCount(1);
-    await root.locator('.story-submission-list li').filter({ has: page.getByText(marker, { exact: true }) }).getByRole('button', { name: 'Edit' }).click();
+    await expect(matches).toHaveCount(1);
+    await matches.getByRole('button', { name: 'Edit' }).click();
   } else if (await root.locator('[data-new-story]').count()) {
     await root.locator('[data-new-story]').click();
   }
+  const vehicle = root.locator('#story-vehicle');
+  if (await vehicle.count() && !await vehicle.inputValue()) await vehicle.selectOption({ index: 1 });
   const editor = root.locator('[data-story-editor]');
   await editor.fill(marker + '\n\n' + body);
   await root.getByLabel('Publish this experience and selected media on this website.').check();
@@ -124,17 +128,18 @@ async function verifyStoryUpload(page: Page) {
   await expect(root.locator('[data-story-preview] .story-markdown img')).toHaveCount(2);
   await root.getByRole('button', { name: 'Close preview' }).click();
   await root.locator('[data-save-story]').click();
-  // Waiting on the user-facing outcome preserves any upload or validation error in
-  // Playwright's failure output; a request-only wait obscures those errors as a timeout.
-  await expect(root.locator('[data-story-status]')).toHaveText('Draft saved.', { timeout: 180_000 });
-  await expect(root.locator('[data-story-form]')).toHaveCount(0, { timeout: 60_000 });
-  await expect(root.locator('.story-submission-list li').filter({ has: page.getByText(marker, { exact: true }) })).toHaveCount(1, { timeout: 60_000 });
+  // The editor status disappears when the saved list replaces the form.
+  // Keep the status in the assertion so upload errors are visible on failure.
+  await expect(matches.locator('.badge').or(root.locator('[data-story-status]')))
+    .toHaveText('Draft', { timeout: 180_000 });
+  await expect(root.locator('[data-story-form]')).toHaveCount(0);
+  await expect(matches).toHaveCount(1);
   const result = await page.evaluate(async ({ title, expectedText }) => {
     const token = await (window as any).ipaceGetIdentityToken();
     const response = await fetch('/api/member/stories', { headers: { Authorization: 'Bearer ' + token } });
     if (!response.ok) throw new Error('Unable to inspect the staging story.');
     const data = await response.json();
-    const stories = data.stories.filter((story: any) => story.title === title);
+    const stories = data.stories.filter((story: any) => story.title === title && story.status === 'draft');
     if (stories.length !== 1) throw new Error('Expected exactly one staging test draft.');
     const story = stories[0];
     const media = (story.media || []).filter((item: any) => item.status === 'ready' && item.contentType === 'video/mp4');

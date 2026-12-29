@@ -19,7 +19,79 @@ type capCounts struct {
 	ExtraTrips int64  `json:"extraTrips" firestore:"extraTrips"`
 	LongTrips  int64  `json:"longTrips" firestore:"longTrips"`
 }
+type researchMeasure struct {
+	Sum   int64 `json:"sum" firestore:"sum"`
+	Count int64 `json:"count" firestore:"count"`
+}
+type drivingProfile struct {
+	Country      string           `json:"country" firestore:"country"`
+	CrossBorder  *bool            `json:"crossBorder" firestore:"crossBorder"`
+	Season       string           `json:"season" firestore:"season"`
+	CapLimit     *int64           `json:"capLimit" firestore:"capLimit"`
+	Trips        int64            `json:"trips" firestore:"trips"`
+	Seconds      int64            `json:"seconds" firestore:"seconds"`
+	Metres       *researchMeasure `json:"metres,omitempty" firestore:"metres,omitempty"`
+	EnergyWh     *researchMeasure `json:"energyWh,omitempty" firestore:"energyWh,omitempty"`
+	RegenWh      *researchMeasure `json:"regenWh,omitempty" firestore:"regenWh,omitempty"`
+	SpeedKmh     *researchMeasure `json:"speedKmh,omitempty" firestore:"speedKmh,omitempty"`
+	TemperatureC *researchMeasure `json:"temperatureC,omitempty" firestore:"temperatureC,omitempty"`
+	GainM        *researchMeasure `json:"gainM,omitempty" firestore:"gainM,omitempty"`
+	LossM        *researchMeasure `json:"lossM,omitempty" firestore:"lossM,omitempty"`
+}
+
+type drivingResearch struct {
+	LatestSohBand *int64           `json:"latestSohBand,omitempty" firestore:"latestSohBand,omitempty"`
+	Profiles      []drivingProfile `json:"profiles" firestore:"profiles"`
+}
+
+var researchCountry = regexp.MustCompile("^(unknown|[A-Z]{2})$")
+
+func (r *drivingResearch) valid() bool {
+	if r == nil {
+		return true
+	}
+	if b := r.LatestSohBand; b != nil && (*b < 0 || *b > 100 || *b%5 != 0) {
+		return false
+	}
+	if len(r.Profiles) == 0 || len(r.Profiles) > 256 {
+		return false
+	}
+	seen := map[string]bool{}
+	var total int64
+	for _, g := range r.Profiles {
+		if !researchCountry.MatchString(g.Country) || !validCap(g.CapLimit) || g.Trips < 5 || g.Trips > 30000 || g.Seconds < g.Trips || g.Seconds > 86400*g.Trips {
+			return false
+		}
+		switch g.Season {
+		case "DJF", "MAM", "JJA", "SON", "unknown":
+		default:
+			return false
+		}
+		border := "unknown"
+		if g.CrossBorder != nil {
+			if g.Country == "unknown" {
+				return false
+			}
+			border = fmt.Sprint(*g.CrossBorder)
+		}
+		key := fmt.Sprintf("%s/%s/%s/%d", g.Country, border, g.Season, capKey(g.CapLimit))
+		if seen[key] {
+			return false
+		}
+		seen[key] = true
+		total += g.Trips
+		valid := func(m *researchMeasure, min, max int64) bool {
+			return m == nil || m.Count >= 5 && m.Count <= g.Trips && m.Sum >= min*m.Count && m.Sum <= max*m.Count
+		}
+		if !valid(g.Metres, 0, 3000000) || !valid(g.EnergyWh, 0, 500000) || !valid(g.RegenWh, 0, 500000) || !valid(g.SpeedKmh, 0, 350) || !valid(g.TemperatureC, -80, 70) || !valid(g.GainM, 0, 50000) || !valid(g.LossM, 0, 50000) {
+			return false
+		}
+	}
+	return total <= 30000
+}
+
 type journeyCounts struct {
+	Research *drivingResearch `json:"research,omitempty" firestore:"research,omitempty"`
 	// Earlier preview submissions used the entire range. Never mix the two baselines.
 	DailyReserve    int64       `json:"dailyReserve" firestore:"dailyReserve"`
 	Estimated       bool        `json:"estimated" firestore:"estimated"`
@@ -37,7 +109,7 @@ func capKey(cap *int64) int64 {
 	return *cap
 }
 func (c journeyCounts) valid() bool {
-	if c.DailyReserve != 10 || len(c.Groups) == 0 || len(c.Groups) > 101 {
+	if !c.Research.valid() || c.DailyReserve != 10 || len(c.Groups) == 0 || len(c.Groups) > 101 {
 		return false
 	}
 	seen := map[int64]bool{}
@@ -89,7 +161,7 @@ func submitJourneyCounts(w http.ResponseWriter, r *http.Request) {
 	var c *journeyCounts
 	switch r.Method {
 	case "POST":
-		r.Body = http.MaxBytesReader(w, r.Body, 16384)
+		r.Body = http.MaxBytesReader(w, r.Body, 128<<10)
 		c = &journeyCounts{}
 		if decodeJSON(r, c) != nil || !c.valid() {
 			writeJSON(w, 400, map[string]string{"error": "Invalid counts"})

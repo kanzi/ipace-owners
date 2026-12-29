@@ -3,6 +3,7 @@ package ipace
 import (
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -172,5 +173,28 @@ func TestPressPinnedRequest(t *testing.T) {
 		if _, err := pressRequest(context.Background(), next, lookup); err == nil {
 			t.Error(location)
 		}
+	}
+}
+
+func TestPublicPressRSS(t *testing.T) {
+	old := pressList
+	t.Cleanup(func() { pressList = old })
+	published := pressRecord{Published: true, Status: "Not contacted", Notes: "private note", Contact: "private contact", PressArticle: PressArticle{
+		URL: "https://news.example/report?a=1&b=2", Title: "Battery & range", Date: "2026-12-24", Publication: "News", Summary: "Owners <comment> & respond", Mention: "named"}}
+	draft := published
+	draft.Published = false
+	draft.Title = "secret draft"
+	invalid := published
+	invalid.URL = "javascript:untrusted"
+	pressList = func(context.Context) ([]pressRecord, error) { return []pressRecord{draft, published, invalid}, nil }
+	w := httptest.NewRecorder()
+	Api(w, httptest.NewRequest("GET", "/api/press.xml", nil))
+	var rss pressFeed
+	if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "application/rss+xml") || xml.Unmarshal(w.Body.Bytes(), &rss) != nil || rss.Version != "2.0" || len(rss.Items) != 1 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	item := rss.Items[0]
+	if item.Link != published.URL || item.GUID != item.Link || item.Title != "News — Battery & range" || item.Date != "Thu, 24 Dec 2026 00:00:00 +0000" || item.Description != "Owners &lt;comment&gt; &amp; respond" || strings.Contains(w.Body.String(), "private") {
+		t.Fatal(w.Body.String())
 	}
 }
