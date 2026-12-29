@@ -202,6 +202,8 @@ func routeAPI(w http.ResponseWriter, r *http.Request) {
 		SurveyParticipation(w, r)
 	case "/api/public-survey-results":
 		PublicSurveyResults(w, r)
+	case "/api/admin/evidence":
+		serveStats(w, r, true)
 	case "/api/public-stats":
 		PublicStats(w, r)
 	case "/api/admin/service-export":

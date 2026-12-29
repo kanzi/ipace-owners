@@ -517,11 +517,12 @@
     });
   }
 
-  function adminAuthorizationRequest(forceRefresh) {
+  function adminAuthorizationRequest(forceRefresh, evidence) {
     return getIdentityToken(forceRefresh).then(function (token) {
       if (!token) return { noToken: true };
       var headers = authTraceHeaders();
       headers.Authorization = 'Bearer ' + token;
+      if (evidence) return fetch('/api/admin/evidence', { headers: headers, cache: 'no-store' });
       return fetch('/api/admin/authorize', { headers: headers });
     });
   }
@@ -530,7 +531,7 @@
     if (container.hasAttribute('data-admin-data-required')) {
       return adminDataRequest(forceRefresh);
     }
-    return adminAuthorizationRequest(forceRefresh);
+    return adminAuthorizationRequest(forceRefresh, container.hasAttribute('data-admin-evidence'));
   }
 
   function renderAdminData(container, data) {
@@ -579,7 +580,9 @@
         return showAdminOnlyGate(container);
       }
       if (!res.ok) throw new Error('SERVER_' + res.status);
-      return res.json().then(function (data) { renderAdminData(container, data); });
+      return res.json().then(function (data) {
+        if (window.ipaceIdentityUser && window.ipaceIdentityUser.uid === expectedUID) renderAdminData(container, data);
+      });
     }).catch(function (err) {
       if (!window.ipaceIdentityUser || window.ipaceIdentityUser.uid !== expectedUID) return;
       console.warn('[member-auth] Failed to verify admin auth:', err);

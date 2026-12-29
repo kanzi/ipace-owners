@@ -114,7 +114,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(article.content.includes('href="' + global.url + '"') && article.content.includes('href="' + dayOut.url + '"'));
   assert.match(dayOut.content, /84\.7 kWh[\s\S]*80\.465 kWh[\s\S]*72\.4185 kWh[\s\S]*5\.2 kWh/);
   assert.match(dayOut.content, /64\.8 kWh[\s\S]*76\.5%/);
-  assert.ok(dayOut.content.includes('href="/evidence-dashboard/"'));
+  assert.ok(dayOut.content.includes('href="/methodology/"'));
+  assert.ok(!dayOut.content.includes('href="/evidence-dashboard/"'));
   assert.ok(dayOut.content.includes('href="/downloads/oxford-littlehampton.csv"'));
   assert.ok(dayOut.content.includes('Register interest in early access'));
   assert.ok(dayOut.content.includes('I want to try new member features before wider release'));

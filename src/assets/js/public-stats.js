@@ -2,6 +2,12 @@
   'use strict';
 
   var roots = document.querySelectorAll('[data-public-stats]');
+  var evidence = document.querySelector('[data-admin-evidence]');
+  if (evidence) {
+    document.addEventListener('admin:data', function (event) {
+      if (event.detail && event.detail.container === evidence) render(evidence, event.detail.data);
+    });
+  }
   if (!roots.length) return;
 
   function escapeHtml(value) {
