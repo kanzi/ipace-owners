@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -83,5 +84,28 @@ func TestResendSegmentRequiresExactActiveAudience(t *testing.T) {
 				t.Fatalf("error=%v withdrawn=%q", err, withdrawn)
 			}
 		})
+	}
+}
+
+func TestStagingBroadcastPreview(t *testing.T) {
+	t.Setenv("RESEND_BROADCASTS", "preview")
+	input := marketingMessageRequest{Subject: "Example", Markdown: "Hello"}
+	for _, size := range []int{0, 3} {
+		p := testBroadcastPreview(input, size)
+		if !broadcastTestOnly(size) || !p.TestOnly || p.PreviewDigest == "" || p.Confirmation != "" || p.Eligible != size {
+			t.Fatal(p)
+		}
+		for _, confirmation := range []string{"SEND 0", "SEND 3", "PREPARE 3", "BROADCAST 3"} {
+			input.Confirmation = confirmation
+			w := httptest.NewRecorder()
+			handleBroadcast(w, httptest.NewRequest("POST", "/", nil), input, make([]campaignRecipient, size))
+			if w.Code != 409 || !strings.Contains(w.Body.String(), "Only a test") {
+				t.Fatal(w.Body)
+			}
+		}
+	}
+	t.Setenv("RESEND_BROADCASTS", "true")
+	if !broadcastTestOnly(0) || broadcastTestOnly(3) {
+		t.Fatal("incorrect production mode")
 	}
 }

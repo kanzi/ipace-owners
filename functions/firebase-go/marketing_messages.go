@@ -61,6 +61,7 @@ type marketingMessageTemplate struct {
 }
 
 type marketingMessagePreview struct {
+	TestOnly      bool   `json:"testOnly,omitempty"`
 	PreviewDigest string `json:"previewDigest,omitempty"`
 	PreviewOnly   bool   `json:"previewOnly,omitempty"`
 	CampaignID    string `json:"campaignId"`
@@ -196,6 +197,10 @@ func AdminMarketingMessageSend(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not calculate the consented audience"})
 		return
 	}
+	if broadcastTestOnly(len(audience)) {
+		handleBroadcast(w, r, input, audience)
+		return
+	}
 	if broadcastEnabled() {
 		enabled, err := useBroadcast(r.Context(), input)
 		if err != nil {
@@ -313,6 +318,9 @@ func previewMarketingMessage(ctx context.Context, input marketingMessageRequest)
 	audience, err := marketingMessageAudienceFor(ctx, input)
 	if err != nil {
 		return marketingMessagePreview{}, err
+	}
+	if broadcastTestOnly(len(audience)) {
+		return testBroadcastPreview(input, len(audience)), nil
 	}
 	if broadcastEnabled() {
 		enabled, err := useBroadcast(ctx, input)

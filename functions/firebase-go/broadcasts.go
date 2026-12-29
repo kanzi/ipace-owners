@@ -138,17 +138,41 @@ func verifySegment(ctx context.Context, client *resend.Client, segment string, a
 	return nil
 }
 
+// Staging never imports recipients or sends to a list. Empty audiences can
+// still check the design with a verified admin's own address.
+func broadcastTestOnly(size int) bool {
+	return os.Getenv("RESEND_BROADCASTS") == "preview" || size == 0
+}
+
+func testBroadcastPreview(input marketingMessageRequest, size int) marketingMessagePreview {
+	payload := broadcastPayload(input, "")
+	notice := "Staging preview. Only your verified admin address can receive a test. No contacts will be imported."
+	if size == 0 {
+		notice = "No eligible recipients. You can still send a test to your verified admin address."
+	}
+	return marketingMessagePreview{TestOnly: true, PreviewDigest: broadcastDigest(input, ""), CampaignID: marketingMessageCampaignID(input), Eligible: size, Subject: payload.Subject, HTML: payload.Html, Text: payload.Text, Notice: notice}
+}
+
 func handleBroadcast(w http.ResponseWriter, r *http.Request, input marketingMessageRequest, audience []campaignRecipient) {
 	ctx := r.Context()
 	fail := func(msg string) { writeJSON(w, http.StatusConflict, map[string]any{"error": msg}) }
-	if !broadcastEnabled() || !resendEmailConfigured() {
+	testOnly := broadcastTestOnly(len(audience))
+	if testOnly && input.Confirmation != "TEST" {
+		fail("Only a test to your verified admin address is available. Preview again.")
+		return
+	}
+	if (!testOnly && !broadcastEnabled()) || !resendEmailConfigured() {
 		fail("Broadcasts are disabled. No transactional fallback.")
 		return
 	}
-	content, err := broadcastCSV(audience)
-	if err != nil {
-		fail(err.Error())
-		return
+	var content string
+	if !testOnly {
+		var err error
+		content, err = broadcastCSV(audience)
+		if err != nil {
+			fail(err.Error())
+			return
+		}
 	}
 	digest := broadcastDigest(input, content)
 	if input.PreviewDigest != digest || input.ExpectedEligible != len(audience) {

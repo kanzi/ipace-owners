@@ -22,7 +22,7 @@ requires the current campaign ID, exact audience count, and `SEND <count>` confi
 and records a hashed Firestore delivery ledger with Resend idempotency keys. Re-preview between
 batches and stop to investigate any provider or ledger error.
 
-All group-wide messages use `/admin/marketing-messages/`. Existing direct campaigns and staging retain the following batch flow. Prepared source-controlled templates cover the September survey, JLR
+All group-wide messages use `/admin/marketing-messages/`. Existing direct production campaigns retain the following batch flow. Prepared source-controlled templates cover the September survey, JLR
 meeting update, finding more owners and growing the evidence base. They normally target the
 canonical-email-deduplicated member audience: verified historic Firebase Auth accounts (whose
 membership flow required contact consent) and modern Join registrations, excluding explicit
@@ -651,6 +651,8 @@ reference; its table parts are not used as an input when creating exports.
 
 ## Mail routing and production delivery
 Use RESEND_BROADCASTS=true in production. Grant the runtime key Contacts, import, segment and Broadcast permissions. Check Marketing capacity before preparing. Use Mass mailings for recent delivery reports and Resend for reconciliation. Treat an attempting campaign as locked pending manual reconciliation. Keep contact@ for human correspondence. Publish support@ and dataprotection@ independently only after LiveMail testing via SUPPORT_INBOX_READY_PRODUCTION and PRIVACY_INBOX_READY_PRODUCTION. No DNS change is needed for mailbox aliases. A future Cloud DNS migration requires a complete Fasthosts export, parallel verification and rollback plan separate from any mail-provider switch.
+
+With RESEND_BROADCASTS=preview, staging previews the broadcast layout and permits only TEST to the verified signed-in administrator. Never import contacts or send to a list on staging. With zero eligible recipients use the same test-only controls in production. Keep layout-only previews without send controls when audience data is unavailable.
 
 ## Email delivery reports
 

@@ -48,7 +48,7 @@ test('mass mailings lists the December update and earlier prepared campaigns', f
   assert.match(marketingScript, /\/api\/admin\/marketing-message-templates/);
   assert.match(marketingScript, /templateId: templateID\.value/);
   assert.match(marketingScript, /campaignId: campaignID\.value/);
-  assert.match(marketingPage, /batches of up to 100 emails/);
+  assert.match(marketingPage, /On staging you can send a test to yourself/);
   assert.match(marketingScript, /\/api\/admin\/marketing-message-deliveries/);
   assert.match(marketingScript, /templateId: templateID\.value/);
   assert.match(marketingScript, /Sent recipients appear first/);

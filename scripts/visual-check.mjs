@@ -1739,6 +1739,21 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
     await page.locator('[data-marketing-message-send-button]').click();
     await expect(page.locator('[data-marketing-message-confirm-hint]')).toContainText('BROADCAST 412');
     await page.locator('[data-marketing-message-send]').screenshot({path:path.join(outputDir, 'prepared-' + screenshotName)});
+    await page.route('**/api/admin/marketing-message-preview', route => route.fulfill({json:{
+      testOnly:true,eligible:0,previewDigest:'test-digest',subject:survey.subject,html:'<p>Preview</p>',text:'Preview',
+      notice:'No eligible recipients. You can still send a test to your verified admin address.'
+    }}));
+    await page.locator('[data-marketing-message-form]').evaluate(form => form.requestSubmit());
+    await expect(page.locator('[data-mail-action]')).toHaveText('Test this email');
+    await expect(page.locator('[data-marketing-message-confirm]')).toBeHidden();
+    await expect(page.locator('[data-marketing-message-send-button]')).toBeHidden();
+    await page.locator('[data-marketing-message-send]').screenshot({path:path.join(outputDir,'self-test-' + screenshotName)});
+    await page.route('**/api/admin/marketing-message-send', route => {
+      assert.equal(route.request().postDataJSON().confirmation,'TEST');
+      return route.fulfill({json:{test:true}});
+    });
+    await page.locator('[data-mail-test]').click();
+    await expect(page.locator('[data-marketing-message-status]')).toContainText('Test sent to your account only');
     await page.close();
     return;
   }

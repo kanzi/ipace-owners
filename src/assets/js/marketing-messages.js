@@ -263,14 +263,28 @@
       frame.srcdoc = data.html.replace(/https:\/\/ipace-owners\.org\/images\//g, window.location.origin + '/images/');
       previousFrame.replaceWith(frame);
       root.querySelector('[data-marketing-message-text]').textContent = data.text;
-      root.querySelector('[data-marketing-message-confirm-hint]').textContent = data.previewOnly ? '' : 'Type “' + data.confirmation + '” exactly to send the next batch.';
-      root.querySelector('[data-mail-action]').textContent = data.previewDigest ? 'Prepare the recipient list' : 'Send the next email batch';
-      sendButton.textContent = data.previewDigest ? 'Prepare list' : 'Send next 100 emails';
+      var testOnly = data.testOnly || !data.eligible;
+      var hint = root.querySelector('[data-marketing-message-confirm-hint]');
+      var action = root.querySelector('[data-mail-action]');
+      var description = root.querySelector('[data-mail-description]');
+      confirm.closest('.form-group').hidden = sendButton.hidden = !!testOnly;
       testButton.hidden = !data.previewDigest;
-      if (data.previewDigest) {
-        root.querySelector('[data-marketing-message-confirm-hint]').textContent = 'Type “' + data.confirmation + '” to sync email addresses. No email will be sent.';
+      hint.textContent = '';
+      description.textContent = 'Each recipient gets a personal unsubscribe link.';
+      if (testOnly) {
+        action.textContent = 'Test this email';
+        description.textContent = data.notice || 'No eligible recipients.';
+        sendForm.hidden = !data.previewDigest || !!data.previewOnly;
+      } else if (data.previewDigest) {
+        action.textContent = 'Prepare the recipient list';
+        sendButton.textContent = 'Prepare list';
+        hint.textContent = 'Type “' + data.confirmation + '” to sync email addresses. No email will be sent.';
+      } else {
+        action.textContent = 'Continue this existing campaign';
+        sendButton.textContent = 'Send next batch';
+        hint.textContent = 'Type “' + data.confirmation + '” to send up to 100 emails.';
       }
-      status.textContent = data.notice;
+      status.textContent = testOnly && !sendForm.hidden ? '' : data.notice;
     }).catch(function (error) {
       status.textContent = error.message;
     });
@@ -296,7 +310,7 @@
 
   sendForm.addEventListener('submit', function (event) {
     event.preventDefault();
-    if (!current || current.previewOnly || sending) return;
+    if (!current || current.previewOnly || current.testOnly || !current.eligible || sending) return;
     if (current.previewDigest && confirm.value !== current.confirmation) {
       status.textContent = 'Type the confirmation exactly as shown.';
       return;
