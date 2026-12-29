@@ -36,6 +36,20 @@ type authAccount struct {
 }
 
 func loadJoinSubmissions(ctx context.Context, db *firestore.Client) ([]recipient, error) {
+	excluded := map[string]bool{}
+	prefs := db.Collection("communicationsConsents").Select("contact", "deliveryBlocked").Documents(ctx)
+	defer prefs.Stop()
+	for {
+		doc, err := prefs.Next()
+		if err == iterator.Done {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		values := doc.Data()
+		excluded[doc.Ref.ID] = values["deliveryBlocked"] == true || values["contact"] != true
+	}
 	unique := make(map[string]recipient)
 	iter := db.Collection("joinSubmissions").Documents(ctx)
 	defer iter.Stop()
@@ -62,7 +76,7 @@ func loadJoinSubmissions(ctx context.Context, db *firestore.Client) ([]recipient
 		}
 		email := strings.ToLower(strings.TrimSpace(record.Contact.Email))
 		name := strings.TrimSpace(record.Contact.Name)
-		if email == "" || name == "" || !record.Consents.Contact {
+		if email == "" || name == "" || !record.Consents.Contact || excluded[emailFingerprint(email)] {
 			continue
 		}
 		person := recipient{Name: name, Email: email, SubmittedAt: record.CreatedAt.UTC().Format(time.RFC3339)}

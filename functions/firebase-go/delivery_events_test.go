@@ -100,3 +100,20 @@ func TestMailEvents(t *testing.T) {
 		t.Fatal(stats)
 	}
 }
+
+func TestFailureDetailAndReplay(t *testing.T) {
+	var e mailEvent
+	e.Created = time.Now()
+	e.Data.ID = "mail"
+	e.Data.From = "sender@example.org"
+	e.Data.To = []string{"a@example.com"}
+	e.Type = "email.failed"
+	e.Data.Failed.Reason = "Mailbox full: private server diagnostic"
+	row, block := e.fields(e.Data.From)
+	if block || deliveryProblem(row).Reason != "Delivery failed · Mailbox full" {
+		t.Fatal(row)
+	}
+	if !alreadyRecorded(row, row) || alreadyRecorded(map[string]any{"sent": e.Created}, row) {
+		t.Fatal("incorrect duplicate detection")
+	}
+}

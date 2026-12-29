@@ -22,12 +22,14 @@ type mailEvent struct {
 	Type    string
 	Created time.Time `json:"created_at"`
 	Data    struct {
-		ID        string `json:"email_id"`
-		Broadcast string `json:"broadcast_id"`
-		From      string
-		To        []string
-		Tags      map[string]string
-		Bounce    struct{ Type, SubType string }
+		ID         string `json:"email_id"`
+		Broadcast  string `json:"broadcast_id"`
+		From       string
+		To         []string
+		Tags       map[string]string
+		Bounce     struct{ Type, SubType string }
+		Failed     struct{ Reason string }
+		Suppressed struct{ Type string }
 	}
 }
 
@@ -96,6 +98,14 @@ func (e mailEvent) fields(sender string) (map[string]any, bool) {
 	switch kind {
 	case "bounced", "complained", "failed", "suppressed", "delivery_delayed":
 		values["address"] = cleanEmail(recipient.Address)
+		// Map known provider details to plain labels. Never retain free-form diagnostics.
+		detail := strings.ToLower(d.Bounce.SubType + " " + d.Failed.Reason + " " + d.Suppressed.Type)
+		for _, match := range [][2]string{{"noemail", "Mailbox does not exist"}, {"user unknown", "Mailbox does not exist"}, {"mailboxfull", "Mailbox full"}, {"mailbox full", "Mailbox full"}, {"suppressed", "On suppression list"}, {"messagetoolarge", "Message too large"}, {"message too large", "Message too large"}, {"contentrejected", "Message content rejected"}, {"attachmentrejected", "Attachment rejected"}, {"invalid domain", "Invalid domain"}, {"rate limit", "Rate limited"}} {
+			if strings.Contains(detail, match[0]) {
+				values[kind+"Detail"] = match[1]
+				break
+			}
+		}
 		if kind == "bounced" {
 			if block {
 				kind = "hardBounce"
@@ -112,6 +122,15 @@ func (e mailEvent) fields(sender string) (map[string]any, bool) {
 	return values, block
 }
 
+func alreadyRecorded(existing, fields map[string]any) bool {
+	for key, value := range fields {
+		if _, ok := value.(time.Time); ok && existing[key] != nil {
+			return true
+		}
+	}
+	return false
+}
+
 var saveMailEvent = func(ctx context.Context, e mailEvent, fields map[string]any, block bool) error {
 	db, err := firestoreClient(ctx)
 	if err != nil {
@@ -124,10 +143,8 @@ var saveMailEvent = func(ctx context.Context, e mailEvent, fields map[string]any
 			return err
 		}
 		if snaps[0].Exists() {
-			for k, v := range fields {
-				if _, ok := v.(time.Time); ok && snaps[0].Data()[k] != nil {
-					return nil
-				}
+			if alreadyRecorded(snaps[0].Data(), fields) {
+				return nil
 			}
 		}
 		fieldsCopy := map[string]any{"expires": time.Now().UTC().Add(30 * 24 * time.Hour)}
@@ -157,7 +174,15 @@ func deliveryProblem(row map[string]any) *mailProblem {
 			}
 			address, _ := row["address"].(string)
 			category, _ := row["category"].(string)
-			return &mailProblem{address, category, item[1], at}
+			reason := item[1]
+			key := item[0]
+			if key == "hardBounce" || key == "softBounce" {
+				key = "bounced"
+			}
+			if detail, ok := row[key+"Detail"].(string); ok {
+				reason += " · " + detail
+			}
+			return &mailProblem{address, category, reason, at}
 		}
 	}
 	return nil

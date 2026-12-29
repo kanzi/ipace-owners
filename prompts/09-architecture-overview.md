@@ -691,3 +691,7 @@ Reopen private journeys for the selected car with “View saved results” using
 ## Mail routing and production delivery
 
 Use Resend Broadcasts for new production Mass Mailings. Pin the delivery channel in emailCampaigns. Store the segment, import ID, digest, status and broadcast ID there. Reserve the send with a Firestore update-time precondition. Never replay an uncertain submission or fall back to transactional delivery.
+
+## Email delivery reports
+
+Verify signed Resend requests at `POST /api/resend/events` against the raw body and the environment’s sending domain. Keep independent event timestamps per email ID in `mailDeliveryEvents`. Set a 30-day Firestore TTL from the latest new event. Retain the address only for delivery issues. Never store message content, sign-in links, tracking URLs or raw server responses. Permanent bounces and complaints set `communicationsConsents.deliveryBlocked` by email fingerprint independently of consent. Exclude blocked addresses from marketing and reminders. Sign-in stays available. Use admin-only `POST /api/admin/mail-report` from Mass mailings to show recent broadcast milestones and searchable issues including sign-in failures. Reporting starts when webhooks are enabled.

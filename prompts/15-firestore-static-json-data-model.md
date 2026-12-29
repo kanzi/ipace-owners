@@ -255,3 +255,7 @@ Use SHA-256 of the normalised HTTPS URL without fragments or tracking parameters
 ## Support
 
 Keep supportTickets (including memberThread and optional unverified replyEmail) and supportLimits private. Never expose keys or tickets in member or public snapshots. See `22-support-and-tracing.md`.
+
+## Email delivery reports
+
+Verify signed Resend requests at `POST /api/resend/events` against the raw body and the environment’s sending domain. Keep independent event timestamps per email ID in `mailDeliveryEvents`. Set a 30-day Firestore TTL from the latest new event. Retain the address only for delivery issues. Never store message content, sign-in links, tracking URLs or raw server responses. Permanent bounces and complaints set `communicationsConsents.deliveryBlocked` by email fingerprint independently of consent. Exclude blocked addresses from marketing and reminders. Sign-in stays available. Use admin-only `POST /api/admin/mail-report` from Mass mailings to show recent broadcast milestones and searchable issues including sign-in failures. Reporting starts when webhooks are enabled.
