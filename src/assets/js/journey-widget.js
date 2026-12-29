@@ -605,8 +605,9 @@
         var batchWithUnits = batches.find(function (batch) { return batch.unit; });
         fields.unit.value = batchWithUnits ? batchWithUnits.unit : 'mi';
       }
+      get('[data-resume]').hidden = !rows.length || !!batches.length;
       drop.classList.toggle('has-files', !!batches.length);
-      drop.querySelector('label').textContent = batches.length ? 'Add more files' : 'Drop InControl files here';
+      drop.querySelector('label').textContent = batches.length || rows.length ? 'Add more files' : 'Drop InControl files here';
       get('[data-file-list]').hidden = !batches.length;
       get('[data-file-list] summary').textContent = 'Review ' + count(batches.length, 'file');
       list.replaceChildren();
@@ -656,7 +657,7 @@
       secret = response.tagKey;
       loaded = true;
       showSaved(response.summary);
-      if (rows.length && !response.summary) saved.innerHTML = '<p>Saved privately. Select Analyse to see your results.</p><button class="btn btn--secondary btn--sm" data-remove type="button">Delete saved journeys</button>';
+      if (rows.length && !response.summary) saved.innerHTML = '<p>Saved privately · ' + count(rows.length, 'journey') + ' for this car.</p><button class="btn btn--secondary btn--sm" data-remove type="button">Delete saved journeys</button>';
       reset();
       if (response.summary) {
         if (rows.length) {
@@ -804,6 +805,7 @@
           get('[data-arrival-panel]').hidden = get('[data-method-panel]').hidden = true;
         }
         get('[data-clear]').hidden = false;
+        get('[data-resume]').hidden = true;
         preview.hidden = get('[data-save-content]').hidden = false;
         if (scroll) {
           get('[data-impact]').open = true;
@@ -818,6 +820,8 @@
         }
       } catch (error) { invalidate(); adjust.hidden = false; adjust.open = true; status.textContent = error.message; }
     }
+    get('[data-view-saved]').addEventListener('click', function () { calculate(true); });
+    get('[data-add-journeys]').addEventListener('click', function () { files.click(); });
     get('[data-calculate]').addEventListener('click', function () { calculate(true); });
     get('[data-clear]').addEventListener('click', function () { reset(); files.focus(); });
     root.addEventListener('click', async function (event) {
@@ -848,7 +852,7 @@
             receipt(false);
           }
           clearPayload();
-          status.textContent = withdrawing ? 'Any results under this code have been withdrawn.' : 'Results shared. Copy your private code from Save options.';
+          status.textContent = withdrawing ? 'Any results under this code have been withdrawn.' : 'Results shared. Choose Save Privately too if you want to reopen these journeys later. Keep your private code.';
           return;
         }
         var response = remove ? await request(path, 'DELETE') : await request(endpoint + '?history=1', 'POST', saveBody(true));

@@ -1320,6 +1320,12 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-status]')).toContainText('Journeys saved privately');
   assert.equal(summary, null);
   assert.equal(rows.length, 3);
+  await widget.locator('[data-resume]').screenshot({path:path.join(outputDir, 'journey-resume-' + viewport.width + '.png')});
+  await widget.locator('[data-view-saved]').click();
+  await expect(widget.locator('[data-preview]')).toBeVisible();
+  assert.equal(writes, 3);
+  await widget.locator('[data-clear]').click();
+  await expect(widget.locator('[data-add-journeys]')).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
   await widget.locator('[data-remove]').click();
   await expect(widget.locator('[data-status]')).toContainText('Private journeys deleted');
