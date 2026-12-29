@@ -18,6 +18,23 @@ date: Last Modified
   {{ authLoginGate("marketing-message-magic-email", "Sign in required", "Enter your admin email address and we will send a secure sign-in link.", "admin", false) }}
   <div class="auth-gate" data-admin-only-gate hidden><div class="auth-gate__icon" aria-hidden="true">⛔</div><h2 class="auth-gate__title">Access restricted</h2><p class="auth-gate__body">This workspace is for group administrators only.</p></div>
   <div class="auth-content" data-admin-content hidden>
+    <section class="dashboard-panel stack" data-mail-report>
+      <div class="cluster">
+        <h2 class="dashboard-panel__title">Email delivery</h2>
+        <button type="button" class="btn btn--secondary" aria-controls="delivery-report">Check delivery reports</button>
+      </div>
+      <p role="status" class="form-hint"></p>
+      <div id="delivery-report" data-mail-output hidden>
+        <h3>Broadcasts</h3>
+        <div data-mail-runs class="stack"></div>
+        <h3>Delivery issues</h3>
+        <p>Permanent bounces and spam complaints stop future marketing emails. Members can still request sign-in links.</p>
+        <label for="delivery-search">Search by email, campaign or issue</label>
+        <input id="delivery-search" type="search" autocomplete="off" placeholder="Try Sign-in">
+        <p data-mail-count aria-live="polite"></p>
+        <ul class="stack"></ul>
+      </div>
+    </section>
     <section class="dashboard-panel" data-marketing-message>
       <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Member communications</p><h2 class="dashboard-panel__title">Send a member update</h2></div></div>
       <p class="dashboard-panel__lede">Choose a prepared campaign or write a new message. Campaigns reach members eligible for group communications. The survey follow-up excludes members who have already answered. Preview first. New production campaigns use Resend Broadcasts. Older campaigns continue in batches of up to 100 emails.</p>

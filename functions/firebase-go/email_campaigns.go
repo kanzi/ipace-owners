@@ -514,6 +514,10 @@ func makeCampaignSummary(id string, eligible, registered, sent, batchSent int) c
 }
 
 func loadCampaignJoins(ctx context.Context, db *firestore.Client) ([]campaignRecipient, error) {
+	prefs, err := loadCommunicationsConsentRecords(ctx, db)
+	if err != nil {
+		return nil, err
+	}
 	unique := map[string]campaignRecipient{}
 	iter := db.Collection("joinSubmissions").Documents(ctx)
 	defer iter.Stop()
@@ -540,7 +544,7 @@ func loadCampaignJoins(ctx context.Context, db *firestore.Client) ([]campaignRec
 		}
 		email := strings.ToLower(strings.TrimSpace(row.Contact.Email))
 		name := strings.TrimSpace(row.Contact.Name)
-		if email == "" || !row.Consents.Contact {
+		if email == "" || !row.Consents.Contact || !marketingRecipientContactAllowed(email, prefs) {
 			continue
 		}
 		key := canonicalCampaignEmail(email)

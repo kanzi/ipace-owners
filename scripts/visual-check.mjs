@@ -1669,6 +1669,19 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
   if (broadcast) {
+    await page.route('**/api/admin/mail-report', route => route.fulfill({json:{
+      configured:true, broadcasts:{sample:{Name:'December update',Messages:120,Delivered:118,Opened:52,Clicked:18,Bounced:1,Complaints:1,Failed:0,Suppressed:0,Delayed:1}},
+      issues:[{Address:'owner@example.org',Category:'Sign-in',Reason:'Temporary bounce',At:'2026-12-28T10:00:00Z'},
+        {Address:'second@example.org',Category:'December update',Reason:'Spam complaint',At:'2026-12-27T10:00:00Z'}]
+    }}));
+    const report = page.locator('[data-mail-report]');
+    await report.locator('button').click();
+    await expect(report).toContainText('118 delivered');
+    await expect(report).toContainText('Spam complaint');
+    await report.locator('input').fill('Sign-in');
+    await expect(report.locator('li')).toHaveCount(1);
+    await expect(report.locator('li')).toContainText('owner@example.org');
+    await report.screenshot({path:path.join(outputDir,'report-' + screenshotName)});
     await page.route('**/api/admin/marketing-message-send', route => {
       const body = route.request().postDataJSON();
       assert.equal(body.confirmation, 'PREPARE 412');

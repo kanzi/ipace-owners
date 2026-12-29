@@ -82,6 +82,10 @@ func init() {
 func routeAPI(w http.ResponseWriter, r *http.Request) {
 	r.Pattern = strings.TrimRight(r.URL.Path, "/")
 	switch r.Pattern {
+	case "/api/resend/events":
+		deliveryWebhook(w, r)
+	case "/api/admin/mail-report":
+		adminMailReport(w, r)
 	case "/api/support":
 		Support(w, r)
 	case "/api/admin/support":

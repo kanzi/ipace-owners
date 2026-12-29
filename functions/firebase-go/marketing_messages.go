@@ -126,9 +126,10 @@ type marketingJoinConsent struct {
 }
 
 type communicationsConsentRecord struct {
-	Contact   bool      `firestore:"contact"`
-	Source    string    `firestore:"source"`
-	UpdatedAt time.Time `firestore:"updatedAt"`
+	DeliveryBlocked bool      `firestore:"deliveryBlocked"`
+	Contact         bool      `firestore:"contact"`
+	Source          string    `firestore:"source"`
+	UpdatedAt       time.Time `firestore:"updatedAt"`
 }
 
 var marketingMessageAudience = loadMarketingMessageAudience
@@ -473,7 +474,7 @@ func marketingAudienceFromSources(joins map[string]marketingJoinConsent, legacyA
 
 func marketingRecipientContactAllowed(email string, preferences map[string]communicationsConsentRecord) bool {
 	preference, exists := preferences[emailFingerprint(strings.TrimSpace(email))]
-	return !exists || preference.Contact
+	return !exists || preference.Contact && !preference.DeliveryBlocked
 }
 
 func loadMarketingJoinConsents(ctx context.Context, db *firestore.Client) (map[string]marketingJoinConsent, error) {

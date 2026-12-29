@@ -4,6 +4,65 @@
   var root = document.querySelector('[data-marketing-message]');
   if (!root) return;
 
+  var report = document.querySelector('[data-mail-report]');
+  var refresh = report.querySelector('button');
+  var output = report.querySelector('[data-mail-output]');
+  var notice = report.querySelector('[role=status]');
+  var filter = report.querySelector('input');
+  var problems = [];
+  function line(parent, tag, text) {
+    var element = document.createElement(tag);
+    element.textContent = text;
+    parent.appendChild(element);
+    return element;
+  }
+  function renderProblems() {
+    var list = report.querySelector('ul');
+    list.replaceChildren();
+    var query = filter.value.trim().toLowerCase();
+    var matches = problems.filter(function (item) {
+      return [item.Address, item.Category, item.Reason].join(' ').toLowerCase().includes(query);
+    });
+    matches.slice(0, 50).forEach(function (item) {
+      var row = line(list, 'li', '');
+      line(row, 'strong', item.Address);
+      line(row, 'p', item.Reason + ' · ' + item.Category + ' · ' + new Date(item.At).toLocaleString('en-GB'));
+    });
+    report.querySelector('[data-mail-count]').textContent = matches.length > 50 ?
+      'Showing the latest 50 of ' + matches.length + ' matching issues. Refine your search to narrow the list.' :
+      matches.length + ' matching delivery issues';
+  }
+  filter.addEventListener('input', renderProblems);
+  refresh.addEventListener('click', function () {
+    refresh.disabled = true;
+    notice.textContent = 'Checking delivery reports…';
+    output.hidden = true;
+    request('/api/admin/mail-report').then(function (data) {
+      var runs = report.querySelector('[data-mail-runs]');
+      runs.replaceChildren();
+      Object.values(data.broadcasts).forEach(function (item) {
+        var section = line(runs, 'article', '');
+        line(section, 'h4', item.Name);
+        if (!item.Messages) {
+          line(section, 'p', 'No recent events received for this broadcast.');
+          return;
+        }
+        line(section, 'p', item.Messages + ' messages tracked · ' + item.Delivered + ' delivered · ' +
+          item.Opened + ' opened · ' + item.Clicked + ' clicked');
+        line(section, 'p', item.Bounced + ' bounced · ' + item.Complaints + ' complaints · ' +
+          item.Suppressed + ' suppressed · ' + item.Failed + ' failed · ' + item.Delayed + ' delayed');
+      });
+      if (!runs.children.length) line(runs, 'p', 'No broadcasts recorded.');
+      problems = data.issues;
+      renderProblems();
+      notice.textContent = data.configured ? 'Events received in the last 30 days. A message can count in several categories.' :
+        'Live delivery reporting is not configured. Only previously recorded events are shown.';
+      output.hidden = false;
+    }).catch(function () {
+      notice.textContent = 'Could not load delivery reports. Please try again.';
+    }).finally(function () { refresh.disabled = false; });
+  });
+
   var form = root.querySelector('[data-marketing-message-form]');
   var sendForm = root.querySelector('[data-marketing-message-send]');
   var templateSelect = root.querySelector('[data-marketing-message-template]');
