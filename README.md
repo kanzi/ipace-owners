@@ -780,7 +780,19 @@ charges start when the zone is created. Keep one authoritative production state.
    available through propagation and monitor HTTPS, sign-in, inbound and outgoing
    mail. Restore the old delegation if needed. Do not remove the records variable
    after adoption. The zone has deletion protection.
-5. Separately test Resend Inboxes using forwarding while retaining LiveMail copies.
+5. Once delegation is stable, enable Forge for stage.ipace-owners.org in Resend.
+   The pinned Resend provider manages the sending domain but has no Forge switch.
+   Check the [Forge response](https://resend.com/changelog/activate-forge-api)
+   for a CNAME to `send.forge.rmta.net`. If the owner is `mail.stage`, set
+   `resend_forge_labels = { staging = "mail" }` in production.tfvars. Use the
+   actual single label for each domain. Stop if the target differs. Leave these
+   aliases out of public_dns_records. Check that the production plan adds only
+   the expected 300-second alias. Apply, check each authoritative server with
+   `dig @SERVER mail.stage.ipace-owners.org CNAME +short`, verify Forge in Resend
+   and test staging delivery. Repeat for production, retaining the staging entry
+   and adding the confirmed production label. Preserve the legacy sending records
+   and apex MX. Coordinate any rollback with Resend before removing a verified alias.
+6. Separately test Resend Inboxes using forwarding while retaining LiveMail copies.
    Verify team and API key access, especially for staging and data protection.
    Restrict automated access before forwarding real correspondence. Keep support
    and privacy addresses unpublished until individually tested and monitored.

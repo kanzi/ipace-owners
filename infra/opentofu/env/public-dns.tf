@@ -13,11 +13,23 @@ variable "public_dns_records" {
   }
 }
 
+variable "resend_forge_labels" {
+  description = "Verified Resend return-path labels by environment. Configure both in the production zone only."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  validation {
+    condition     = length(var.resend_forge_labels) == 0 || (var.environment == "production" && var.public_dns_records != null)
+    error_message = "Forge requires the production Cloud DNS inventory."
+  }
+}
+
 module "public_dns" {
-  source     = "../modules/public-dns"
-  count      = var.public_dns_records == null ? 0 : 1
-  project_id = local.effective_project_id
-  records    = var.public_dns_records
+  forge_labels = var.resend_forge_labels
+  source       = "../modules/public-dns"
+  count        = var.public_dns_records == null ? 0 : 1
+  project_id   = local.effective_project_id
+  records      = var.public_dns_records
 }
 
 output "public_dns_nameservers" {
