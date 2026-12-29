@@ -27,7 +27,7 @@ Build a member-experience workflow that turns personal experience into consented
 - Admins may edit the title, Markdown and attribution, keep private review notes, and send a separate clarification message visible to the member. Members may reopen drafts, submitted/in-progress stories and clarification requests, see the editorial sentiment summary, then resubmit them. Never expose private admin notes or detailed editorial analysis through the member API.
 - Retain story, consent and editorial revisions so changes can be audited.
 - AI analysis is admin-triggered only. Store the prompt version, model and result. It suggests grammar, structure and keywords, identifies sentiment, claims needing evidence, and possible privacy, safety or defamation concerns. It must preserve the author's language and never publish automatically.
-- The Owners’ stories catalogue, story content and signed media URLs use the single `owners-stories` entry in `MEMBER_FEATURE_ACCESS`. Both deployments use `public` for anonymous reading and signed-in member submissions; hide both desktop and mobile navigation until resolved. With a restricted rule, anonymous and unapproved visitors see the normal Page Not Found content instead of the story heading or an access message; Firebase Hosting serves a static shell with HTTP 200, not an actual HTTP 404. `/api/stories` must enforce the rule before fetching stories or issuing signed URLs and set private no-store caching. `public` permits anonymous viewing; `all` permits signed-in members. Authoring and uploads always require a verified user, including when the rule is `public` or `all`. Signed media URLs are bearer links valid for one hour. Only published, website-consented fields are returned. Never expose member UID, email, private name, review notes or private model analysis.
+- The Owners’ stories catalogue, story content and signed media URLs use the single `owners-stories` entry in `MEMBER_FEATURE_ACCESS`. Both deployments use `public` for anonymous reading and signed-in member submissions; show public navigation without waiting for authentication. `/api/stories` must enforce the rule before fetching stories or issuing signed URLs and set private no-store caching. `public` permits anonymous viewing; `all` permits signed-in members. Authoring and uploads always require a verified user, including when the rule is `public` or `all`. Signed media URLs are bearer links valid for one hour. Only published, website-consented fields are returned. Never expose member UID, email, private name, review notes or private model analysis.
 - Store pending and completed objects under `pending/<storyId>/<mediaId>` and
   `member-stories/<storyId>/<mediaId>` using Firestore-generated identifiers. Never include
   a member UID or original filename. Before individual or bulk publication, copy legacy
@@ -43,6 +43,7 @@ Build a member-experience workflow that turns personal experience into consented
 - Wait for Firebase's initial identity restoration before resolving and caching feature access, including on public pages and direct story links; the first `identity:ready` event may already contain a signed-in user and is not an `identity:login` event. Recheck feature access on subsequent login.
 - Public pages show the member's story with an anonymised summary of the linked evidence and links inviting readers to register or add their own vehicle records.
 - Show “Owners’ stories” in both launch and full navigation only to users allowed by the visibility rule; use the same title for the catalogue page and its story context.
+- Under the Owners’ stories page header, start each individual article with its headline and byline. Omit a repeated category label and extra top margin.
 - Show a short, plain-text first meaningful paragraph on each public story card, omitting media references and formatting markup, and link to the full experience. Render media in place where it is referenced in the story; do not duplicate it below the article. If attachments were not placed in the Markdown, retain them in a collapsed “Additional attached media” disclosure. Keep the public experience grid and the editor wide on desktop, and use the same rounded green action-button treatment for member actions.
 - Give each published story a stable `/member-stories/<slug>/` URL, while retaining query-string links as a compatibility path. Firebase Hosting rewrites story paths directly to `/member-stories/index.html`; Eleventy’s development server uses middleware to serve the catalogue page for local slug routes too. Deployment smoke checks both the catalogue and a representative trailing-slash story URL. The client resolves the final path segment against the published story list. Members can see each submission's current review state, clarification message and published date/link.
 - The public story share control opens working share actions for Facebook, X, WhatsApp and LinkedIn, plus copy-link actions for Instagram and TikTok and the native device share sheet where supported. Platform actions are tracked as consent-gated share-link clicks; they do not claim that a post was completed.
@@ -59,10 +60,23 @@ Build a member-experience workflow that turns personal experience into consented
 - Do not use story analytics for advertising. Do not store raw IP addresses in the analytics record.
 - Campaign-specific links should make it possible to compare which story and message led to registrations, survey participation or evidence contributions.
 
+### Public story links
+
+Show Owners’ stories in public desktop and mobile navigation before authentication.
+Request `/api/stories` anonymously without credentials. Only retry with a member
+token if the server requires one. Keep submissions, uploads and private records
+protected. Only published stories with website consent may appear.
+Hosting serves the same HTML for the catalogue and every story slug. Give it an
+indexable Owners’ stories title, description and social card without a fixed
+canonical or og:url that would collapse shared links to the catalogue. Never bake
+member content or temporary media URLs into this HTML. Set the browser title after
+matching a published story. Show a link back to the catalogue for unavailable stories.
+Check both paths before JavaScript in deployment smoke tests.
+
 ## Security and infrastructure
 
 - Verify Firebase ID tokens server-side for member APIs and admin claims for editorial APIs.
-- Resolve feature access through the features API, allowing an anonymous response only for `public`, and enforce the same rule on the protected feature APIs. Support `public`, `all`, `off`, `admin`, and future Firebase role names. Both environments default to `admin,early-adopter,member-experiences-preview` for viewing and authoring; existing preview role claims remain valid.
+- Resolve feature access through the features API, allowing an anonymous response only for `public`, and enforce the same rule on the protected feature APIs. Support `public`, `all`, `off`, `admin`, and future Firebase role names. Both environments use public for story viewing. Authoring still requires a verified user.
 - Permit `blob:` only for CSP image and media sources so selected local files can be previewed before upload; do not allow blob scripts or a general blob default source.
 - Use a dedicated private, versioned member-story media bucket with public access prevention and CORS limited to configured site origins.
 - Give the runtime service account object access and self `signBlob` permission for signed URLs; pass its email as the non-secret `STORAGE_SIGNING_SERVICE_ACCOUNT` runtime setting and do not store a signing key.
@@ -86,6 +100,7 @@ planned requirement; the account departure workflow has not yet been implemented
 
 - The admin story list opens a separate full-width review and editing view, with a back control returning to the same filters and page after confirmation if edits are unsaved. Keep selection of table checkboxes separate from opening a story.
 
+- Preserve text and pending media when member data arrives during editing. Ignore older story responses once an editor opens. Clear previews on sign-out.
 - Members with existing experiences see their list first and open either an existing experience or a new one in a separate editor; members without experiences start directly in the editor. Provide a back control to the list, confirm before discarding unsaved member edits, and preserve the separate admin review view.
 
 - The opt-in live staging journey reads the redacted example story from the committed test fixture and substitutes committed non-personal image and video fixtures for local paths. Keep the story in one private draft; verify text and media order, preview rendering, upload and save without logging the story or committing the original `docs/no-git` files. Disable smooth scrolling in the browser test for stable media controls and do not retry the live journey inside the ten-minute job, so failures retain actionable diagnostics.

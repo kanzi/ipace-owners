@@ -5354,6 +5354,10 @@ video.story-review-media {
   width: 100%;
 }
 
+.member-story > h2:first-child {
+  margin-top: 0;
+}
+
 .member-story {
   margin-inline: auto;
   max-width: 72rem;

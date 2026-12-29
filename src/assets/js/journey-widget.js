@@ -457,6 +457,13 @@
     });
     var disclosure = get('[data-payload]'), mode = get('#journey-preview-mode');
     var json = get('[data-payload-json]'), description = get('[data-payload-description]');
+    var research = get('[data-research]');
+    research.addEventListener('change', function () {
+      var selected = research.checked && engine.research(data, options, latest);
+      get('[data-research-note]').textContent = !research.checked ? '' : selected ?
+        count(selected.profiles.length,'group') + ' included. Preview the data below.' : 'No groups of five. Only impact counts will be shared.';
+      showPayload();
+    });
     function saveBody(privateOnly) {
       if (privateOnly) return {
         vehicleId:id, summary:null, revision:revision,
@@ -465,6 +472,7 @@
       // Keep the shared comparison consistent without sending the personal slider setting.
       var standard = summary.dailyReserve === 10 ? summary : engine.analyse(data,{...options,dailyReserve:10});
       return {
+        ...(research.checked ? {research:engine.research(data, options, latest)} : {}),
         dailyReserve:10, estimated:!!summary.speed,
         groups:standard.groups.map(function (g) {
           return {capLimit:g.capLimit, trips:sum(g,'count'), days:g.days,
@@ -486,6 +494,9 @@
           localStorage.setItem(receiptKey, code);
         }
         withdraw.hidden = !code;
+        get('[data-code-note]').textContent = code
+          ? 'Keep your code private. Anyone with calculator access and the code can replace or withdraw your counts. We can’t recover it. Withdraw before deleting your car or account.'
+          : 'Already shared on another device? Use your code first to avoid counting twice.';
         codeButton.textContent = code ? 'Show private code' : 'Use existing code';
         return code;
       } catch { throw new Error('Enable browser storage to manage your shared results.'); }
@@ -511,7 +522,7 @@
     }
     function showPayload() {
       json.textContent = description.textContent = '';
-      if (!disclosure.open || !data || get('[data-storage]').hidden) return;
+      if (!disclosure.open || !data || get('[data-save-content]').hidden) return;
       var share = get('[data-save]');
       mode.options[0].disabled = share.hidden || share.disabled || !summary;
       if (mode.options[0].disabled) mode.value = 'private';
@@ -523,7 +534,7 @@
       var body = saveBody(privateOnly);
       description.textContent = privateOnly ?
         'Save ' + count(body.rows.length,'trip') + ' for this vehicle. Key identifies a trip and dayKey groups trips on the same day to avoid duplicates. Outing links return legs. Seconds and metres measure time and distance. EnergyWh and regenWh measure energy used and recovered. SpeedTenths records tenths of a km/h. CapLimit is the charge limit in percent, or null if unknown.' :
-        'Counts only. CapLimit is the charge limit in percent, or null if unknown. Daily and trip counts always keep a 10% reserve for comparison. Extra means a top-up only at 90%, long means one even at 100%. Estimated flags modelled distances. ArrivalCharge10 counts returns and top-ups at 100% and 90% with a 10% reserve. Returns gives the total and extra top-ups for 40, 20, 10 and 0 miles in reserve. DistanceFull gives top-ups from full for those reserves.';
+        (body.research ? 'DJF, MAM, JJA and SON group three months starting in December, March, June and September. Country is where a trip started. CrossBorder means the recorded end country differed. Missing details use unknown. Each sum has a count of readings. SoH is the lower end of a five-point band. ' : 'Counts only. ') + 'CapLimit is the charge limit in percent, or null if unknown. Daily and trip counts always keep a 10% reserve for comparison. Extra means a top-up only at 90%, long means one even at 100%. Estimated flags modelled distances. ArrivalCharge10 counts returns and top-ups at 100% and 90% with a 10% reserve. Returns gives the total and extra top-ups for 40, 20, 10 and 0 miles in reserve. DistanceFull gives top-ups from full for those reserves.';
       json.textContent = JSON.stringify(body,null,2);
       json.scrollTop = json.scrollLeft = 0;
     }
@@ -531,8 +542,10 @@
     mode.addEventListener('change',showPayload);
     function invalidate() {
       clearPayload();
+      research.checked = false;
+      get('[data-research-note]').textContent = '';
       summary = null;
-      preview.hidden = get('[data-storage]').hidden = true;
+      preview.hidden = get('[data-save-content]').hidden = true;
       get('[data-clear]').hidden = get('[data-save]').hidden = get('[data-contribution-note]').hidden = true;
       result.textContent = '';
       get('[data-energy-headline]').replaceChildren();
@@ -647,7 +660,7 @@
       reset();
       if (response.summary) {
         if (rows.length) {
-          get('[data-storage]').hidden = false;
+          get('[data-save-content]').hidden = false;
           get('[data-storage]').open = true;
         }
         var value = response.summary;
@@ -680,7 +693,7 @@
       }
       busy = true;
       invalidate();
-      get('[data-storage]').hidden = get('[data-settings]').hidden = true;
+      get('[data-save-content]').hidden = get('[data-settings]').hidden = true;
       get('[data-read]').textContent = 'Reading on this device…';
       var errors = [];
       var total = batches.reduce(function (n,b) { return n + b.trips.length + b.duplicates + b.skipped; },0);
@@ -779,7 +792,7 @@
           '</h3><p>We can’t tell which days would need a top-up without distances. You can still save these journeys privately.</p></div>';
         if (omitted) result.querySelector('.journey-range').insertAdjacentHTML('beforeend',
           '<p>' + count(omitted,'day') + ' excluded from range comparisons because distance is missing. Add average speed for an estimate.</p>');
-        get('[data-save]').hidden = get('[data-contribution-note]').hidden = !comparable;
+        get('[data-research-option]').hidden = get('[data-save]').hidden = get('[data-contribution-note]').hidden = !comparable;
         explorer.hidden = !comparable && !data.trips.some(function (t) { return isFinite(t.energy); });
         get('[data-reserve-settings]').hidden = explorer.hidden;
         describeAssumptions();
@@ -791,7 +804,7 @@
           get('[data-arrival-panel]').hidden = get('[data-method-panel]').hidden = true;
         }
         get('[data-clear]').hidden = false;
-        preview.hidden = get('[data-storage]').hidden = false;
+        preview.hidden = get('[data-save-content]').hidden = false;
         if (scroll) {
           get('[data-impact]').open = true;
           get('[data-storage]').open = true;
@@ -835,7 +848,7 @@
             receipt(false);
           }
           clearPayload();
-          status.textContent = withdrawing ? 'Any results under this code have been withdrawn.' : 'Results shared. Keep your private code under Manage shared results.';
+          status.textContent = withdrawing ? 'Any results under this code have been withdrawn.' : 'Results shared. Copy your private code from Save options.';
           return;
         }
         var response = remove ? await request(path, 'DELETE') : await request(endpoint + '?history=1', 'POST', saveBody(true));
