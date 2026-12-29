@@ -617,6 +617,8 @@ and get 404 on the journey API. Only enabled admins can load totals.
 
 ## Tests
 
+Preserve `make test-security-local` for signed-out loopback browser checks, Hosting policy verification, Go race testing and synthetic consent and cohort privacy checks. Keep `make test-go-race` and `make test-go-fuzz` in scheduled and manual Security runs. See prompt 08 for the test boundaries.
+
 - Keep Node tests that assert smoke tests run in Firebase deploy workflows rather than a
   deployment-status workflow.
 - Browser JavaScript has no transpilation step. ESLint must reject trailing commas in

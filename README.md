@@ -168,6 +168,10 @@ Output is written to `_site/`.
 
 ### Tests
 
+After `make install` and `npx playwright install chromium firefox webkit`, run `make test-security-local` with port 4173 free. The signed-out browser checks start a fresh local server, clear the remote base URL and Firebase web key, and restrict browser requests to loopback. No real member session, target URL or external AI service is needed. Toolchain and dependency downloads may still need network access.
+
+Check pinned workflow actions, Hosting policies, private page visibility and absence of private API requests while signed out. Deployment smoke checks also verify headers on public, member and admin HTML. Keep the blocking passive ZAP preview baseline. Run Go race detection and two bounded synthetic privacy fuzz tests locally and in scheduled/manual Security runs. Normal Go tests replay seeds. Use `make test-go-fuzz FUZZ_TIME=2m` for longer runs per target. Preserve opt-outs, delivery blocks and tester eligibility even with duplicate accounts. Require ten samples independently for publication of group statistics and age.
+
 ```bash
 make test
 ```

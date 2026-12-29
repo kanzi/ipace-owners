@@ -285,6 +285,8 @@ sheet and chart format without exposing member data.
 
 ## Security constraints
 
+Preserve `make test-security-local` for signed-out loopback browser checks, Hosting policy verification, Go race testing and synthetic consent and cohort privacy checks. Keep `make test-go-race` and `make test-go-fuzz` in scheduled and manual Security runs. See prompt 08 for the test boundaries.
+
 - Verify every private request server-side with Firebase Admin SDK.
 - Do not trust client-side `hidden` attributes or auth UI state.
 - Do not log raw VINs, Firebase ID tokens, full request bodies, or personal records.

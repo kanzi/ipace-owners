@@ -25,7 +25,7 @@ export default defineConfig({
     : {
         command: 'npm run dev -- --port=4173',
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: !process.env.CI && !process.env.LOCAL_POLICY_TEST,
       },
   projects: [
     {

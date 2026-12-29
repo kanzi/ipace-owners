@@ -40,3 +40,31 @@ test('the member sign-in gate remains legible and usable', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Email me a sign-in link' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
+
+for (const [path, container] of [
+  ['/member/account/', '[data-auth-content]'],
+  ['/admin/marketing-messages/', '[data-admin-content]'],
+]) {
+  test('signed-out visitors see only the login gate on ' + path, async ({ page }) => {
+    if (process.env.LOCAL_POLICY_TEST) {
+      await page.context().route('**/*', route =>
+        new URL(route.request().url()).origin === 'http://127.0.0.1:4173' ? route.continue() : route.abort()
+      );
+    }
+    const privateRequests: string[] = [];
+    page.on('request', request => {
+      const pathname = new URL(request.url()).pathname;
+      if (/^\/api\/(?:member-data|admin-data|admin(?:\/|$))/.test(pathname)) {
+        privateRequests.push(request.method());
+      }
+    });
+    await page.goto(path);
+    const form = page.locator('[data-auth-login-gate] [data-magic-link-form]');
+    await expect(form).toBeVisible();
+    await expect(form).toHaveAttribute('method', /post/i);
+    await expect(form).toHaveAttribute('action', '/api/send-magic-link');
+    await expect(page.locator(container)).toHaveCount(1);
+    await expect(page.locator(container)).toBeHidden();
+    expect(privateRequests).toEqual([]);
+  });
+}
