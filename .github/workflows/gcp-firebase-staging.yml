@@ -281,7 +281,16 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+    outputs:
+      story_enabled: ${{ steps.story-config.outputs.enabled }}
     steps:
+      # The staging variable is only available once this job starts.
+      - id: story-config
+        name: Read staging story test flag
+        env:
+          ENABLED: ${{ vars.PLAYWRIGHT_STORY_E2E_ENABLED == 'true' }}
+        run: echo "enabled=$ENABLED" >> "$GITHUB_OUTPUT"
+
       - name: Check story test configuration
         if: vars.PLAYWRIGHT_STORY_E2E_ENABLED == 'true' && vars.PLAYWRIGHT_AUTH_E2E_ENABLED != 'true'
         run: |
@@ -319,7 +328,7 @@ jobs:
 
   playwright-member-story:
     needs: [deploy-preview, playwright-member-auth]
-    if: needs.deploy-preview.result == 'success' && needs.playwright-member-auth.result == 'success' && vars.PLAYWRIGHT_STORY_E2E_ENABLED == 'true'
+    if: needs.deploy-preview.result == 'success' && needs.playwright-member-auth.result == 'success' && needs.playwright-member-auth.outputs.story_enabled == 'true'
     runs-on: ubuntu-latest
     environment: staging
     timeout-minutes: 10

@@ -18,8 +18,7 @@
     { "label": "Updates", "url": "/updates/" },
     {
       "label": "Owners’ stories",
-      "url": "/member-stories/",
-      "feature": "owners-stories"
+      "url": "/member-stories/"
     },
     { "label": "In the press", "url": "/in-the-press/" },
     { "label": "Join", "url": "/join/", "highlight": true }

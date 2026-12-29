@@ -6,14 +6,15 @@
 <title>{{ seoTitle }}</title>
 <meta name="description" content="{{ seoDescription }}">
 <meta name="robots" content="{% if noindex %}noindex, nofollow{% else %}index, follow{% endif %}">
-<link rel="canonical" href="{{ canonicalUrl }}">
+{# Hosting serves the same shell for every story. Keep each shared URL distinct. #}
+{% if not memberStoriesPublic %}<link rel="canonical" href="{{ canonicalUrl }}">{% endif %}
 
 <meta property="og:site_name" content="{{ site.title }}">
 <meta property="og:type" content="{{ seoType or 'website' }}">
 <meta property="og:locale" content="en_GB">
 <meta property="og:title" content="{{ seoTitle }}">
 <meta property="og:description" content="{{ seoDescription }}">
-<meta property="og:url" content="{{ canonicalUrl }}">
+{% if not memberStoriesPublic %}<meta property="og:url" content="{{ canonicalUrl }}">{% endif %}
 <meta property="og:image" content="{{ seoImageUrl }}">
 <meta property="og:image:alt" content="{{ seoImageDescription }}">
 {% if seoType == "article" and date %}<meta property="article:published_time" content="{{ date | isoDate }}">{% endif %}
