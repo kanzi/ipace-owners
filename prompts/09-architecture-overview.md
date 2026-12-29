@@ -15,6 +15,10 @@ sorted newest first. Build-level tests must cover the listing as well as individ
 a new template format cannot silently disappear from public navigation.
 It is the current source of truth for the I-PACE Owners' Advocacy Group architecture.
 
+## Public DNS migration
+
+The optional public-dns module manages only the production Cloud DNS API, protected zone and grouped records. The existing external registrar retains delegation control. Use Resend Inboxes for monitored correspondence once tested. Keep outbound email and mailbox migration independent.
+
 ## Responsive images
 
 Register scripts/hero-images.js with Eleventy. Share Sharp conversion work per source within each build and write WebP variants directly to the output directory. No runtime image service is required.
@@ -696,3 +700,7 @@ under Home. Place Support (/support/) and the add/edit contact button with the o
 Account actions. Keep support messages and replies as literal text, including URLs.
 
 Reopen private journeys for the selected car with “View saved results” using current assumptions. “Add journeys” merges new exports and counts overlaps once before analysis and explicit resaving. Shared aggregates alone cannot restore individual trips. Keep private saving and sharing independent.
+
+### Resend Forge DNS
+
+After Cloud DNS delegation, manage both Forge CNAMEs in the production public-dns module. Keep `resend_forge_labels` empty until Resend issues the exact return-path label for each domain. Enable staging first, verify DNS and sending, then add production. Map staging to LABEL.stage.ipace-owners.org and production to LABEL.ipace-owners.org with target send.forge.rmta.net. and TTL 300. Refuse inventory collisions. Require legacy send MX, SPF and DKIM records for both environments. Preserve inbound MX. Follow README for the separate Resend activation and verification steps.

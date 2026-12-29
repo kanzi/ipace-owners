@@ -184,6 +184,10 @@ Use this terminal prompt as the final acceptance contract when recreating the re
 numbered prompts and `AGENTS.md`. It defines precedence, the minimum product surface, and the
 information that must be preserved outside source control.
 
+## Public DNS migration
+
+Recreate infra/opentofu/modules/public-dns with production-only public_dns_records (null by default), DNS API, protected ipace-owners.org zone, grouped record sets, public_dns_nameservers output and mock-provider tests. Preserve the production state and full private zone export. Resend Inboxes, permissions, mail archives, registrar and delegation are external inventory. Do not couple nameserver changes with inbound MX changes.
+
 ## Responsive images
 
 Retain original public/images assets and social URLs. Build local JPEG and PNG hero WebPs with Sharp at quality 80 for widths 400, 600, 828, 1080 and 1440 below source width plus native width. Test responsive homepage and update markup and actual output dimensions. Preserve original img fallbacks and lazy-load inline story photos.
@@ -1036,3 +1040,7 @@ under Home. Place Support (/support/) and the add/edit contact button with the o
 Account actions. Keep support messages and replies as literal text, including URLs.
 
 Reopen private journeys for the selected car with “View saved results” using current assumptions. “Add journeys” merges new exports and counts overlaps once before analysis and explicit resaving. Shared aggregates alone cannot restore individual trips. Keep private saving and sharing independent.
+
+### Resend Forge DNS
+
+After Cloud DNS delegation, manage both Forge CNAMEs in the production public-dns module. Keep `resend_forge_labels` empty until Resend issues the exact return-path label for each domain. Enable staging first, verify DNS and sending, then add production. Map staging to LABEL.stage.ipace-owners.org and production to LABEL.ipace-owners.org with target send.forge.rmta.net. and TTL 300. Refuse inventory collisions. Require legacy send MX, SPF and DKIM records for both environments. Preserve inbound MX. Follow README for the separate Resend activation and verification steps.

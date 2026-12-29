@@ -82,3 +82,10 @@ manage_github_actions = true
 # A local apply creates or rotates versions from any exported VIN_PEPPER,
 # RESEND_API_KEY, IDEAL_POSTCODES_API_KEY, or INSTAGRAM_ACCESS_TOKEN value.
 # Unset values are skipped and never enter OpenTofu state.
+
+# After Cloud DNS delegation and Resend Forge activation for each sending domain,
+# use only the exact label returned for that domain. Empty keeps legacy sending.
+# resend_forge_labels = {
+#   staging    = "mail" # mail.stage.ipace-owners.org
+#   production = "mail" # only if Resend confirms mail.ipace-owners.org
+# }
