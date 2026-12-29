@@ -902,6 +902,17 @@ access refresh. Only the `#journey-impact-calculator` shortcut should move focus
 
 Show the H572 Journey Calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
 
+## Public RSS feeds
+
+Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
+Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
+published articles as the public press API and links directly to publishers.
+Link this public feed from the admin press toolbar. Never include drafts, contacts,
+notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
+and UTC publication dates. No additional storage or sign-in is needed.
+
 ## In the press
 
 Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.

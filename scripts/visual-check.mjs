@@ -2086,6 +2086,7 @@ async function checkSurveyInsights(viewport, suffix) {
 
 async function checkPress(viewport) {
   const page = await browser.newPage({viewport});
+  await checkPublicContentPage('/updates/', 'Updates', viewport, 'rss-updates-' + viewport.width + '.png');
   const records = JSON.parse(fs.readFileSync('functions/firebase-go/press-seed.json', 'utf8')).map(r => ({ ...r, revision: 1 }));
   const articles = records.filter(r => r.published)
     .sort((a,b) => b.date.localeCompare(a.date) || a.publication.localeCompare(b.publication))
