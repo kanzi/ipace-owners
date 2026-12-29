@@ -6,8 +6,10 @@ description: "A comparison of Jaguar I-PACE high-voltage battery recall filings 
 layout: update.njk
 eyebrow: Global recall evidence
 seoType: article
-heroImage: /images/member-progress-motorway-v7.png
-heroImageAlt: "An I-PACE convoy approaches motorway signs for Europe and beyond, press and social media, and legal preparation."
+heroImage: /images/global-battery-filings.jpg
+heroImageAlt: "An orange Jaguar I-PACE model on a world map with pins, documents and a battery pack drawing."
+socialImage: https://ipace-owners.org/images/global-battery-filings.jpg
+socialImageAlt: "An orange Jaguar I-PACE model on a world map with pins, documents and a battery pack drawing."
 ---
 
 Owners in some markets have been offered a replacement high-voltage battery or the option of having their car bought back. Others face keeping their I-PACE with a permanently reduced charging capacity. We have compared public regulatory filings to understand the different decisions and what remains unexplained.

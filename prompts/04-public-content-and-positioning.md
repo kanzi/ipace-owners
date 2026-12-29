@@ -575,7 +575,7 @@ Invite owners to privately record existing incidents, not reproduce them.
 ## Global high-voltage recall filings
 
 Publish the 26 December 2026 Markdown update at `/updates/jlr-hv-filings-around-the-globe/`
-using the existing motorway convoy hero with descriptive alt text. Compare specific battery
+using the `/images/global-battery-filings.jpg` hero and social image (orange I-PACE model on a pinned world map beside a battery drawing) with descriptive alt text. Compare specific battery
 cohorts and remedies in China, the US, Canada, UK and other markets with direct regulatory
 links. Open with the chronological history from H264 (superseding H237/H247), H293, H420, H441, H459/H471, H484, H514/H529/H536, H570/H571/H572 and separate H576 study; note distinct H468, H508 and H448/H525 high-voltage campaigns. Distinguish service actions from safety recalls, interrelated thermal-overload remedies from unrelated HV defects, and cumulative ownership impact from proof of a common failure cause. Distinguish H484 pack replacement or repurchase, the broader US MY2019 H514/H536
 buyback and H572 software restrictions. Cite the Chinese SAMR 2024 and 2026 filings, US

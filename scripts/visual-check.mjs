@@ -2367,6 +2367,10 @@ try {
   } else if (process.env.VISUAL_FOCUS === 'account') {
     await checkMemberAccountManagement({width:1440,height:1000},'member-account-management-desktop.png');
     await checkMemberAccountManagement({width:390,height:844},'member-account-management-mobile.png');
+  } else if (process.env.VISUAL_FOCUS === 'filings') {
+    for (const width of [390,1440]) {
+      await checkPublicContentPage('/updates/jlr-hv-filings-around-the-globe/', 'JLR high-voltage battery filings around the globe', { width, height: 900 }, 'filings-' + width + '.png');
+    }
   } else if (process.env.VISUAL_FOCUS === 'member-progress') {
     await checkMemberProgressArticle();
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);

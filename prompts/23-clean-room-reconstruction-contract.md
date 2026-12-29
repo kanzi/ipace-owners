@@ -936,7 +936,7 @@ example at `/updates/90-percent-charge-limit/`: 90 kWh gross, 84.7 kWh original 
 separate illustrative SoH and recall-cap assumptions, corrected reserve calculation,
 the dated aggregate SoH distribution and 88.5% mean from the public Evidence Dashboard,
 the live summary of eligible-car count, mean, median and mode, and caveats about low-charge feature limitations. Preserve the new
-`/updates/jlr-hv-filings-around-the-globe/` article, its existing motorway convoy hero,
+`/updates/jlr-hv-filings-around-the-globe/` article, its `/images/global-battery-filings.jpg` hero and social image (orange I-PACE model on a pinned world map beside a battery drawing),
 cross-links and evidence-first regional comparison from prompt 04. These are editorial
 changes only; no member data, calculator runtime, or external integrations change.
 
