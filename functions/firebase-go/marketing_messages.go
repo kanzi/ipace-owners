@@ -31,6 +31,7 @@ const (
 	postMeetingNextStepsTemplateID   = "post-meeting-next-steps"
 	jlrResponseOctoberTemplateID     = "jlr-response-october-2026"
 	whatNextOctoberTemplateID        = "what-next-october-2026"
+	journeyImpactMembersID           = "journey-impact-members"
 	memberProgressDecemberTemplateID = "member-progress-december-2026"
 	memberProgressNovemberTemplateID = "member-progress-november-2026"
 	communicationsConsentCollection  = "communicationsConsents"
@@ -1122,8 +1123,8 @@ func marketingMessageTemplates(ctx context.Context) ([]marketingMessageTemplate,
 	if err != nil {
 		return nil, err
 	}
-	result := make([]marketingMessageTemplate, 0, 12)
-	for _, id := range []string{memberProgressDecemberTemplateID, impactEarlyAccessTemplateID, memberProgressNovemberTemplateID, whatNextOctoberTemplateID, jlrResponseOctoberTemplateID, postMeetingNextStepsTemplateID, surveyClosingReminderTemplateID, surveyReminderTemplateID, "survey-september-2026", "jlr-contact", "find-members", "reach-1000"} {
+	result := make([]marketingMessageTemplate, 0, 13)
+	for _, id := range []string{memberProgressDecemberTemplateID, journeyImpactMembersID, impactEarlyAccessTemplateID, memberProgressNovemberTemplateID, whatNextOctoberTemplateID, jlrResponseOctoberTemplateID, postMeetingNextStepsTemplateID, surveyClosingReminderTemplateID, surveyReminderTemplateID, "survey-september-2026", "jlr-contact", "find-members", "reach-1000"} {
 		template, ok := marketingMessageTemplateSource(id)
 		if !ok {
 			continue
@@ -1139,6 +1140,7 @@ func marketingMessageTemplates(ctx context.Context) ([]marketingMessageTemplate,
 
 func marketingMessageTemplateSource(id string) (marketingMessageTemplate, bool) {
 	file := map[string]string{
+		journeyImpactMembersID:           journeyImpactMembersID,
 		memberProgressDecemberTemplateID: memberProgressDecemberTemplateID,
 		impactEarlyAccessTemplateID:      impactEarlyAccessTemplateID,
 		memberProgressNovemberTemplateID: memberProgressNovemberTemplateID,
@@ -1161,6 +1163,7 @@ func marketingMessageTemplateSource(id string) (marketingMessageTemplate, bool) 
 	}
 	description := map[string]string{
 		impactEarlyAccessTemplateID:      "Welcome approved, opted-in, verified early-access testers who consent to group email. Preview and send recheck access and preferences.",
+		journeyImpactMembersID:           "Announce phased access to all members who accept group emails.",
 		memberProgressDecemberTemplateID: "Update all consented members on H572, legal preparations and how to help.",
 		memberProgressNovemberTemplateID: "Summarise the member survey direction and the group's legal preparation, stories, evidence and regional coordination work.",
 		whatNextOctoberTemplateID:        "Publish JLR's letter and invite verified members to set the group's next priority in the what-next survey.",

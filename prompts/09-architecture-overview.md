@@ -710,3 +710,7 @@ Reopen private journeys for the selected car with “View saved results” using
 ### Resend Forge DNS
 
 After Cloud DNS delegation, manage both Forge CNAMEs in the production public-dns module. Keep `resend_forge_labels` empty until Resend issues the exact return-path label for each domain. Enable staging first, verify DNS and sending, then add production. Map staging to LABEL.stage.ipace-owners.org and production to LABEL.ipace-owners.org with target send.forge.rmta.net. and TTL 300. Refuse inventory collisions. Require legacy send MX, SPF and DKIM records for both environments. Preserve inbound MX. Follow README for the separate Resend activation and verification steps.
+
+Keep the existing impact-early-access-boxing-day template ID and approved audience. Link to the calculator and /updates/90-percent-charge-limit/#how-to-use. Explain InControl date-range exports by email, up to 300 journeys each. Split full exports into shorter overlapping ranges. Deduplicate matching start and end times across imports and private saves. Keep older JSON files readable without promoting portal exports.
+
+Keep the standard `journey-impact-members` campaign for all consenting members separate from the approved tester invitation. Use the calculator update’s seaside hero, explain phased access, signing out and back in, overlapping InControl exports and bug reporting. Selecting a template never sends or schedules email.

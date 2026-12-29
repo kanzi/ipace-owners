@@ -288,8 +288,18 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(templates) != 12 {
-		t.Fatalf("template count = %d, want 12", len(templates))
+	if len(templates) != 13 {
+		t.Fatalf("template count = %d, want 13", len(templates))
+	}
+	impact := templates[1]
+	impactPreview, err := previewMarketingMessage(context.Background(), marketingMessageRequest{TemplateID: impact.ID, Name: impact.Name, Subject: impact.Subject, Markdown: impact.Markdown})
+	if err != nil || impact.ID != journeyImpactMembersID || impactPreview.Eligible != 1 || !strings.Contains(impactPreview.Notice, "All registered members") || !strings.Contains(impactPreview.HTML, "/images/seaside-journey.jpg") || !strings.Contains(impactPreview.HTML, "Unsubscribe") {
+		t.Fatalf("unexpected impact campaign %s, %s, %v", impact.ID, impactPreview.Notice, err)
+	}
+	for _, detail := range []string{"#journey-impact-calculator", "#how-to-use", "/member/account/", "300 journeys", "Report a bug", "sign out and back in"} {
+		if !strings.Contains(impactPreview.HTML, detail) || !strings.Contains(impactPreview.Text, detail) {
+			t.Errorf("impact preview missing %s", detail)
+		}
 	}
 	december := templates[0]
 	if december.ID != memberProgressDecemberTemplateID {

@@ -557,13 +557,13 @@ async function checkEarlyAccessRollout(viewport) {
   assert.deepEqual(calls,['one','two']);
   await expect(page.getByRole('button',{name:'Approve all 1 pending testers'})).toBeVisible();
   await page.screenshot({path:path.join(outputDir,'early-access-queue-'+viewport.width+'.png'),fullPage:true});
-  await page.route('**/api/admin/marketing-message-templates',route=>route.fulfill({json:{templates:[{id:'impact-early-access-boxing-day',name:'Boxing Day',subject:'A little Boxing Day gift',markdown:'Hi {{firstName}}',description:'Approved testers only'}]}}));
-  await page.route('**/api/admin/marketing-message-preview',route=>{assert.equal(route.request().postDataJSON().templateId,'impact-early-access-boxing-day');return route.fulfill({json:{eligible:2,subject:'A little Boxing Day gift',html:'<html><body>Welcome</body></html>',text:'Welcome',confirmation:'SEND 2',notice:'Approved testers only'}});});
+  await page.route('**/api/admin/marketing-message-templates',route=>route.fulfill({json:{templates:[{id:'impact-early-access-boxing-day',name:'Journey Impact Calculator — early access',subject:'What will the 90% capacity limit mean for you?',markdown:'Hi {{firstName}}',description:'Approved testers only'}]}}));
+  await page.route('**/api/admin/marketing-message-preview',route=>{assert.equal(route.request().postDataJSON().templateId,'impact-early-access-boxing-day');return route.fulfill({json:{eligible:2,subject:'What will the 90% capacity limit mean for you?',html:'<html><body>Welcome</body></html>',text:'Welcome',confirmation:'SEND 2',notice:'Approved testers only'}});});
   await page.goto(baseURL+'/admin/marketing-messages/',{waitUntil:'networkidle'});
   await revealAdminState(page);
   await page.evaluate(()=>{window.firebase={auth:()=>({currentUser:{getIdToken:async()=> 'visual-admin-token'}})};});
   await page.locator('[data-marketing-message-template]').selectOption('impact-early-access-boxing-day');
-  await expect(page.locator('[data-marketing-message-subject]')).toHaveValue('A little Boxing Day gift');
+  await expect(page.locator('[data-marketing-message-subject]')).toHaveValue('What will the 90% capacity limit mean for you?');
   assert.equal(await page.locator('[data-marketing-message-markdown]').evaluate(field=>field.readOnly),true);
   await page.locator('[data-marketing-message-form]').evaluate(form=>form.requestSubmit());
   await expect(page.locator('[data-marketing-message-audience]')).toContainText('opted-in, access-enabled, verified and communication-consented testers');
@@ -1148,7 +1148,8 @@ async function checkJourneyImpact(viewport) {
   const load = page.waitForResponse('**/api/member/journeys**');
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data', {detail:window.visualMember})));
   await expect(widget.locator('summary').first()).toBeVisible();
-  await expect(widget.getByRole('link',{name:'Worked example and sample CSV'})).toHaveAttribute('href','/updates/90-percent-charge-limit/');
+  await expect(widget.getByRole('link',{name:'How to use the calculator'})).toHaveAttribute('href','/updates/90-percent-charge-limit/#how-to-use');
+  await expect(widget.locator('[data-drop]')).toContainText('300 journeys');
   if (await page.locator('[data-support-dialog]').count()) {
     await expect(widget.locator('[data-report-bug]')).toBeVisible();
     await expect(widget.locator('[data-report-bug]')).toHaveText('Report a bug');

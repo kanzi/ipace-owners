@@ -18,11 +18,18 @@ That’s the question we built the impact calculator to answer. We compare the s
 
 ## Try the impact calculator: early access
 
-A little Boxing Day gift for I-PACE owners: we’re inviting members to register for early access to the impact calculator. See how the 90% restriction could affect the regular journeys you actually make, using your own InControl exports and an adjustable battery State of Health.
+See how the 90% restriction could affect the regular journeys you actually make, using your own InControl exports and an adjustable battery State of Health.
 
 1. [Join the group](/join/) if you have not already done so.
 2. Sign in to [your Account](/member/account/), choose **Edit preferences**, tick **I want to try new member features before wider release**, and save your changes.
-3. Once your preview access is approved and the calculator is available, sign in again and open [My I-PACE Data](/member/dashboard/#journey-impact-calculator). Select your car, drop in your InControl CSV or JSON files and choose **Analyse**.
+3. Once approved, sign out and back in to refresh your access.
+
+<h2 id="how-to-use">How to use the Journey Impact Calculator</h2>
+
+1. **Export your journeys.** In the InControl app, choose a date range and request an export. InControl emails you a file containing up to **300 journeys**. Save the attachment.
+2. **Check the date range.** If the file has 300 journeys, split that period into shorter ranges and export again. Overlap the dates by a day, for example 1–15 January and 15–31 January. The calculator automatically counts trips with the same start and end times once.
+3. **Analyse your trips.** [Open the calculator](/member/dashboard/#journey-impact-calculator), select your car and drop in the files for that car. Choose **Analyse**. The headline shows how many extra return journeys would need a top-up with the 90% limit.
+4. **Come back later.** Choose **Save Privately**. Next time, select the same car and choose **View saved results** or **Add journeys**. After adding files, analyse and save again. **Share my results** is optional and separate from saving privately.
 
 The calculator estimates full-charge range from battery health, usable capacity and energy use. Where the files can’t give us an average, we assume 40 kWh per 100 miles for energy use or 30 mph for trips with only times. Choose **Adjust assumptions** to enter your own figures, then **Analyse again**.
 

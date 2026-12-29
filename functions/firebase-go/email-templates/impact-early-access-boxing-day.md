@@ -1,23 +1,25 @@
 ---
 id: impact-early-access-boxing-day
-name: Impact calculator — Boxing Day early access
-subject: "A little Boxing Day gift: try our I-PACE Impact Calculator"
+name: Journey Impact Calculator — early access
+subject: What will the 90% capacity limit mean for you?
 audience: early-access
 ---
 Hi {{firstName}},
 
-Thank you for volunteering to try our new member features. You now have early access to our Impact Calculator.
+Would you need to stop for a charge on a trip you usually make on one charge? You now have early access to the Journey Impact Calculator. Try it with your own InControl data.
 
-1. Sign in to [My I-PACE Data](https://ipace-owners.org/member/dashboard/). If you're already signed in, sign out and back in to refresh your access.
-2. Select your car and open the Impact Calculator.
-3. Import your InControl journey export, or try the [worked example](https://ipace-owners.org/updates/90-percent-charge-limit/). Adjust the battery state of health to match your car and see how the 90% charge limit affects your journeys.
+[Open the Journey Impact Calculator](https://ipace-owners.org/member/dashboard/#journey-impact-calculator){.button}
 
-Your raw journey file stays in your browser. Saving a summary and contributing anonymised figures are separate choices.
+In the InControl app, choose a date range and export your journeys. InControl emails you up to **300 journeys per export**. If you get 300, split that period into shorter ranges. Overlap the dates by a day so you don’t miss trips. The calculator counts duplicates once.
 
-Please use **Report a bug / suggest a feature** in the calculator to tell us what works, what doesn't, and what you'd like to see next. Don't include private journey data or sign-in links.
+Save the attachments, select your car, drop in the files and choose **Analyse**.
 
-This is an early-access tool, not a substitute for Jaguar's safety advice. Your feedback will help us improve it before wider release.
+[How to use the calculator](https://ipace-owners.org/updates/90-percent-charge-limit/#how-to-use){.button}
 
-Thanks for helping make a difference,
+Your files stay on your device. Choose **Save Privately** to reopen your journeys and add more later. **Share my results** contributes figures to the group separately. Both are optional.
+
+If something goes wrong, choose **Report a bug**. Please leave out private journey data and sign-in links.
+
+Thanks for helping us test the calculator,
 
 The I-PACE Owners team
