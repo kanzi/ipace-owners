@@ -557,13 +557,13 @@ async function checkEarlyAccessRollout(viewport) {
   assert.deepEqual(calls,['one','two']);
   await expect(page.getByRole('button',{name:'Approve all 1 pending testers'})).toBeVisible();
   await page.screenshot({path:path.join(outputDir,'early-access-queue-'+viewport.width+'.png'),fullPage:true});
-  await page.route('**/api/admin/marketing-message-templates',route=>route.fulfill({json:{templates:[{id:'impact-early-access-boxing-day',name:'Boxing Day',subject:'A little Boxing Day gift',markdown:'Hi {{firstName}}',description:'Approved testers only'}]}}));
-  await page.route('**/api/admin/marketing-message-preview',route=>{assert.equal(route.request().postDataJSON().templateId,'impact-early-access-boxing-day');return route.fulfill({json:{eligible:2,subject:'A little Boxing Day gift',html:'<html><body>Welcome</body></html>',text:'Welcome',confirmation:'SEND 2',notice:'Approved testers only'}});});
+  await page.route('**/api/admin/marketing-message-templates',route=>route.fulfill({json:{templates:[{id:'impact-early-access-boxing-day',name:'Journey Impact Calculator — early access',subject:'What will the 90% capacity limit mean for you?',markdown:'Hi {{firstName}}',description:'Approved testers only'}]}}));
+  await page.route('**/api/admin/marketing-message-preview',route=>{assert.equal(route.request().postDataJSON().templateId,'impact-early-access-boxing-day');return route.fulfill({json:{eligible:2,subject:'What will the 90% capacity limit mean for you?',html:'<html><body>Welcome</body></html>',text:'Welcome',confirmation:'SEND 2',notice:'Approved testers only'}});});
   await page.goto(baseURL+'/admin/marketing-messages/',{waitUntil:'networkidle'});
   await revealAdminState(page);
   await page.evaluate(()=>{window.firebase={auth:()=>({currentUser:{getIdToken:async()=> 'visual-admin-token'}})};});
   await page.locator('[data-marketing-message-template]').selectOption('impact-early-access-boxing-day');
-  await expect(page.locator('[data-marketing-message-subject]')).toHaveValue('A little Boxing Day gift');
+  await expect(page.locator('[data-marketing-message-subject]')).toHaveValue('What will the 90% capacity limit mean for you?');
   assert.equal(await page.locator('[data-marketing-message-markdown]').evaluate(field=>field.readOnly),true);
   await page.locator('[data-marketing-message-form]').evaluate(form=>form.requestSubmit());
   await expect(page.locator('[data-marketing-message-audience]')).toContainText('opted-in, access-enabled, verified and communication-consented testers');
@@ -1148,7 +1148,8 @@ async function checkJourneyImpact(viewport) {
   const load = page.waitForResponse('**/api/member/journeys**');
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data', {detail:window.visualMember})));
   await expect(widget.locator('summary').first()).toBeVisible();
-  await expect(widget.getByRole('link',{name:'Worked example and sample CSV'})).toHaveAttribute('href','/updates/90-percent-charge-limit/');
+  await expect(widget.getByRole('link',{name:'How to use the calculator'})).toHaveAttribute('href','/updates/90-percent-charge-limit/#how-to-use');
+  await expect(widget.locator('[data-drop]')).toContainText('300 journeys');
   if (await page.locator('[data-support-dialog]').count()) {
     await expect(widget.locator('[data-report-bug]')).toBeVisible();
     await expect(widget.locator('[data-report-bug]')).toHaveText('Report a bug');
@@ -1658,7 +1659,7 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
 
 let decemberEmailHTML;
 
-async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false) {
+async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false, broadcast = false) {
   const page = await browser.newPage({ viewport });
   const december = {
     id: 'member-progress-december-2026',
@@ -1693,7 +1694,8 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
       subject: survey.subject,
       html: '<!doctype html><html><body><h1>September survey</h1>' + (previewOnly ? '<img src="https://ipace-owners.org/images/september-survey-reminder-2026-hero.jpg" alt="Campaign hero" style="max-width:100%">' : '') + '</body></html>',
       text: 'September survey',
-      confirmation: previewOnly ? '' : 'SEND 412',
+      previewDigest: broadcast ? 'example' : '',
+      confirmation: broadcast ? 'PREPARE 412' : previewOnly ? '' : 'SEND 412',
       notice: previewOnly ? 'Layout preview only: survey missing in this environment. Dated figures; sending disabled.' : 'Only members who opted in to group communications are included.'
     })
   }));
@@ -1715,6 +1717,47 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
   assert.equal(await page.locator('[data-marketing-message-send]').isVisible(), !previewOnly);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+  if (broadcast) {
+    await page.route('**/api/admin/mail-report', route => route.fulfill({json:{
+      configured:true, broadcasts:{sample:{Name:'December update',Messages:120,Delivered:118,Opened:52,Clicked:18,Bounced:1,Complaints:1,Failed:0,Suppressed:0,Delayed:1}},
+      issues:[{Address:'owner@example.org',Category:'Sign-in',Reason:'Temporary bounce',At:'2026-12-28T10:00:00Z'},
+        {Address:'second@example.org',Category:'December update',Reason:'Spam complaint',At:'2026-12-27T10:00:00Z'}]
+    }}));
+    const report = page.locator('[data-mail-report]');
+    await report.locator('button').click();
+    await expect(report).toContainText('118 delivered');
+    await expect(report).toContainText('Spam complaint');
+    await report.locator('input').fill('Sign-in');
+    await expect(report.locator('li')).toHaveCount(1);
+    await expect(report.locator('li')).toContainText('owner@example.org');
+    await report.screenshot({path:path.join(outputDir,'report-' + screenshotName)});
+    await page.route('**/api/admin/marketing-message-send', route => {
+      const body = route.request().postDataJSON();
+      assert.equal(body.confirmation, 'PREPARE 412');
+      return route.fulfill({ json: { prepared:true, importId:'example', confirmation:'BROADCAST 412' } });
+    });
+    await page.locator('[data-marketing-message-confirm]').fill('PREPARE 412');
+    await page.locator('[data-marketing-message-send-button]').click();
+    await expect(page.locator('[data-marketing-message-confirm-hint]')).toContainText('BROADCAST 412');
+    await page.locator('[data-marketing-message-send]').screenshot({path:path.join(outputDir, 'prepared-' + screenshotName)});
+    await page.route('**/api/admin/marketing-message-preview', route => route.fulfill({json:{
+      testOnly:true,eligible:0,previewDigest:'test-digest',subject:survey.subject,html:'<p>Preview</p>',text:'Preview',
+      notice:'No eligible recipients. You can still send a test to your verified admin address.'
+    }}));
+    await page.locator('[data-marketing-message-form]').evaluate(form => form.requestSubmit());
+    await expect(page.locator('[data-mail-action]')).toHaveText('Test this email');
+    await expect(page.locator('[data-marketing-message-confirm]')).toBeHidden();
+    await expect(page.locator('[data-marketing-message-send-button]')).toBeHidden();
+    await page.locator('[data-marketing-message-send]').screenshot({path:path.join(outputDir,'self-test-' + screenshotName)});
+    await page.route('**/api/admin/marketing-message-send', route => {
+      assert.equal(route.request().postDataJSON().confirmation,'TEST');
+      return route.fulfill({json:{test:true}});
+    });
+    await page.locator('[data-mail-test]').click();
+    await expect(page.locator('[data-marketing-message-status]')).toContainText('Test sent to your account only');
+    await page.close();
+    return;
+  }
   if (previewOnly) {
     const previewImage = page.frameLocator('[data-marketing-message-html]').locator('img');
     await previewImage.waitFor({ state: 'visible' });
@@ -2364,6 +2407,12 @@ try {
   }
   if (['support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
+  } else if (process.env.VISUAL_FOCUS === 'mail') {
+    for (const width of [390, 1440]) {
+      const viewport = { width, height: width === 390 ? 844 : 1000 };
+      await checkMarketingMessages(viewport, 'mail-' + width + '.png', false, false, true);
+      await checkPublicContentPage('/contact/', 'Contact', viewport, 'contact-' + width + '.png');
+    }
   } else if (process.env.VISUAL_FOCUS === 'account') {
     await checkMemberAccountManagement({width:1440,height:1000},'member-account-management-desktop.png');
     await checkMemberAccountManagement({width:390,height:844},'member-account-management-mobile.png');

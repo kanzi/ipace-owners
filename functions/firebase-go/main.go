@@ -82,6 +82,10 @@ func init() {
 func routeAPI(w http.ResponseWriter, r *http.Request) {
 	r.Pattern = strings.TrimRight(r.URL.Path, "/")
 	switch r.Pattern {
+	case "/api/resend/events":
+		deliveryWebhook(w, r)
+	case "/api/admin/mail-report":
+		adminMailReport(w, r)
 	case "/api/support":
 		Support(w, r)
 	case "/api/admin/support":
@@ -722,7 +726,7 @@ func dateIsFuture(value string, now time.Time) bool {
 }
 
 var memberDataRequireUser = requireUser
-var memberDataLoadSnapshot = loadMemberSnapshot
+var memberDataLoadSnapshot = memberSnapshotWithConsent
 
 func MemberData(w http.ResponseWriter, r *http.Request) {
 	if cors(w, r) {

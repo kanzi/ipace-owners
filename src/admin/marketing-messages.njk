@@ -1,7 +1,7 @@
 ---
 layout: base.njk
 title: Mass Mailings
-description: "Admin-only consented-member email batches."
+description: "Preview and send member updates."
 noindex: true
 permalink: /admin/marketing-messages/
 marketingMessages: true
@@ -18,16 +18,33 @@ date: Last Modified
   {{ authLoginGate("marketing-message-magic-email", "Sign in required", "Enter your admin email address and we will send a secure sign-in link.", "admin", false) }}
   <div class="auth-gate" data-admin-only-gate hidden><div class="auth-gate__icon" aria-hidden="true">⛔</div><h2 class="auth-gate__title">Access restricted</h2><p class="auth-gate__body">This workspace is for group administrators only.</p></div>
   <div class="auth-content" data-admin-content hidden>
+    <section class="dashboard-panel stack" data-mail-report>
+      <div class="cluster">
+        <h2 class="dashboard-panel__title">Email delivery</h2>
+        <button type="button" class="btn btn--secondary" aria-controls="delivery-report">Check delivery reports</button>
+      </div>
+      <p role="status" class="form-hint"></p>
+      <div id="delivery-report" data-mail-output hidden>
+        <h3>Broadcasts</h3>
+        <div data-mail-runs class="stack"></div>
+        <h3>Delivery issues</h3>
+        <p>Permanent bounces and spam complaints stop future marketing emails. Members can still request sign-in links.</p>
+        <label for="delivery-search">Search by email, campaign or issue</label>
+        <input id="delivery-search" type="search" autocomplete="off" placeholder="Try Sign-in">
+        <p data-mail-count aria-live="polite"></p>
+        <ul class="stack"></ul>
+      </div>
+    </section>
     <section class="dashboard-panel" data-marketing-message>
       <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Member communications</p><h2 class="dashboard-panel__title">Send a member update</h2></div></div>
-      <p class="dashboard-panel__lede">Choose a prepared campaign or write a new message. Campaigns reach members eligible for group communications. The survey follow-up excludes members who have already answered. Preview first, then send in resumable batches of up to 100 emails.</p>
+      <p class="dashboard-panel__lede">Choose a prepared campaign or write a new message. Campaigns reach members eligible for group communications. The survey follow-up excludes members who have already answered. Preview first. New production campaigns use Resend Broadcasts. On staging you can send a test to yourself.</p>
       <form data-marketing-message-form class="stack">
-        <div class="form-group"><label for="marketing-message-template">Prepared campaign</label><select id="marketing-message-template" data-marketing-message-template><option value="">Start a new message</option><option value="impact-early-access-boxing-day">Boxing Day — approved testers only</option><option value="member-progress-december-2026">December 2026 — five months on (all eligible members)</option><option value="what-next-october-2026">JLR's letter and what next? — verified members</option><option value="jlr-response-october-2026">JLR's 2 October response — verified members</option><option value="post-meeting-next-steps">What we have asked JLR to do next — verified members</option><option value="survey-closing-reminder-september-2026">Survey closes tonight — not yet answered</option><option value="survey-reminder-september-2026">Survey follow-up — not yet answered</option><option value="survey-september-2026">September survey invitation</option><option value="jlr-contact">JLR meeting update</option><option value="find-members">Find more I-PACE owners</option><option value="reach-1000">Grow the group and evidence</option></select><p class="form-hint">Prepared campaigns use source-controlled copy and, where available, the approved email image. Editing the copied content turns it into a new message.</p></div>
+        <div class="form-group"><label for="marketing-message-template">Prepared campaign</label><select id="marketing-message-template" data-marketing-message-template><option value="">Start a new message</option><option value="journey-impact-members">Journey Impact Calculator — all eligible members</option><option value="impact-early-access-boxing-day">Journey Impact Calculator — approved testers only</option><option value="member-progress-december-2026">December 2026 — five months on (all eligible members)</option><option value="what-next-october-2026">JLR's letter and what next? — verified members</option><option value="jlr-response-october-2026">JLR's 2 October response — verified members</option><option value="post-meeting-next-steps">What we have asked JLR to do next — verified members</option><option value="survey-closing-reminder-september-2026">Survey closes tonight — not yet answered</option><option value="survey-reminder-september-2026">Survey follow-up — not yet answered</option><option value="survey-september-2026">September survey invitation</option><option value="jlr-contact">JLR meeting update</option><option value="find-members">Find more I-PACE owners</option><option value="reach-1000">Grow the group and evidence</option></select><p class="form-hint">Prepared campaigns use source-controlled copy and, where available, the approved email image. Editing the copied content turns it into a new message.</p></div>
         <input type="hidden" data-marketing-message-template-id value="">
         <input type="hidden" data-marketing-message-campaign-id value="">
         <div class="form-group"><label for="marketing-message-name">Internal message name</label><input id="marketing-message-name" data-marketing-message-name required maxlength="160" autocomplete="off" placeholder="September member update"></div>
         <div class="form-group"><label for="marketing-message-subject">Email subject</label><input id="marketing-message-subject" data-marketing-message-subject required maxlength="200" autocomplete="off"></div>
-        <div class="form-group"><label for="marketing-message-markdown">Message</label><textarea id="marketing-message-markdown" data-marketing-message-markdown required maxlength="20000" rows="14" aria-describedby="marketing-message-hint"></textarea><p class="form-hint" id="marketing-message-hint">Markdown is supported. Use <code>{% raw %}{{firstName}}{% endraw %}</code> for a first-name greeting. The unsubscribe link is included automatically and cannot be removed.</p></div>
+        <div class="form-group"><label for="marketing-message-markdown">Message</label><textarea id="marketing-message-markdown" data-marketing-message-markdown required maxlength="20000" rows="14" aria-describedby="marketing-message-hint"></textarea><p class="form-hint" id="marketing-message-hint">Markdown is supported. Use <code>{% raw %}{{firstName}}{% endraw %}</code> for a greeting. Broadcasts use “member” to keep names private. The unsubscribe link is included automatically and cannot be removed.</p></div>
         <button type="submit" class="btn btn--primary">Preview consented audience</button>
       </form>
       <p data-marketing-message-status role="status" aria-live="polite"></p>
@@ -38,9 +55,10 @@ date: Last Modified
         <details class="email-preview__plain"><summary>View plain-text alternative</summary><pre data-marketing-message-text></pre></details>
       </section>
       <form data-marketing-message-send class="stack email-campaign-step" hidden>
-        <div><p class="dashboard-panel__eyebrow">Confirm send</p><h3>Send the next email batch</h3><p>Each recipient gets a personal unsubscribe link. Delivery is recorded so repeating this step safely continues with the next unsent members.</p></div>
+        <div><h3 data-mail-action>Review delivery</h3><p data-mail-description></p></div>
         <div class="form-group email-campaign-confirmation"><label for="marketing-message-confirm">Type the exact confirmation shown below</label><input id="marketing-message-confirm" data-marketing-message-confirm autocomplete="off"><p class="form-hint" data-marketing-message-confirm-hint></p></div>
-        <button type="submit" class="btn btn--danger" data-marketing-message-send-button>Send next 100 emails</button>
+        <button type="button" class="btn btn--secondary" data-mail-test hidden>Send a test to myself</button>
+        <button type="submit" class="btn btn--danger" data-marketing-message-send-button>Confirm</button>
       </form>
       <details data-marketing-message-deliveries hidden><summary>Campaign delivery history</summary><p data-marketing-message-delivery-summary></p><ul data-marketing-message-delivery-list></ul></details>
     </section>

@@ -32,7 +32,10 @@ func TestEarlyAccessCampaignUsesLockedServerTemplateAndNarrowAudience(t *testing
 	}
 	marketingMessageStats = func(context.Context) (publicStatsSnapshot, error) { return publicStatsSnapshot{}, nil }
 	preview, err := previewMarketingMessage(context.Background(), marketingMessageRequest{TemplateID: impactEarlyAccessTemplateID, Subject: "unsafe client override", Markdown: "override"})
-	if err != nil || preview.Eligible != 1 || preview.Confirmation != "SEND 1" || !strings.Contains(preview.Subject, "Boxing Day") || !strings.Contains(preview.Notice, "opted-in") || !strings.Contains(preview.HTML, "Report a bug") || strings.Contains(preview.HTML, "unsafe client override") {
+	if strings.Contains(preview.Text, "{.button}") || !strings.Contains(preview.Text, "#how-to-use\n") || !strings.Contains(preview.Text, "#journey-impact-calculator\n") {
+		t.Fatal("plain-text links must work without markup")
+	}
+	if err != nil || preview.Eligible != 1 || preview.Confirmation != "SEND 1" || preview.Subject != "What will the 90% capacity limit mean for you?" || !strings.Contains(preview.HTML, "300 journeys") || !strings.Contains(preview.HTML, "#journey-impact-calculator") || !strings.Contains(preview.HTML, "#how-to-use") || strings.Contains(preview.HTML, "suggest a feature") || !strings.Contains(preview.Notice, "opted-in") || !strings.Contains(preview.HTML, "Report a bug") || strings.Contains(preview.HTML, "unsafe client override") {
 		t.Fatalf("unexpected preview: %+v %v", preview, err)
 	}
 }

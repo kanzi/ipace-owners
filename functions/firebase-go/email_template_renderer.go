@@ -159,7 +159,11 @@ func markdownToPlainText(markdown string) string {
 	if trimmed == "" {
 		return ""
 	}
-	converted := markdownActionLinkRegexp.ReplaceAllString(trimmed, "$1: $2")
+	lines := strings.Split(trimmed, "\n")
+	for i, line := range lines {
+		lines[i] = markdownActionLinkRegexp.ReplaceAllString(strings.TrimSuffix(line, "\r"), "$1: $2")
+	}
+	converted := strings.Join(lines, "\n")
 	converted = markdownLinkRegexp.ReplaceAllString(converted, "$1: $2")
 	converted = markdownStrongRegexp.ReplaceAllString(converted, "$1")
 	converted = markdownEmphasisRegexp.ReplaceAllString(converted, "$1")

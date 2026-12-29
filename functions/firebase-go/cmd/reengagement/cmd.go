@@ -12,6 +12,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/mailroute"
 )
 
 const defaultDelay = 250 * time.Millisecond
@@ -113,7 +115,7 @@ func validateConfig(config campaignConfig) error {
 		if config.Confirm < 1 {
 			return errors.New("--confirm-count must be positive with --send")
 		}
-		if strings.TrimSpace(os.Getenv("RESEND_API_KEY")) == "" || strings.TrimSpace(os.Getenv("RESEND_FROM")) == "" {
+		if strings.TrimSpace(os.Getenv("RESEND_API_KEY")) == "" || mailroute.Automated() == "" {
 			return errors.New("RESEND_API_KEY and RESEND_FROM are required with --send")
 		}
 	}

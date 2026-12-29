@@ -31,6 +31,9 @@ func main() {
 		{"ideal-postcodes-api-key", "IDEAL_POSTCODES_API_KEY"},
 		{"instagram-access-token", "INSTAGRAM_ACCESS_TOKEN"},
 	}
+	if cfg, ok := webhookSecret(project); ok {
+		secrets = append(secrets, cfg)
+	}
 	for _, cfg := range secrets {
 		value := []byte(os.Getenv(cfg.Env))
 		if len(value) == 0 {
@@ -74,3 +77,15 @@ func secretManagerError(action string, err error) string {
 }
 
 func fail(s string) { fmt.Fprintln(os.Stderr, s); os.Exit(1) }
+
+// Use a project-specific source so a shell shared by both deployments cannot
+// copy one signing key into the other environment.
+func webhookSecret(project string) (secret, bool) {
+	switch project {
+	case "ipace-owners-production":
+		return secret{"resend-webhook-secret", "RESEND_WEBHOOK_SECRET_PRODUCTION"}, true
+	case "ipace-owners-staging":
+		return secret{"resend-webhook-secret", "RESEND_WEBHOOK_SECRET_STAGING"}, true
+	}
+	return secret{}, false
+}

@@ -22,6 +22,8 @@ test("writes function env vars as JSON without splitting comma-separated origins
       FIREBASE_EMAIL_CONTINUE_URL: "https://stage.ipace-owners.org/member/account/",
       FIREBASE_EMAIL_LINK_DOMAIN: "stage.ipace-owners.org",
       FUNCTIONS_SERVICE_ACCOUNT: "ipace-functions@ipace-owners-staging.iam.gserviceaccount.com",
+      RESEND_BROADCASTS: "true",
+      RESEND_SUPPORT_REPLY_TO: "support@example.org",
       RESEND_FROM: "I-PACE Owners <members@stage.ipace-owners.org>",
       RESEND_REPLY_TO: "contact@ipace-owners.org",
       RESEND_ASSET_BASE_URL: "https://stage.ipace-owners.org",
@@ -48,6 +50,8 @@ test("writes function env vars as JSON without splitting comma-separated origins
     ALLOWED_ORIGINS: "https://stage.ipace-owners.org,http://localhost:8080,http://localhost:5000",
     FIREBASE_EMAIL_CONTINUE_URL: "https://stage.ipace-owners.org/member/account/",
     FIREBASE_EMAIL_LINK_DOMAIN: "stage.ipace-owners.org",
+    RESEND_BROADCASTS: "true",
+    RESEND_SUPPORT_REPLY_TO: "support@example.org",
     RESEND_FROM: "I-PACE Owners <members@stage.ipace-owners.org>",
     RESEND_REPLY_TO: "contact@ipace-owners.org",
     RESEND_ASSET_BASE_URL: "https://stage.ipace-owners.org",
@@ -105,6 +109,8 @@ test("derives the database ID while leaving the preview link domain unset", () =
   assert.equal(written.MEMBER_STORY_MEDIA_BUCKET, "story-media");
   assert.equal("RESEND_API_KEY" in written, false);
   assert.equal("IDEAL_POSTCODES_API_KEY" in written, false);
+  assert.equal(written.RESEND_BROADCASTS, undefined);
+  assert.equal(written.RESEND_SUPPORT_REPLY_TO, undefined);
   assert.equal(written.RESEND_FROM, "");
   assert.equal(written.RESEND_REPLY_TO, "");
   assert.equal(written.RESEND_ASSET_BASE_URL, "");

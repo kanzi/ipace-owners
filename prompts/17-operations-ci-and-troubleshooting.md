@@ -22,8 +22,7 @@ requires the current campaign ID, exact audience count, and `SEND <count>` confi
 and records a hashed Firestore delivery ledger with Resend idempotency keys. Re-preview between
 batches and stop to investigate any provider or ledger error.
 
-All group-wide messages use `/admin/marketing-messages/` and resumable direct Resend email batches, never the
-resumable reminder batches. Prepared source-controlled templates cover the September survey, JLR
+All group-wide messages use `/admin/marketing-messages/`. Existing direct production campaigns retain the following batch flow. Prepared source-controlled templates cover the September survey, JLR
 meeting update, finding more owners and growing the evidence base. They normally target the
 canonical-email-deduplicated member audience: verified historic Firebase Auth accounts (whose
 membership flow required contact consent) and modern Join registrations, excluding explicit
@@ -649,6 +648,23 @@ reference; its table parts are not used as an input when creating exports.
 - The optional staging story upload journey uses `PLAYWRIGHT_STORY_E2E_ENABLED` alongside `PLAYWRIGHT_AUTH_E2E_ENABLED` and the same dedicated registered test member. Read the staging flag inside the authentication job and pass its boolean output to the story job. A job-level condition cannot read the staging environment directly. It runs as a distinct job after the magic-link check, requires the member's name, display name and feature access, and creates a synthetic test vehicle if the dedicated member has none. It matches “Automated staging private media draft” by both title and Draft status, ignores records in review, waits for the saved list badge, verifies a real MP4 upload and signed retrieval, and never retains browser traces. Detached test objects remain in the versioned story bucket and need periodic cleanup.
 
 - Staging mail uses `contact@stage.ipace-owners.org` for both sender and reply-to; the domain is verified for sending only, so replies are not expected to be delivered. Production continues using its own contact address.
+
+## Mail routing and production delivery
+Use RESEND_BROADCASTS=true in production. Grant the runtime key Contacts, import, segment and Broadcast permissions. Check Marketing capacity before preparing. Use Mass mailings for recent delivery reports and Resend for reconciliation. Treat an attempting campaign as locked pending manual reconciliation. Keep contact@ for human correspondence. Publish support@ and dataprotection@ independently only after LiveMail testing via SUPPORT_INBOX_READY_PRODUCTION and PRIVACY_INBOX_READY_PRODUCTION. No DNS change is needed for mailbox aliases. A future Cloud DNS migration requires a complete Fasthosts export, parallel verification and rollback plan separate from any mail-provider switch.
+
+With RESEND_BROADCASTS=preview, staging previews the broadcast layout and permits only TEST to the verified signed-in administrator. Never import contacts or send to a list on staging. With zero eligible recipients use the same test-only controls in production. Keep layout-only previews without send controls when audience data is unavailable.
+
+## Resend unsubscribes
+
+Subscribe the production endpoint to `contact.updated` as well as email events. Verify a signed unsubscribe with a test contact and check the member preference before enabling mailings. Replay missed opt-outs. Contact events have no sender domain. Ignore them outside production, ignore opt-ins and never infer consent. Apply withdrawals atomically to communicationsConsents by email fingerprint and to matching joinSubmissions. Ignore updates older than the recorded choice. Honour current withdrawals when serving cached member preferences, preparing marketing audiences and sending reminders. Keep account access and other consents independent. Retain the segment check before a broadcast.
+
+## Email delivery reports
+
+Verify signed Resend requests at `POST /api/resend/events` against the raw body and the environment’s sending domain. Keep independent event timestamps per email ID in `mailDeliveryEvents`. Set a 30-day Firestore TTL from the latest new event. Retain the address only for delivery issues. Never store message content, sign-in links, tracking URLs or raw server responses. Permanent bounces and complaints set `communicationsConsents.deliveryBlocked` by email fingerprint independently of consent. Exclude blocked addresses from marketing and reminders. Sign-in stays available. Use admin-only `POST /api/admin/mail-report` from Mass mailings to show recent broadcast milestones and searchable issues including sign-in failures. Reporting starts when webhooks are enabled.
+
+Apply the environment’s OpenTofu changes for the TTL, Secret Manager container and runtime access. Register a separate Resend webhook per environment at its stable API origin under /api/resend/events. Filter staging by its sending domain. Production must receive team-wide contact updates. The handler checks the sender domain for email events. Subscribe to email.sent, email.delivered, email.delivery_delayed, email.failed, email.bounced, email.suppressed and email.complained. Only subscribe to email.opened and email.clicked where tracking is already permitted. Keep sign-in tracking disabled. Store the signing secret as a version of `resend-webhook-secret` outside git and state. Set `resend_webhook_enabled = true` in that environment, apply and redeploy to bind `RESEND_WEBHOOK_SECRET`. Verify a signed delivery and replay it to confirm counts stay stable. Replay missed events from Resend. Turning off the flag and redeploying disables ingestion without clearing suppression.
+
+OpenTofu manages the GitHub environment flags when manage_github_actions is enabled. Keep resend_webhook_enabled, support_inbox_ready and privacy_inbox_ready false until tested. The latter two control production publication independently. The local bootstrap reads RESEND_WEBHOOK_SECRET_STAGING or RESEND_WEBHOOK_SECRET_PRODUCTION only for the matching project. Supply these through a private process environment, never tfvars. Provision the version first, then enable the flag. Without managed GitHub environments set RESEND_WEBHOOK_ENABLED_STAGING or RESEND_WEBHOOK_ENABLED_PRODUCTION directly.
 
 ## Concurrent staging previews
 

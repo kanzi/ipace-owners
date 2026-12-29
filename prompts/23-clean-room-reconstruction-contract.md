@@ -561,6 +561,10 @@ forms explicitly use POST even when JavaScript intercepts them.
   with an owner Join CTA and prefill the same text in platform composers where supported;
   LinkedIn and Instagram retain the visible copy because their web share flows cannot reliably
   prefill it.
+- Route all Resend sends and sent-email feedback pagination through the official Resend Go SDK v4,
+  retaining application-owned idempotency keys, the Firestore recipient ledger, and existing
+  bounded batch sizes. The SDK is not the retry or deduplication authority: uncertain provider
+  outcomes remain protected by the ledger.
 - Move every group-wide campaign to Mass Mailings: the September survey, JLR meeting
   update, member referral, evidence-growth message and newly composed messages. Use one
   canonical-email-deduplicated member audience made of verified historic Firebase Auth accounts
@@ -568,7 +572,7 @@ forms explicitly use POST even when JavaScript intercepts them.
   registrations that have not completed magic-link sign-in. Explicit withdrawals recorded through
   Join preferences or unsubscribe must always win.
   Load source-controlled templates and public evidence totals server-side, render a sandboxed
-  preview with no provider effect, and require `SEND <count>` before creating a fresh Resend
+  preview with no provider effect. For legacy production campaigns require `SEND <count>` for the Resend
   direct-email batch ledger. Log a privacy-safe aggregate outcome for every send attempt, including campaign ID,
   accepted, held/failed and remaining counts, and any supplied auth trace; never log recipient or provider IDs.
   Send only contact name/email to Resend and ensure the application's unsubscribe link is mandatory. The registration reminder remains the sole legacy batch workflow because it must mint
@@ -976,6 +980,23 @@ alerted Jaguar without assuming that was the notification date.
 
 Both modes include `src/_includes/partials/h572.njk`. Explain how the permanent 90% limit for affected MY19–21 cars appears as 100% in the car and InControl, with a gradual reduction towards 80% between roughly 150,000 and 300,000 miles. Distinguish MY22 onward and JLR’s cell changes. Give used buyers VIN, service history and outstanding recall checks. Link the JLR US filing, UK reporting, the December update and /in-the-press/. Avoid speculating about JLR’s intent or future recalls.
 
+## Mail routing and production delivery
+New production campaigns use RESEND_BROADCASTS=true. Preserve preview without provider calls, verified-admin self-tests, PREPARE <count> email-only CSV import into a fresh segment, and separate BROADCAST <count> confirmation. Compare content and every address, recheck eligibility, record observed unsubscribes in communicationsConsents, reserve once in emailCampaigns, and use the native Resend unsubscribe link. Store import, segment, digest and broadcast ID. Hold uncertain sends. Use noreply on the configured domain. Gate public support and privacy mailboxes independently with SUPPORT_INBOX_READY_PRODUCTION and PRIVACY_INBOX_READY_PRODUCTION. Route sign-in replies through RESEND_SUPPORT_REPLY_TO with RESEND_REPLY_TO fallback.
+
+With RESEND_BROADCASTS=preview, staging previews the broadcast layout and permits only TEST to the verified signed-in administrator. Never import contacts or send to a list on staging. With zero eligible recipients use the same test-only controls in production. Keep layout-only previews without send controls when audience data is unavailable.
+
+## Resend unsubscribes
+
+Subscribe the production endpoint to `contact.updated` as well as email events. Verify a signed unsubscribe with a test contact and check the member preference before enabling mailings. Replay missed opt-outs. Contact events have no sender domain. Ignore them outside production, ignore opt-ins and never infer consent. Apply withdrawals atomically to communicationsConsents by email fingerprint and to matching joinSubmissions. Ignore updates older than the recorded choice. Honour current withdrawals when serving cached member preferences, preparing marketing audiences and sending reminders. Keep account access and other consents independent. Retain the segment check before a broadcast.
+
+## Email delivery reports
+
+Verify signed Resend requests at `POST /api/resend/events` against the raw body and the environment’s sending domain. Keep independent event timestamps per email ID in `mailDeliveryEvents`. Set a 30-day Firestore TTL from the latest new event. Retain the address only for delivery issues. Never store message content, sign-in links, tracking URLs or raw server responses. Permanent bounces and complaints set `communicationsConsents.deliveryBlocked` by email fingerprint independently of consent. Exclude blocked addresses from marketing and reminders. Sign-in stays available. Use admin-only `POST /api/admin/mail-report` from Mass mailings to show recent broadcast milestones and searchable issues including sign-in failures. Reporting starts when webhooks are enabled.
+
+Apply the environment’s OpenTofu changes for the TTL, Secret Manager container and runtime access. Register a separate Resend webhook per environment at its stable API origin under /api/resend/events. Filter staging by its sending domain. Production must receive team-wide contact updates. The handler checks the sender domain for email events. Subscribe to email.sent, email.delivered, email.delivery_delayed, email.failed, email.bounced, email.suppressed and email.complained. Only subscribe to email.opened and email.clicked where tracking is already permitted. Keep sign-in tracking disabled. Store the signing secret as a version of `resend-webhook-secret` outside git and state. Set `resend_webhook_enabled = true` in that environment, apply and redeploy to bind `RESEND_WEBHOOK_SECRET`. Verify a signed delivery and replay it to confirm counts stay stable. Replay missed events from Resend. Turning off the flag and redeploying disables ingestion without clearing suppression.
+
+OpenTofu manages the GitHub environment flags when manage_github_actions is enabled. Keep resend_webhook_enabled, support_inbox_ready and privacy_inbox_ready false until tested. The latter two control production publication independently. The local bootstrap reads RESEND_WEBHOOK_SECRET_STAGING or RESEND_WEBHOOK_SECRET_PRODUCTION only for the matching project. Supply these through a private process environment, never tfvars. Provision the version first, then enable the flag. Without managed GitHub environments set RESEND_WEBHOOK_ENABLED_STAGING or RESEND_WEBHOOK_ENABLED_PRODUCTION directly.
+
 ## Concurrent staging previews
 
 Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
@@ -1012,7 +1033,7 @@ invalidates the previous link and cannot start or advance generation.
 Early-access operations acceptance: `/admin/feature-testers/` enumerates all
 opted-in members across pages, allows counted approval of pending verified accounts,
 rechecks current preference server-side and preserves other claims. The prepared
-Boxing Day impact-calculator mail is restricted to opted-in, verified, enabled,
+Journey Impact Calculator mail is restricted to opted-in, verified, enabled,
 feature-authorised and communication-consented recipients, using the existing
 exact-count, individually delivered, deduplicated confirmation flow. No automatic
 email is triggered by role approval or deployment.
@@ -1029,3 +1050,7 @@ Reopen private journeys for the selected car with “View saved results” using
 ### Resend Forge DNS
 
 After Cloud DNS delegation, manage both Forge CNAMEs in the production public-dns module. Keep `resend_forge_labels` empty until Resend issues the exact return-path label for each domain. Enable staging first, verify DNS and sending, then add production. Map staging to LABEL.stage.ipace-owners.org and production to LABEL.ipace-owners.org with target send.forge.rmta.net. and TTL 300. Refuse inventory collisions. Require legacy send MX, SPF and DKIM records for both environments. Preserve inbound MX. Follow README for the separate Resend activation and verification steps.
+
+Keep the existing impact-early-access-boxing-day template ID and approved audience. Link to the calculator and /updates/90-percent-charge-limit/#how-to-use. Explain InControl date-range exports by email, up to 300 journeys each. Split full exports into shorter overlapping ranges. Deduplicate matching start and end times across imports and private saves. Keep older JSON files readable without promoting portal exports.
+
+Keep the standard `journey-impact-members` campaign for all consenting members separate from the approved tester invitation. Use the calculator update’s seaside hero, explain phased access, signing out and back in, overlapping InControl exports and bug reporting. Selecting a template never sends or schedules email.

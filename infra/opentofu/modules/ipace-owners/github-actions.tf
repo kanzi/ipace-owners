@@ -15,12 +15,16 @@ locals {
     "FIRESTORE_DATABASE_ID_${local.github_actions_suffix}"       = google_firestore_database.default.name
     "GCP_REGION"                                                 = var.region
     "RESEND_ASSET_BASE_URL_${local.github_actions_suffix}"       = var.resend_asset_base_url
+    "RESEND_WEBHOOK_ENABLED_${local.github_actions_suffix}"      = tostring(var.resend_webhook_enabled)
     "RESEND_FROM_${local.github_actions_suffix}"                 = var.resend_from
     "RESEND_REPLY_TO_${local.github_actions_suffix}"             = var.resend_reply_to
     "SNAPSHOT_BUCKET_${local.github_actions_suffix}"             = google_storage_bucket.snapshots.name
     "VEO_LOCATION_${local.github_actions_suffix}"                = var.veo_location
     "VEO_MODEL_ID_${local.github_actions_suffix}"                = var.veo_model_id
-    }, var.instagram_publishing_enabled ? {
+    }, var.environment == "production" ? {
+    "SUPPORT_INBOX_READY_PRODUCTION" = tostring(var.support_inbox_ready)
+    "PRIVACY_INBOX_READY_PRODUCTION" = tostring(var.privacy_inbox_ready)
+    } : {}, var.instagram_publishing_enabled ? {
     "INSTAGRAM_GRAPH_API_VERSION_${local.github_actions_suffix}" = var.instagram_graph_api_version
     "INSTAGRAM_USER_ID_${local.github_actions_suffix}"           = var.instagram_user_id
   } : {})

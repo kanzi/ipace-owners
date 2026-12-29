@@ -193,6 +193,8 @@ jobs:
           NEXT_STEPS_SURVEY_STATUS: "published"
           ALLOWED_ORIGINS: ${{ steps.hosting.outputs.url }}
           FIREBASE_EMAIL_CONTINUE_URL: ${{ format('{0}/member/account/', steps.hosting.outputs.url) }}
+          RESEND_BROADCASTS: "preview"
+          RESEND_WEBHOOK_ENABLED: ${{ vars.RESEND_WEBHOOK_ENABLED_STAGING }}
           RESEND_FROM: ${{ vars.RESEND_FROM_STAGING }}
           RESEND_REPLY_TO: ${{ vars.RESEND_REPLY_TO_STAGING }}
           RESEND_ASSET_BASE_URL: ${{ vars.RESEND_ASSET_BASE_URL_STAGING }}

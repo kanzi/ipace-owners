@@ -4,6 +4,65 @@
   var root = document.querySelector('[data-marketing-message]');
   if (!root) return;
 
+  var report = document.querySelector('[data-mail-report]');
+  var refresh = report.querySelector('button');
+  var output = report.querySelector('[data-mail-output]');
+  var notice = report.querySelector('[role=status]');
+  var filter = report.querySelector('input');
+  var problems = [];
+  function line(parent, tag, text) {
+    var element = document.createElement(tag);
+    element.textContent = text;
+    parent.appendChild(element);
+    return element;
+  }
+  function renderProblems() {
+    var list = report.querySelector('ul');
+    list.replaceChildren();
+    var query = filter.value.trim().toLowerCase();
+    var matches = problems.filter(function (item) {
+      return [item.Address, item.Category, item.Reason].join(' ').toLowerCase().includes(query);
+    });
+    matches.slice(0, 50).forEach(function (item) {
+      var row = line(list, 'li', '');
+      line(row, 'strong', item.Address);
+      line(row, 'p', item.Reason + ' · ' + item.Category + ' · ' + new Date(item.At).toLocaleString('en-GB'));
+    });
+    report.querySelector('[data-mail-count]').textContent = matches.length > 50 ?
+      'Showing the latest 50 of ' + matches.length + ' matching issues. Refine your search to narrow the list.' :
+      matches.length + ' matching delivery issues';
+  }
+  filter.addEventListener('input', renderProblems);
+  refresh.addEventListener('click', function () {
+    refresh.disabled = true;
+    notice.textContent = 'Checking delivery reports…';
+    output.hidden = true;
+    request('/api/admin/mail-report').then(function (data) {
+      var runs = report.querySelector('[data-mail-runs]');
+      runs.replaceChildren();
+      Object.values(data.broadcasts).forEach(function (item) {
+        var section = line(runs, 'article', '');
+        line(section, 'h4', item.Name);
+        if (!item.Messages) {
+          line(section, 'p', 'No recent events received for this broadcast.');
+          return;
+        }
+        line(section, 'p', item.Messages + ' messages tracked · ' + item.Delivered + ' delivered · ' +
+          item.Opened + ' opened · ' + item.Clicked + ' clicked');
+        line(section, 'p', item.Bounced + ' bounced · ' + item.Complaints + ' complaints · ' +
+          item.Suppressed + ' suppressed · ' + item.Failed + ' failed · ' + item.Delayed + ' delayed');
+      });
+      if (!runs.children.length) line(runs, 'p', 'No broadcasts recorded.');
+      problems = data.issues;
+      renderProblems();
+      notice.textContent = data.configured ? 'Events received in the last 30 days. A message can count in several categories.' :
+        'Live delivery reporting is not configured. Only previously recorded events are shown.';
+      output.hidden = false;
+    }).catch(function () {
+      notice.textContent = 'Could not load delivery reports. Please try again.';
+    }).finally(function () { refresh.disabled = false; });
+  });
+
   var form = root.querySelector('[data-marketing-message-form]');
   var sendForm = root.querySelector('[data-marketing-message-send]');
   var templateSelect = root.querySelector('[data-marketing-message-template]');
@@ -16,6 +75,7 @@
   var status = root.querySelector('[data-marketing-message-status]');
   var preview = root.querySelector('[data-marketing-message-preview-panel]');
   var sendButton = root.querySelector('[data-marketing-message-send-button]');
+  var testButton = root.querySelector('[data-mail-test]');
   var deliveries = root.querySelector('[data-marketing-message-deliveries]');
   var deliverySummary = root.querySelector('[data-marketing-message-delivery-summary]');
   var deliveryList = root.querySelector('[data-marketing-message-delivery-list]');
@@ -79,6 +139,8 @@
       subject: subject.value,
       markdown: markdown.value,
       expectedEligible: current ? current.eligible : 0,
+      previewDigest: current && current.previewDigest || '',
+      importId: current && current.importId || '',
       confirmation: confirm.value
     };
   }
@@ -201,20 +263,78 @@
       frame.srcdoc = data.html.replace(/https:\/\/ipace-owners\.org\/images\//g, window.location.origin + '/images/');
       previousFrame.replaceWith(frame);
       root.querySelector('[data-marketing-message-text]').textContent = data.text;
-      root.querySelector('[data-marketing-message-confirm-hint]').textContent = data.previewOnly ? '' : 'Type “' + data.confirmation + '” exactly to send the next batch.';
-      status.textContent = data.notice;
+      var testOnly = data.testOnly || !data.eligible;
+      var hint = root.querySelector('[data-marketing-message-confirm-hint]');
+      var action = root.querySelector('[data-mail-action]');
+      var description = root.querySelector('[data-mail-description]');
+      confirm.closest('.form-group').hidden = sendButton.hidden = !!testOnly;
+      testButton.hidden = !data.previewDigest;
+      hint.textContent = '';
+      description.textContent = 'Each recipient gets a personal unsubscribe link.';
+      if (testOnly) {
+        action.textContent = 'Test this email';
+        description.textContent = data.notice || 'No eligible recipients.';
+        sendForm.hidden = !data.previewDigest || !!data.previewOnly;
+      } else if (data.previewDigest) {
+        action.textContent = 'Prepare the recipient list';
+        sendButton.textContent = 'Prepare list';
+        hint.textContent = 'Type “' + data.confirmation + '” to sync email addresses. No email will be sent.';
+      } else {
+        action.textContent = 'Continue this existing campaign';
+        sendButton.textContent = 'Send next batch';
+        hint.textContent = 'Type “' + data.confirmation + '” to send up to 100 emails.';
+      }
+      status.textContent = testOnly && !sendForm.hidden ? '' : data.notice;
     }).catch(function (error) {
       status.textContent = error.message;
     });
   });
 
+  testButton.addEventListener('click', function () {
+    if (!current || !current.previewDigest || sending) return;
+    sending = true;
+    testButton.disabled = true;
+    sendButton.disabled = true;
+    var body = payload();
+    body.confirmation = 'TEST';
+    request('/api/admin/marketing-message-send', body).then(function () {
+      status.textContent = 'Test sent to your account only. The test unsubscribe link opens the privacy page.';
+    }).catch(function (error) {
+      status.textContent = error.message;
+    }).finally(function () {
+      sending = false;
+      testButton.disabled = false;
+      sendButton.disabled = false;
+    });
+  });
+
   sendForm.addEventListener('submit', function (event) {
     event.preventDefault();
-    if (!current || current.previewOnly || sending) return;
+    if (!current || current.previewOnly || current.testOnly || !current.eligible || sending) return;
+    if (current.previewDigest && confirm.value !== current.confirmation) {
+      status.textContent = 'Type the confirmation exactly as shown.';
+      return;
+    }
     sending = true;
     sendButton.disabled = true;
-    status.textContent = 'Sending the next batch of up to 100 consented members…';
+    status.textContent = current.previewDigest ? 'Checking the list with Resend…' : 'Sending the next batch of up to 100 consented members…';
     request('/api/admin/marketing-message-send', payload()).then(function (data) {
+      if (data.prepared) {
+        current.importId = data.importId;
+        current.confirmation = data.confirmation;
+        confirm.value = '';
+        root.querySelector('[data-mail-action]').textContent = 'Send to the whole list';
+        root.querySelector('[data-marketing-message-confirm-hint]').textContent = 'Type “' + data.confirmation + '” to send to all eligible members once the import finishes.';
+        sendButton.textContent = 'Send broadcast';
+        status.textContent = 'Resend is importing addresses. No email has been sent.';
+        return;
+      }
+      if (data.broadcastId) {
+        sendForm.hidden = true;
+        root.querySelector('[data-marketing-message-audience]').textContent = 'Submitted to Resend. Check delivery statistics in Broadcasts.';
+        status.textContent = 'Broadcast ID ' + data.broadcastId;
+        return;
+      }
       current.eligible = data.eligible;
       campaignID.value = data.campaignId;
       confirm.value = '';

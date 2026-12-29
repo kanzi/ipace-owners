@@ -18,6 +18,8 @@ if (missing.length) {
 const values = Object.fromEntries(required.map((name) => [name, process.env[name]]));
 values.FIRESTORE_DATABASE_ID = process.env.FIRESTORE_DATABASE_ID || values.FIREBASE_PROJECT_ID;
 values.FIREBASE_EMAIL_LINK_DOMAIN = process.env.FIREBASE_EMAIL_LINK_DOMAIN || "";
+if (["true", "preview"].includes(process.env.RESEND_BROADCASTS)) values.RESEND_BROADCASTS = process.env.RESEND_BROADCASTS;
+if (process.env.RESEND_SUPPORT_REPLY_TO) values.RESEND_SUPPORT_REPLY_TO = process.env.RESEND_SUPPORT_REPLY_TO;
 values.RESEND_FROM = process.env.RESEND_FROM || "";
 values.RESEND_REPLY_TO = process.env.RESEND_REPLY_TO || "";
 values.RESEND_ASSET_BASE_URL = process.env.RESEND_ASSET_BASE_URL || "";

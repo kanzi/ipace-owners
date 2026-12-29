@@ -252,9 +252,9 @@ date: Last Modified
     <div class="journey-form">
       <div class="form-group journey-drop" data-drop>
         <label for="journey-files">Drop InControl files here</label>
-        <p>Choose an app CSV or a portal JSON file. You can add more files later.</p>
+        <p>Choose a date range in InControl and export your journeys by email. Each file holds up to 300 journeys. If you get 300, try shorter ranges. Overlap dates by a day so you don’t miss trips.</p>
         <input type="file" id="journey-files" accept=".csv,.json,text/csv,application/json" multiple aria-describedby="journey-file-note">
-        <span class="form-hint" id="journey-file-note">Up to 30 files · 20 MB total · Overlapping journeys count once.</span>
+        <span class="form-hint" id="journey-file-note">Up to 30 files · 20 MB total · Duplicate trips count once automatically.</span>
       </div>
       <details data-file-list hidden>
         <summary>Review files</summary>
@@ -319,7 +319,7 @@ date: Last Modified
       </div>
     </div>
     <div class="cluster cluster--sm">
-      <a href="/updates/90-percent-charge-limit/" class="btn btn--secondary btn--sm">Worked example and sample CSV</a>
+      <a href="/updates/90-percent-charge-limit/#how-to-use" class="btn btn--secondary btn--sm">How to use the calculator</a>
       <button type="button" class="btn btn--secondary btn--sm" data-report-bug hidden>Report a bug</button>
     </div>
 

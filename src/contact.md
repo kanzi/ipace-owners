@@ -11,9 +11,14 @@ date: Last Modified
 
 The group is run by volunteers. Please be patient — we may not be able to respond immediately.
 
-**General enquiries:** [contact@ipace-owners.org](mailto:contact@ipace-owners.org)
+**Press and personal enquiries** — a volunteer reads messages sent to [contact@ipace-owners.org](mailto:contact@ipace-owners.org)
 
-**Media enquiries:** Please use the same address and mark your subject line with "Media:".
+{% if mailboxes.support != site.email %}
+**Account and sign-in support** — [{{ mailboxes.support }}](mailto:{{ mailboxes.support }})
+{% endif %}
+{% if mailboxes.privacy != site.email %}
+**Data protection requests** — [{{ mailboxes.privacy }}](mailto:{{ mailboxes.privacy }})
+{% endif %}
 
 ## Before you contact us
 

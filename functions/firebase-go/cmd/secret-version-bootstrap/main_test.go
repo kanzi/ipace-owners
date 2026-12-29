@@ -26,3 +26,12 @@ func TestMissingOrDestroyed(t *testing.T) {
 		})
 	}
 }
+
+func TestWebhookSecretIsolation(t *testing.T) {
+	for project, want := range map[string]string{"ipace-owners-production": "RESEND_WEBHOOK_SECRET_PRODUCTION", "ipace-owners-staging": "RESEND_WEBHOOK_SECRET_STAGING", "unknown": ""} {
+		cfg, ok := webhookSecret(project)
+		if ok != (want != "") || cfg.Env != want || ok && cfg.ID != "resend-webhook-secret" {
+			t.Fatal(project, cfg)
+		}
+	}
+}

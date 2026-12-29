@@ -53,6 +53,12 @@ firebase_auth_email_action_domain = "ipace-owners.org"
 # Set RESEND_API_KEY in the shell when OpenTofu manages a Resend domain or adds a
 # `resend-api-key` Secret Manager version.
 
+# Set only after adding a version of resend-webhook-secret to Secret Manager.
+resend_webhook_enabled = false
+# Publish each mailbox only after testing access and delivery.
+support_inbox_ready = false
+privacy_inbox_ready = false
+
 resend_from           = "I-PACE Owners <members@ipace-owners.org>"
 resend_reply_to       = "contact@ipace-owners.org"
 resend_asset_base_url = "https://ipace-owners.org"
