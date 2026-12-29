@@ -206,30 +206,34 @@ date: Last Modified
         <p class="journey-note">Minimum extra charging time assumes constant power with 10% losses. It excludes delays and may overlap with planned stops. We estimate energy from distance and reported consumption where kWh is absent. We do not subtract regeneration again. We assume a full start for each comparison at the selected limit. Costs assume only the extra energy is bought away from home, allowing for 10% losses and excluding fees and detours.</p>
       </details>
     </div>
-    <details data-storage hidden>
+    <details data-storage>
       <summary>Save options</summary>
-      <p id="journey-share-note" class="journey-note" data-contribution-note><strong>Help us show how the cap affects owners.</strong> Share counts of trips, days and top-ups by charge limit. We keep these separate from your account and car. Sharing again replaces your previous counts using a private code kept in this browser.</p>
-      <p id="journey-save-note" class="journey-note"><strong>Want to come back later?</strong> Save individual journeys to your account for this car. Saving privately leaves shared counts unchanged.</p>
-      <p class="journey-note">Your files, addresses, dates and times stay on this device. Shared before on another device? Use your code below first to avoid counting twice.</p>
-      <div class="journey-save-actions">
-        <button class="btn btn--primary" data-save type="button" aria-describedby="journey-share-note">Share my results</button>
-        <button class="btn btn--secondary" data-private-save type="button" aria-describedby="journey-save-note">Save Privately</button>
+      <div data-save-content hidden>
+        <p id="journey-share-note" class="journey-note" data-contribution-note><strong>Help us show how the cap affects owners.</strong> Share counts of trips, days and top-ups by charge limit. We keep these separate from your account and car. Sharing again replaces your previous counts using a private code kept in this browser.</p>
+        <p id="journey-save-note" class="journey-note"><strong>Want to come back later?</strong> Save individual journeys to your account for this car. Saving privately leaves shared counts unchanged.</p>
+        <p class="journey-note">Your files, addresses, dates and times stay on this device.</p>
+        <div data-research-option>
+          <label class="check-label"><input type="checkbox" data-research autocomplete="off"> Share driving statistics for research</label>
+          <p class="journey-note">Optional totals for five or more trips by starting country, season, border crossing and charge limit. Includes distance, duration, energy, regeneration, speed, latest battery health band and any temperature or elevation readings. Sharing again replaces earlier statistics.</p>
+          <p class="journey-note" data-research-note role="status"></p>
+        </div>
+        <div class="journey-save-actions">
+          <button class="btn btn--primary" data-save type="button" aria-describedby="journey-share-note">Share my results</button>
+          <button class="btn btn--secondary" data-private-save type="button" aria-describedby="journey-save-note">Save Privately</button>
+        </div>
+        <details data-payload>
+          <summary>Preview exactly what we’ll send</summary>
+          <p class="journey-note">This is the request body. Both choices use your sign-in token. Sharing also sends your private code in a separate header. We store a fingerprint of the code to manage your contribution.</p>
+          <label for="journey-preview-mode">Preview only</label>
+          <select id="journey-preview-mode">
+            <option value="share">Share my results</option>
+            <option value="private">Save Privately</option>
+          </select>
+          <p class="journey-note" data-payload-description></p>
+          <pre tabindex="0" aria-label="Data to send as JSON" data-payload-json></pre>
+        </details>
       </div>
-      <details data-payload>
-        <summary>Preview exactly what we’ll send</summary>
-        <p class="journey-note">This is the request body. Both choices use your sign-in token. Sharing also sends your private code in a separate header. We store a fingerprint of the code to manage your contribution.</p>
-        <label for="journey-preview-mode">Preview only</label>
-        <select id="journey-preview-mode">
-          <option value="share">Share my results</option>
-          <option value="private">Save Privately</option>
-        </select>
-        <p class="journey-note" data-payload-description></p>
-        <pre tabindex="0" aria-label="Data to send as JSON" data-payload-json></pre>
-      </details>
-    </details>
-    <details data-manage>
-      <summary>Manage shared results</summary>
-      <p class="journey-note">Keep a copy of your private code. Anyone with calculator access and this code can replace or withdraw your counts. If you lose it, we can’t find them by account. Withdraw before deleting your car or account.</p>
+      <p class="journey-note" data-code-note>Already shared on another device? Use your code first to avoid counting twice.</p>
       <div class="cluster">
         <button class="btn btn--secondary btn--sm" type="button" data-code>Use existing code</button>
         <button class="btn btn--secondary btn--sm" type="button" data-withdraw hidden>Withdraw shared results</button>
