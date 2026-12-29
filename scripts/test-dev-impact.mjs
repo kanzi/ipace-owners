@@ -171,7 +171,7 @@ try {
     await expect(page.locator('[data-saved]')).toContainText('Saved privately');
     await page.reload();
     await expect(page.locator('[data-read]')).toContainText('1 saved');
-    await page.click('[data-calculate]');
+    await page.click('[data-view-saved]');
     await page.click('[data-edit-assumptions]');
     await page.fill('#journey-range', '200');
     await page.click('[data-calculate]');

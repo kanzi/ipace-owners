@@ -195,7 +195,7 @@ vehicle registration and service/fault or Executive Office experience actions,
 and must remain source controlled.
 
 Keep I-PACE together on one line in rendered copy, including mixed case and plurals.
-Use 78ch for shared prose and 70ch for page introductions. Keep article padding outside
+Use 86ch for shared prose and 70ch for page introductions. Keep article padding outside
 the reading width and retain mobile gutters. Let update headlines fill 100% of the available header content width (within mobile gutters), wrapping naturally rather than balancing lines prematurely. Use 4.2vw fluid sizing within the existing heading tokens so the split pane accommodates “mean” or more on the first line across platform font differences. Use compact update header padding (1.5rem above, 2rem below) at all widths.
 
 Preserve the 23 December 2026 Christmas open letter to JLR at

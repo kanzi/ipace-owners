@@ -293,7 +293,7 @@ change rather than assuming it exists.
 | `POST /api/auth-diagnostics` | Public, same-origin | JSON `traceCode`, bounded `stage`, and bounded `outcome`; accept only a valid opaque support code and never accept email, Firebase tokens, URLs, exception text, or free-form client diagnostics. |
 | `POST /api/submit-join` | Optional Firebase token | `name`, `email`, required allowlisted `country`, `relationship`, `skills[]`, `consent-contact`, `consent-not-legal`, `consent-data`, and `bot-field`; save the Join record and initiate guest activation. |
 | `POST /api/submit-vehicle-basics` | Member | Optional `id` for an owned edit; otherwise `vin`, `registration`, `country`, `modelYear`, `mileage`, `ownedSince`, `firstReg`, plus optional initial `soh`, `sohDate`, `sohMileage`, `sohSource`. |
-| `GET POST DELETE /api/member/journeys` | Feature enabled and signed in | Owner-only private history, or receipt-controlled POST/DELETE of counts. |
+| `GET POST DELETE /api/member/journeys` | Feature enabled and signed in | Owner-only private history, or receipt-controlled POST/DELETE of counts and optional driving profiles. |
 | `GET /api/admin/journeys` | Feature enabled and admin | Numeric totals by distance source, numeric charge limit. |
 | `POST /api/submit-soh` | Member/vehicle owner | Optional `id` for an owned edit plus `vehicleId`, `soh`, `sohDate`, `sohMileage`, `sohSource`; maintain the vehicle compatibility value. |
 | `POST /api/upsert-service-event` | Member/vehicle and record owner | `id`, `vehicleId`, `eventType`, `occurredAt`, `mileage`, `title`, `description`, `status`, `campaigns[]`, `serviceProviderId`, `serviceProviderName`, `serviceProviderPostcode`, `serviceProviderAuthorised`, `finalFixAt`, `courtesyVehicleOffered`, `courtesyVehicleProvided`, `partsDelay`, `goodwillPayment`, `milesDrivenWhilstFaulty`, `warrantyCover`, `disputeStatus`, `executiveOfficeAcknowledgedAt`, `executiveOfficeRepliedAt`, `executiveOfficeOutcome`, `executiveOfficeSatisfied`. Derive `daysToFinalFix` server-side. For Executive Office contacts, supplied acknowledgement/reply dates must be valid, non-future, and on or after `occurredAt`. |
@@ -474,8 +474,7 @@ both the member editor and story viewing. Both environments use `public`. Only s
 `member-stories/<storyId>/<mediaId>` objects in the catalogue. Do not expose account IDs or
 filenames in URLs or captions. `all` permits signed-in members; `public`
 permits anonymous story viewing as well. Authoring and uploads always require a verified member.
-Restricted anonymous and unapproved users see the normal not-found page; Firebase Hosting's
-static shell returns HTTP 200. Signed URLs are bearer links valid for one hour.
+A restricted API must withhold story data even when the catalogue shell is visible. Signed URLs are bearer links valid for one hour.
 Optional Instagram publishing additionally uses secret `INSTAGRAM_ACCESS_TOKEN` and non-secret
 `INSTAGRAM_USER_ID`, `INSTAGRAM_GRAPH_API_VERSION`, and `INSTAGRAM_MEDIA_BASE_URL`. Absence or
 invalidity must disable publishing while leaving local preview available.
@@ -855,7 +854,20 @@ body for either action as plain text without sending it or displaying credential
 Private history includes vehicleId, revision, rows and null summary. Use numeric
 `capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
 100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
-Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+Sharing defaults to counts. An unchecked research option adds `research.profiles`
+with at least five deduplicated trips per starting country (derived locally from
+the final location component, never vehicle registration), crossBorder (null when
+unknown), season (DJF, MAM, JJA, SON across years) and capLimit. Use unknown
+for absent location or date context, including private-only history. Send trips,
+total seconds and sum/count pairs with five or more readings for metres, energyWh,
+regenWh, speedKmh, temperatureC, gainM and lossM. Only use explicit temperature
+and elevation fields, never geocode or send coordinates. Optional latestSohBand
+is the latest recorded reading rounded down to five points. Validate the strict
+schema, up to 256 groups and 30,000 trips. Do not expose individual profiles in
+admin totals. Replace the whole contribution by private code and drop research
+when sharing without opting in. No submission time in the document. Database
+metadata and logs can have timestamps. Different codes cannot be deduplicated.
+The default contribution sends `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
 extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
 when available. Recompute standard day and trip counts at a 10% reserve for sharing.
 Exclude old contributions missing this baseline. Never submit the personal slider
@@ -863,9 +875,11 @@ setting, destination counts or visit frequency. Reject extra fields. Never send 
 vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
 for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
 hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
-code alone. Store counts only, without account links. Never log codes. Keep the
+code alone. Store counts and optional grouped research without account links. Never log codes. Keep the
 code per car in localStorage and offer explicit backup, restore and confirmed
-withdrawal. Sharing replaces counts for that code. Private history changes and
+withdrawal within Save options, including without a journey import. Only show
+backup and withdrawal when a code is stored. Otherwise offer code recovery
+from another device by pasting the saved code. Sharing replaces counts for that code. Private history changes and
 vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
 across devices and possible identification via logs or rare counts. Admin totals
 count contributions, not unique cars.
@@ -966,6 +980,19 @@ Disable implicit Firebase CLI domain sync on preview deployment. The authorisati
 
 On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
 
+### Public story links
+
+Show Owners’ stories in public desktop and mobile navigation before authentication.
+Request `/api/stories` anonymously without credentials. Only retry with a member
+token if the server requires one. Keep submissions, uploads and private records
+protected. Only published stories with website consent may appear.
+Hosting serves the same HTML for the catalogue and every story slug. Give it an
+indexable Owners’ stories title, description and social card without a fixed
+canonical or og:url that would collapse shared links to the catalogue. Never bake
+member content or temporary media URLs into this HTML. Set the browser title after
+matching a published story. Show a link back to the catalogue for unavailable stories.
+Check both paths before JavaScript in deployment smoke tests.
+
 ## Instagram drafts
 
 Save unfinished work using **Save draft** in either step. The admin-only
@@ -992,3 +1019,5 @@ Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus
 button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
 under Home. Place Support (/support/) and the add/edit contact button with the other
 Account actions. Keep support messages and replies as literal text, including URLs.
+
+Reopen private journeys for the selected car with “View saved results” using current assumptions. “Add journeys” merges new exports and counts overlaps once before analysis and explicit resaving. Shared aggregates alone cannot restore individual trips. Keep private saving and sharing independent.

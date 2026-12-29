@@ -156,8 +156,22 @@ func TestJourneyAccessAndReplacement(t *testing.T) {
 	for _, field := range []string{"vehicleId", "memberId", "rows", "range", "key"} {
 		send("POST", receipt, `{"`+field+`":null,`+string(counts[1:]), 400)
 	}
+	research := sampleCounts()
+	research.Groups[0].Trips = 5
+	research.Research = &drivingResearch{Profiles: []drivingProfile{{Country: "FR", Season: "JJA", Trips: 5, Seconds: 500}}}
+	payload, _ := json.Marshal(research)
+	send("POST", receipt, strings.Replace(string(payload), `"country"`, `"gps":null,"country"`, 1), 400)
+	send("POST", receipt, string(payload), 200)
+	send("POST", receipt, string(payload), 200)
+	if len(docs) != 1 {
+		t.Fatal("duplicate contribution")
+	}
 	send("POST", receipt, string(counts), 200)
-	send("POST", receipt, string(counts), 200)
+	for _, stored := range docs {
+		if stored.Research != nil {
+			t.Fatal("opt out retained previous research")
+		}
+	}
 	send("DELETE", strings.Repeat("b", 64), "", 200)
 	if _, ok := docs[receipt]; ok || len(docs) != 1 {
 		t.Fatal("invalid receipt handling")
@@ -322,5 +336,36 @@ func TestDistanceReserveBaselines(t *testing.T) {
 	s.Returns = nil
 	if s.valid() {
 		t.Fatal("unpaired baseline")
+	}
+}
+
+func TestDrivingResearch(t *testing.T) {
+	c := sampleCounts()
+	c.Groups[0].Trips = 6
+	g := drivingProfile{Country: "GB", Season: "DJF", Trips: 6, Seconds: 720, TemperatureC: &researchMeasure{Sum: -10, Count: 5}}
+	c.Research = &drivingResearch{Profiles: []drivingProfile{g}}
+	if !c.valid() {
+		t.Fatal("valid research rejected")
+	}
+	if aggregateCounts([]journeyCounts{c})["measured"].Research != nil {
+		t.Fatal("individual research in group response")
+	}
+	for _, bad := range []func(*drivingProfile){
+		func(p *drivingProfile) { p.Country = "London" },
+		func(p *drivingProfile) { p.Season = "2026" },
+		func(p *drivingProfile) { p.Trips = 4 },
+		func(p *drivingProfile) { p.EnergyWh = &researchMeasure{Sum: 10, Count: 1} },
+		func(p *drivingProfile) { p.SpeedKmh = &researchMeasure{Sum: 5000, Count: 5} },
+	} {
+		p := g
+		bad(&p)
+		c.Research.Profiles[0] = p
+		if c.valid() {
+			t.Fatal("invalid profile accepted")
+		}
+	}
+	c.Research.Profiles = []drivingProfile{g, g}
+	if c.valid() {
+		t.Fatal("duplicate profile accepted")
 	}
 }
