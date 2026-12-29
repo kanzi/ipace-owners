@@ -199,10 +199,10 @@ The auth project deliberately records no trace, screenshot or video, and never p
 link or inbox address.
 
 To exercise a real staging story video upload after the independent magic-link check has passed, set the staging variable
-`PLAYWRIGHT_STORY_E2E_ENABLED` to `true` as well. CI reports it as **playwright-member-story**; locally use `make test-e2e-member-story`. The test uses the redacted story fixture and substitutes non-personal media fixtures for its local image and video paths. The dedicated staging-only member must have
+`PLAYWRIGHT_STORY_E2E_ENABLED` to `true` as well. Read the staging flag inside the authentication job and pass its boolean output to the story job. A job-level condition cannot read the staging environment directly. CI reports it as **playwright-member-story**; locally use `make test-e2e-member-story`. The test uses the redacted story fixture and substitutes non-personal media fixtures for its local image and video paths. The dedicated staging-only member must have
 a contact name, display name and access to member experiences
 (staging normally grants this to all members). If the test member has no vehicle, the test creates one synthetic staging vehicle. The test reuses one private draft titled
-“Automated staging story upload test”; do not submit or edit it. Each run removes the previous
+“Automated staging private media draft”. Match both title and Draft status. Never reuse a record in review. Do not submit or edit the fixture. Each run removes the previous
 media references and uploads small image and video fixtures. It records the website, truthfulness and media-copyright confirmations needed for an administrator to manually test approval and publication, but keeps the story as a private draft and does not submit or publish it. It verifies the example text and media order. Removed objects remain in the private, versioned
 story bucket because the application does not yet delete detached media; arrange periodic
 cleanup of this test account's detached objects. For local runs set `E2E_STORY_UPLOAD_ENABLED=true`
@@ -1336,7 +1336,20 @@ body for either action as plain text without sending it or displaying credential
 Private history includes vehicleId, revision, rows and null summary. Use numeric
 `capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
 100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
-Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+Sharing defaults to counts. An unchecked research option adds `research.profiles`
+with at least five deduplicated trips per starting country (derived locally from
+the final location component, never vehicle registration), crossBorder (null when
+unknown), season (DJF, MAM, JJA, SON across years) and capLimit. Use unknown
+for absent location or date context, including private-only history. Send trips,
+total seconds and sum/count pairs with five or more readings for metres, energyWh,
+regenWh, speedKmh, temperatureC, gainM and lossM. Only use explicit temperature
+and elevation fields, never geocode or send coordinates. Optional latestSohBand
+is the latest recorded reading rounded down to five points. Validate the strict
+schema, up to 256 groups and 30,000 trips. Do not expose individual profiles in
+admin totals. Replace the whole contribution by private code and drop research
+when sharing without opting in. No submission time in the document. Database
+metadata and logs can have timestamps. Different codes cannot be deduplicated.
+The default contribution sends `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
 extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
 when available. Recompute standard day and trip counts at a 10% reserve for sharing.
 Exclude old contributions missing this baseline. Never submit the personal slider
@@ -1344,9 +1357,11 @@ setting, destination counts or visit frequency. Reject extra fields. Never send 
 vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
 for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
 hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
-code alone. Store counts only, without account links. Never log codes. Keep the
+code alone. Store counts and optional grouped research without account links. Never log codes. Keep the
 code per car in localStorage and offer explicit backup, restore and confirmed
-withdrawal. Sharing replaces counts for that code. Private history changes and
+withdrawal within Save options, including without a journey import. Only show
+backup and withdrawal when a code is stored. Otherwise offer code recovery
+from another device by pasting the saved code. Sharing replaces counts for that code. Private history changes and
 vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
 across devices and possible identification via logs or rare counts. Admin totals
 count contributions, not unique cars.
@@ -1434,6 +1449,17 @@ Cost uses additional kWh times public minus home price. Charging time is a lower
 
 Show the H572 Journey Calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
 
+## Public RSS feeds
+
+Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
+Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
+published articles as the public press API and links directly to publishers.
+Link this public feed from the admin press toolbar. Never include drafts, contacts,
+notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
+and UTC publication dates. No additional storage or sign-in is needed.
+
 ## In the press
 
 Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
@@ -1443,6 +1469,19 @@ At /admin/press/ administrators can add HTTPS links, request an AI draft, review
 Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
 
 In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+### Public story links
+
+Show Owners’ stories in public desktop and mobile navigation before authentication.
+Request `/api/stories` anonymously without credentials. Only retry with a member
+token if the server requires one. Keep submissions, uploads and private records
+protected. Only published stories with website consent may appear.
+Hosting serves the same HTML for the catalogue and every story slug. Give it an
+indexable Owners’ stories title, description and social card without a fixed
+canonical or og:url that would collapse shared links to the catalogue. Never bake
+member content or temporary media URLs into this HTML. Set the browser title after
+matching a published story. Show a link back to the catalogue for unavailable stories.
+Check both paths before JavaScript in deployment smoke tests.
 
 ## Concurrent staging previews
 

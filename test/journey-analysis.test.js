@@ -380,3 +380,27 @@ test('long drives exclude unknown distances and exactly 50 miles, and handle tie
   assert.deepEqual({...home.visits},{total:4,full:0,capped:1});
   assert.equal(home.frequent,null);
 });
+
+test('research deduplicates overlapping exports and only groups country, season and cap', () => {
+  const e = context.window.ipaceJourneys;
+  const csv = ['Start date,Start time,End date,End time,Start location,End location,Distance(km),Energy Regenerated(kWh),Efficiency(kWh/100km),Temperature C,Elevation gain m,Elevation loss m',
+    ...Array.from({length:6},(_,i)=> (i+1)+'/12/2024,08:00,' + (i+1)+'/12/2024,09:00,"Private road, France","Secret place, Germany",40,1,20,-2,50,30')].join('\n');
+  const batch = parse([csv]);
+  batch.trips.forEach(t=>{ t.key = String(t.start); t.dayKey = t.day; });
+  const data = e.mergeBatches([], [batch,batch]);
+  const result = e.research(data,{capLimit:'90'},87);
+  assert.equal(result.latestSohBand,85);
+  const g = result.profiles[0];
+  assert.equal(g.country,'FR');
+  assert.equal(g.crossBorder,true);
+  assert.equal(g.season,'DJF');
+  assert.equal(g.trips,6);
+  assert.equal(g.seconds,21600);
+  assert.equal(g.temperatureC.sum,-12);
+  assert.equal(g.gainM.sum,300);
+  assert.equal(g.lossM.sum,180);
+  assert.equal(g.energyWh.sum,48000);
+  assert.equal(g.regenWh.sum,6000);
+  assert.doesNotMatch(JSON.stringify(result),/Private|Secret|2024|key|address|vehicle|user/i);
+  assert.equal(e.research({trips:data.trips.slice(0,4)}, {}, 90),undefined);
+});

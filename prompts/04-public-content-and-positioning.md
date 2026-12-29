@@ -195,7 +195,7 @@ vehicle registration and service/fault or Executive Office experience actions,
 and must remain source controlled.
 
 Keep I-PACE together on one line in rendered copy, including mixed case and plurals.
-Use 78ch for shared prose and 70ch for page introductions. Keep article padding outside
+Use 86ch for shared prose and 70ch for page introductions. Keep article padding outside
 the reading width and retain mobile gutters. Let update headlines fill 100% of the available header content width (within mobile gutters), wrapping naturally rather than balancing lines prematurely. Use 4.2vw fluid sizing within the existing heading tokens so the split pane accommodates “mean” or more on the first line across platform font differences. Use compact update header padding (1.5rem above, 2rem below) at all widths.
 
 Preserve the 23 December 2026 Christmas open letter to JLR at
@@ -517,6 +517,17 @@ Promote the group’s public Instagram profile, `https://www.instagram.com/ipace
 For the October 2026 Executive Office evidence, explain that the reports are early and self-selected, and that there is no evidence yet that individual Executive Office contact changes outcomes. Recognise members may reasonably regard repeated case-by-case review as delay or divide-and-conquer unless it produces fair, timely and lasting outcomes. Invite members to record dates, responses and outcomes in private vehicle history through the member dashboard so the group can test this claim.
 
 The 2 October JLR response update must direct members who contact the Executive Office to add a private service-history entry through the member dashboard. Ask for the date sent, acknowledgement or reply timing, offer, whether it resolved the concern, and any diagnosis or repair costs. Explain that this is how the group tests whether individual review delivers fair, timely and lasting outcomes.
+
+## Public RSS feeds
+
+Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
+Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
+published articles as the public press API and links directly to publishers.
+Link this public feed from the admin press toolbar. Never include drafts, contacts,
+notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
+and UTC publication dates. No additional storage or sign-in is needed.
 
 ## In the press
 

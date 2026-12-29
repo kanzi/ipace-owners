@@ -43,6 +43,8 @@ test('the live magic-link journey is opt-in and does not retain sensitive diagno
   assert.match(spec, /I own, or have permission to supply, uploaded media/);
   assert.match(spec, /This is true to the best of my knowledge/);
   assert.match(spec, /publication permissions and uploaded video reference/);
+  assert.match(spec, /getByText\('Draft', \{ exact: true \}\)/);
+  assert.match(spec, /story.title === title && story.status === 'draft'/);
   assert.match(spec, /timeout: 180_000/);
   assert.match(spec, /a registered member can upload and save a private story draft/);
   assert.match(spec, /data-cookie-notice/);
@@ -52,6 +54,9 @@ test('the live magic-link journey is opt-in and does not retain sensitive diagno
   assert.match(workflow, /E2E_RESEND_INBOX_STAGING/);
   assert.match(workflow, /E2E_RESEND_API_KEY_STAGING/);
   assert.match(workflow, /run: make test-e2e-auth/);
-  assert.match(workflow, /playwright-member-story:/);
+  const [auth, story] = workflow.split('  playwright-member-story:');
+  assert.match(auth, /story_enabled: \$\{\{ steps\.story-config\.outputs\.enabled \}\}/);
+  assert.match(auth, /id: story-config[\s\S]*?vars\.PLAYWRIGHT_STORY_E2E_ENABLED == 'true'[\s\S]*?enabled=\$ENABLED" >> "\$GITHUB_OUTPUT"/);
+  assert.match(story, /needs\.playwright-member-auth\.result == 'success' && needs\.playwright-member-auth\.outputs\.story_enabled == 'true'/);
   assert.match(workflow, /run: make test-e2e-member-story/);
 });

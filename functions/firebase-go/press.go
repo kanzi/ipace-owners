@@ -234,6 +234,10 @@ func pressAPI(w http.ResponseWriter, r *http.Request, admin bool) {
 				articles = append(articles, row.PressArticle)
 			}
 		}
+		if r.Pattern == "/api/press.xml" {
+			writePressFeed(w, articles)
+			return
+		}
 		writeJSON(w, 200, map[string]any{"articles": articles})
 		return
 	}

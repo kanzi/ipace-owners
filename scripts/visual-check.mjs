@@ -471,7 +471,13 @@ async function checkMemberStories(viewport, screenshotName) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
   await page.locator('[data-story-editor]').fill('A story about my I-PACE.');
+  // A late member snapshot must not replace draft text or selected media.
+  await page.evaluate(() => {
+    document.dispatchEvent(new CustomEvent('member:data'));
+  });
   await page.getByRole('button', { name: 'Insert video' }).click();
+  await expect(page.locator('[data-story-editor] video')).toHaveCount(1);
+  await expect(page.locator('[data-story-editor]')).toContainText('A story about my I-PACE.');
   await page.getByRole('button', { name: 'Preview story' }).click();
   await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-preview.png')), fullPage: true });
   await page.getByRole('button', { name: 'Close preview' }).click();
@@ -589,7 +595,7 @@ async function checkAdminMemberSearch(viewport, screenshotName) {
 
 async function checkPublicStoryCards(viewport, screenshotName) {
   const page = await browser.newPage({ viewport });
-  await page.route('**/api/member/features', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: { 'owners-stories': true } }) }));
+  await page.route('**/api/member/features', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: {} }) }));
   const stories = [
     { id: 'story-one', title: 'A long wait for repairs', displayName: 'An owner', bodyMarkdown: '## What happened\n\n![Video](story-media:clip)\n\nMy I-PACE spent months waiting for a battery repair. **The uncertainty affected our family.**\n\nMore detail follows in the full story.', media: [], evidence: {} },
     { id: 'story-two', title: 'Finding a way forward', displayName: 'Another owner', bodyMarkdown: 'We want clear communication and a lasting solution for every owner.', media: [], evidence: {} }
@@ -613,14 +619,19 @@ async function checkPublicStoryCards(viewport, screenshotName) {
 
 async function checkPublicMemberStory(viewport, screenshotName) {
   const page = await browser.newPage({ viewport });
-  await page.route('**/api/member/features', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: { 'owners-stories': true } }) }));
+  await page.route('**/api/member/features', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ features: {} }) }));
   await page.route('**/api/stories', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ stories: [{ id: 'story-1', slug: 'three-modules-story-1', title: 'Three modules and still waiting', displayName: 'Alex Owner', bodyMarkdown: '## What happened\n\nMy I-PACE needed **three battery modules** replaced. One replacement later failed again.\n\n## The impact\n\nI want a fair, timely and lasting solution.', evidence: { vehicleLabel: 'I-PACE', modelYear: '2020', serviceEventCount: 3, sohReadingCount: 2 }, media: [] }] }) }));
-  const storyPath = baseURL.startsWith('http://127.0.0.1') || baseURL.startsWith('http://localhost')
-    ? '/member-stories/?site-mode=full&story=three-modules-story-1'
-    : '/member-stories/three-modules-story-1/?site-mode=full';
-  await page.goto(baseURL + storyPath, { waitUntil: 'networkidle' });
-  await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-member-token'; document.dispatchEvent(new CustomEvent('identity:login')); });
-  await page.locator('.member-story').waitFor({ state: 'visible' });
+  const storyPath = '/member-stories/three-modules-story-1/?site-mode=full';
+  const response = await page.goto(baseURL + storyPath, { waitUntil: 'networkidle' });
+  const html = await response.text();
+  assert.match(html,/property="og:title" content="Owners’ stories/);
+  assert.match(html,/name="twitter:title" content="Owners’ stories/);
+  assert.doesNotMatch(html,/Page Not Found|property="og:url"|rel="canonical"/);
+  await expect(page).toHaveTitle(/Three modules and still waiting/);
+  const headline = page.locator('.member-story > h2:first-child');
+  await expect(headline).toHaveText('Three modules and still waiting');
+  await expect(headline).toHaveCSS('margin-top', '0px');
+  await expect(page.locator('.member-story > h2 + .lede')).toHaveText('By Alex Owner');
   await page.evaluate(() => document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; }));
   await page.getByRole('button', { name: 'Share this story' }).click();
   await page.locator('[data-story-share-options]').waitFor({ state: 'visible' });
@@ -628,6 +639,7 @@ async function checkPublicMemberStory(viewport, screenshotName) {
   await page.getByRole('button', { name: 'Copy for Instagram' }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Copy for TikTok' }).waitFor({ state: 'visible' });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
   await page.close();
 }
@@ -1025,7 +1037,10 @@ async function checkJourneyImpact(viewport) {
         writes++;
         contribution = request.postDataJSON();
         assert.deepEqual(contribution,expectedBody);
-        assert.doesNotMatch(request.postData(),/vehicle|revision|rows|key|speed|range|seconds|[a-f0-9]{32}/i);
+        assert.doesNotMatch(request.postData(),/vehicle|revision|rows|key|range|address|coordinates|timestamp|memberId|userId|[a-f0-9]{32}/i);
+        const {research, ...countsOnly} = contribution;
+        assert.doesNotMatch(JSON.stringify(countsOnly), /speed|seconds/i);
+        if (research) assert.ok(research.profiles.every(group => group.trips >= 5));
       } else {
         assert.equal(request.method(),'DELETE');
         contribution = null;
@@ -1273,6 +1288,10 @@ async function checkJourneyImpact(viewport) {
   await expect(payload).toContainText('capLimit');
   expectedBody = JSON.parse(await payload.textContent());
   assert.deepEqual(expectedBody.groups.map(g => g.capLimit),[100,90]);
+  assert.equal('research' in expectedBody,false);
+  await widget.locator('[data-research]').check();
+  await expect(widget.locator('[data-research-note]')).toContainText('No groups of five');
+  await widget.locator('[data-research]').uncheck();
   await widget.locator('#journey-preview-mode').selectOption('private');
   const privateBody = JSON.parse(await payload.textContent());
   assert.equal(privateBody.summary,null);
@@ -1293,17 +1312,26 @@ async function checkJourneyImpact(viewport) {
   await expect(payload).toBeEmpty();
   await widget.locator('[data-save]').click();
   await expect(widget.locator('[data-status]')).toContainText('Results shared');
+  await expect(widget.locator('[data-storage] [data-withdraw]')).toBeVisible();
+  await widget.locator('[data-storage]').screenshot({path:path.join(outputDir, 'journey-shared-' + viewport.width + '.png')});
   assert.equal(writes,2);
   expectedBody = privateBody;
   await widget.locator('[data-private-save]').click();
   await expect(widget.locator('[data-status]')).toContainText('Journeys saved privately');
   assert.equal(summary, null);
   assert.equal(rows.length, 3);
+  await widget.locator('[data-resume]').screenshot({path:path.join(outputDir, 'journey-resume-' + viewport.width + '.png')});
+  await widget.locator('[data-view-saved]').click();
+  await expect(widget.locator('[data-preview]')).toBeVisible();
+  assert.equal(writes, 3);
+  await widget.locator('[data-clear]').click();
+  await expect(widget.locator('[data-add-journeys]')).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
   await widget.locator('[data-remove]').click();
   await expect(widget.locator('[data-status]')).toContainText('Private journeys deleted');
   assert.ok(contribution);
-  await widget.locator('[data-manage] summary').click();
+  await widget.locator('[data-storage] > summary').click();
+  await expect(widget.locator('[data-private-save]')).toBeHidden();
   page.once('dialog', dialog => dialog.accept());
   await widget.locator('[data-withdraw]').click();
   await expect(widget.locator('[data-status]')).toContainText('withdrawn');
@@ -1330,6 +1358,26 @@ async function checkJourneyImpact(viewport) {
   await expect(home).toContainText('1 of 2 visits (50%)');
   await expect(home).not.toContainText('School');
   await widget.locator('[data-home-panel]').screenshot({path:path.join(outputDir, 'journey-home-' + viewport.width + '.png')});
+  const frenchTrips = ['Start date,Start time,End date,End time,Distance(km),Start location,End location',
+    ...[1,2,3,4,5].map(d => d + '/07/2025,08:00,' + d + '/07/2025,09:00,40,"Rue A, France","Rue B, France"')];
+  await widget.locator('#journey-files').setInputFiles({name:'country.csv',mimeType:'text/csv',buffer:Buffer.from(frenchTrips.join('\n'))});
+  await expect(widget.locator('[data-read]')).toContainText('9 unique journeys');
+  await widget.locator('[data-calculate]').click();
+  await widget.locator('[data-research]').check();
+  await widget.locator('[data-payload] summary').click();
+  await expect(payload).toContainText('profiles');
+  await widget.locator('[data-storage]').screenshot({path:path.join(outputDir, 'journey-research-' + viewport.width + '.png')});
+  expectedBody = JSON.parse(await payload.textContent());
+  assert.equal(expectedBody.research.profiles[0].country,'FR');
+  assert.equal(expectedBody.research.profiles[0].season,'JJA');
+  assert.equal(expectedBody.research.latestSohBand,75);
+  assert.doesNotMatch(JSON.stringify(expectedBody),/Rue A|2025|EXAMPLE|vehicleId|dayKey/);
+  await widget.locator('#journey-preview-mode').selectOption('private');
+  await expect(payload).not.toContainText('research');
+  await widget.locator('#journey-preview-mode').selectOption('share');
+  await widget.locator('[data-save]').click();
+  await expect(widget.locator('[data-status]')).toContainText('Results shared');
+  assert.deepEqual(contribution,expectedBody);
   await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{contributions:1, groups, returns, distanceFull, arrivalCharge10}}}));
   await page.goto(baseURL + '/admin/', {waitUntil:'networkidle'});
   await revealAdminState(page);
@@ -2038,6 +2086,7 @@ async function checkSurveyInsights(viewport, suffix) {
 
 async function checkPress(viewport) {
   const page = await browser.newPage({viewport});
+  await checkPublicContentPage('/updates/', 'Updates', viewport, 'rss-updates-' + viewport.width + '.png');
   const records = JSON.parse(fs.readFileSync('functions/firebase-go/press-seed.json', 'utf8')).map(r => ({ ...r, revision: 1 }));
   const articles = records.filter(r => r.published)
     .sort((a,b) => b.date.localeCompare(a.date) || a.publication.localeCompare(b.publication))
@@ -2269,7 +2318,34 @@ async function checkSupport(viewport) {
   await page.close();
 }
 
+async function checkMemberProgressArticle() {
+  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
+  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 390, height: 844 }, 'member-progress-update-mobile.png');
+}
+
+async function checkPageSpacing(width) {
+  const page = await browser.newPage({viewport: {width, height: 844}});
+  for (const route of ['about', 'join']) {
+    await page.goto(baseURL + '/' + route + '/?site-mode=full', {waitUntil: 'networkidle'});
+    await page.locator('.cookie-notice').evaluateAll(nodes => nodes.forEach(node => { node.hidden = true; }));
+    const header = await page.locator('.page-header').boundingBox();
+    const first = await page.locator(route === 'about' ? '.prose > h2:first-child' : '.page-header + .section > .container').boundingBox();
+    if (route === 'about') {
+      const paragraph = await page.locator('.prose > p').first().boundingBox();
+      assert.ok(paragraph.width >= Math.min(width - 32, 840), 'Use the available reading width');
+    }
+    const gap = first.y - header.y - header.height;
+    assert.ok(gap >= 16 && gap <= (width <= 390 ? 20 : 32), route + ' opening gap ' + gap);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await page.screenshot({path: path.join(outputDir, route + '-spacing-' + width + '.png')});
+  }
+  await page.close();
+}
+
 try {
+  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'spacing') {
+    for (const width of [390, 1085, 1440]) await checkPageSpacing(width);
+  }
   if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'support') {
     await checkSupport({width:1440,height:1000});
     await checkSupport({width:390,height:844});
@@ -2286,7 +2362,7 @@ try {
     await checkEarlyAccessRollout({width:1440,height:1000});
     await checkEarlyAccessRollout({width:390,height:844});
   }
-  if (['support', 'press', 'journeys', 'early-access'].includes(process.env.VISUAL_FOCUS)) {
+  if (['support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
   } else if (process.env.VISUAL_FOCUS === 'account') {
     await checkMemberAccountManagement({width:1440,height:1000},'member-account-management-desktop.png');
@@ -2296,8 +2372,7 @@ try {
       await checkPublicContentPage('/updates/jlr-hv-filings-around-the-globe/', 'JLR high-voltage battery filings around the globe', { width, height: 900 }, 'filings-' + width + '.png');
     }
   } else if (process.env.VISUAL_FOCUS === 'member-progress') {
-    await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
-    await checkPublicContentPage('/updates/member-progress-november-2026/', 'What members asked us to do next', { width: 390, height: 844 }, 'member-progress-update-mobile.png');
+    await checkMemberProgressArticle();
     console.log(`Focused member-progress visual checks passed; screenshots written to ${outputDir}`);
   } else if (process.env.VISUAL_FOCUS === 'instagram') {
     await checkInstagramCampaigns({ width: 1440, height: 1100 }, 'admin-instagram-campaigns-desktop.png');
@@ -2311,6 +2386,13 @@ try {
         await checkPublicContentPage('/?site-mode=' + mode, /10%.*range.*fair/i,
           {width, height:width === 390 ? 844 : 1000}, 'home-' + mode + '-' + width + '.png');
       }
+    }
+  } else if (process.env.VISUAL_FOCUS === 'public-stories') {
+    for (const width of [390,1440]) {
+      const viewport = {width, height:width === 390 ? 844 : 1000};
+      await checkPublicStoryCards(viewport,'stories-' + width + '.png');
+      await checkPublicMemberStory(viewport,'story-' + width + '.png');
+      await checkMemberStories(viewport,'story-editor-' + width + '.png');
     }
   } else if (process.env.VISUAL_FOCUS === 'member-experiences') {
     await checkJoinCountry({ width: 1440, height: 1000 }, 'launch', 'join-country-launch-desktop.png');
@@ -2335,8 +2417,7 @@ try {
   decemberEmailHTML = await checkCampaignEmail('TestRenderDecemberProgressEmailFixture', 'DECEMBER_PROGRESS_EMAIL_PREVIEW', 'member-progress-motorway-v7.png', 1738, 'december-progress-email');
   await checkPublicContentPage('/updates/', 'Updates', { width: 1440, height: 1000 }, 'updates-list-desktop.png');
   await checkPublicContentPage('/updates/', 'Updates', { width: 390, height: 844 }, 'updates-list-mobile.png');
-  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
-  await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 390, height: 844 }, 'member-progress-update-mobile.png');
+  await checkMemberProgressArticle();
   await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 1440, height: 1000 }, 'survey-results-update-desktop.png');
   await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 390, height: 844 }, 'survey-results-update-mobile.png');
   await checkPublicContentPage('/updates/after-our-first-jlr-meeting/', 'Our first meeting with JLR: substance must follow', { width: 1440, height: 1000 }, 'post-jlr-meeting-update-desktop.png');

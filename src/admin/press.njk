@@ -1,4 +1,5 @@
 ---
+rssFeed: /api/press.xml
 layout: base.njk
 title: Press references
 description: "Review press coverage and record contact with journalists."
@@ -20,6 +21,7 @@ pressPage: true
         <div class="press-toolbar">
           <button type="button" class="btn btn--primary" data-add>Add article</button>
           <a href="/in-the-press/">View public page</a>
+          <a href="{{ rssFeed }}">Published press RSS feed</a>
         </div>
         <div class="press-toolbar">
           <div class="cluster" role="group" aria-label="Filter references">

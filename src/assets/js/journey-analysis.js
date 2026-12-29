@@ -65,6 +65,19 @@
     return name.replace(/^\s*[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}\s+/,'').trim();
   }
 
+  var countries = new Map();
+  var regions = typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(['en-GB'], {type:'region'});
+  'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ').forEach(function (code) {
+    if (code === 'GB' || code === 'US') countries.set(code,code);
+    if (regions) countries.set(regions.of(code).toUpperCase(), code);
+  });
+  ['UK','UNITED KINGDOM','GREAT BRITAIN','ENGLAND','WALES','SCOTLAND','NORTHERN IRELAND'].forEach(name => countries.set(name,'GB'));
+  function tripCountry(value) {
+    if (typeof value !== 'string') return '';
+    var suffix = value.split(',').pop().trim().toUpperCase();
+    return countries.get(suffix) || '';
+  }
+
   function columns(row) {
     var headers = row.map(function (s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); });
     function find(pattern) { return headers.findIndex(function (s) { return pattern.test(s); }); }
@@ -82,6 +95,8 @@
       mph: find(/^average speed mph$/), kph: find(/^average speed (km h|kmh|kph)$/),
       rateMi: find(/^(efficiency|average energy consumption) kwh 100 ?(mi|miles)$/),
       rateKm: find(/^(efficiency|average energy consumption) kwh 100 ?km$/),
+      temperature: find(/^(?:average |outside |ambient )?temperature c$/),
+      gain: find(/^elevation gain m$/), loss: find(/^elevation loss m$/),
       duration: find(/^duration hh mm$/)
     };
   }
@@ -101,6 +116,7 @@
         end: instant(item.endDateInUserFormat, item.endTimeInUserFormat),
         startAddress:item.startAddress, endAddress:item.endAddress,
         origin:item.startCity || item.startAddress, destination:item.endCity || item.endAddress,
+        temperature:item.temperatureC, gain:item.elevationGainM, loss:item.elevationLossM,
         duration: item.tripDurationFormatted,
         distance: item.tripDistance,
         factor: /^(mi|miles)$/.test(unit) ? mile : /^(km|kilometres|kilometers)$/.test(unit) ? 1 : NaN,
@@ -130,6 +146,7 @@
         end: instant(row[cols.end], cols.to === cols.end ? '' : row[cols.to]),
         startAddress:row[cols.origin], endAddress:row[cols.destination],
         origin:row[cols.origin], destination:row[cols.destination],
+        temperature:row[cols.temperature], gain:row[cols.gain], loss:row[cols.loss],
         duration: row[cols.duration],
         distance: row[cols.km >= 0 ? cols.km : cols.mi],
         factor: cols.km >= 0 ? 1 : mile,
@@ -165,6 +182,12 @@
       if (start && finish) addresses.set(trip, {start:start, finish:finish});
       var from = area(record.origin), to = area(record.destination);
       if (from && to) endpoints.set(trip, {from:from, to:to});
+      trip.country = trip.country || tripCountry(record.startAddress);
+      trip.endCountry = trip.endCountry || tripCountry(record.endAddress);
+      var temp = String(record.temperature).trim();
+      if (!isFinite(trip.temperature) && /^-?\d+(?:[.,]\d+)?$/.test(temp)) trip.temperature = Number(temp.replace(',', '.'));
+      if (!isFinite(trip.gain)) trip.gain = number(record.gain);
+      if (!isFinite(trip.loss)) trip.loss = number(record.loss);
       if (!isFinite(trip.km)) trip.km = km;
       if (!isFinite(trip.speed) && record.speed <= 350) trip.speed = record.speed;
       if (!isFinite(trip.energy) && record.energy <= 500) trip.energy = record.energy;
@@ -264,6 +287,12 @@
           seen.set(trip.key, {key:trip.key, day:trip.dayKey, localDay:trip.day, savedCap:capLimits.get(trip.dayKey),
             seconds:trip.seconds, km:trip.km, energy:trip.energy, regen:trip.regen, speed:trip.speed});
         }
+        var merged = seen.get(trip.key);
+        merged.country = merged.country || trip.country;
+        merged.endCountry = merged.endCountry || trip.endCountry;
+        ['temperature','gain','loss'].forEach(function (field) {
+          if (!isFinite(merged[field])) merged[field] = trip[field];
+        });
         if (addresses.has(trip)) addresses.set(seen.get(trip.key), addresses.get(trip));
         if (!local.has(trip.key) || endpoints.has(trip)) {
           var leg = {start:trip.start, end:trip.end, record:seen.get(trip.key)};
@@ -279,6 +308,44 @@
     linkReturns(local,trips);
     return {trips:trips, duplicates:duplicates, overlap:overlap, skipped:skipped,
       needsSpeed:trips.some(function (t) { return !isFinite(t.km); })};
+  }
+
+  // Seasons are month groups across all years, independent of hemisphere.
+  function research(data, options, health) {
+    var groups = new Map(), change = instant(options.change, '00:00') / 86400000;
+    data.trips.forEach(function (trip) {
+      var time = tripTimes.get(trip);
+      var season = time ? ['DJF','MAM','JJA','SON'][Math.floor(((new Date(time.start).getUTCMonth()+1)%12)/3)] : 'unknown';
+      var capLimit = capLimitFor(trip, options, change);
+      var country = trip.country || 'unknown';
+      var crossBorder = trip.country && trip.endCountry ? trip.country !== trip.endCountry : null;
+      var key = [country,crossBorder,season,capLimit].join('/');
+      if (!groups.has(key)) groups.set(key, {country, crossBorder, season, capLimit, trips:0, seconds:0});
+      var g = groups.get(key);
+      g.trips++;
+      g.seconds += Math.round(trip.seconds);
+      function add(name, value, min, max) {
+        if (!Number.isFinite(value) || value < min || value > max) return;
+        if (!g[name]) g[name] = {sum:0, count:0};
+        g[name].sum += Math.round(value);
+        g[name].count++;
+      }
+      add('metres',trip.km*1000,0,3000000);
+      add('energyWh',trip.energy*1000,0,500000);
+      add('regenWh',trip.regen*1000,0,500000);
+      add('speedKmh',trip.speed,0,350);
+      add('temperatureC',trip.temperature,-80,70);
+      add('gainM',trip.gain,0,50000);
+      add('lossM',trip.loss,0,50000);
+    });
+    var profiles = Array.from(groups.values()).filter(g => g.trips >= 5);
+    profiles.forEach(function (g) {
+      Object.keys(g).forEach(k => { if (g[k] && g[k].count < 5) delete g[k]; });
+    });
+    if (!profiles.length) return undefined;
+    var result = {profiles};
+    if (Number.isFinite(health) && health >= 0 && health <= 100) result.latestSohBand = Math.floor(health/5)*5;
+    return result;
   }
 
   // Allowlist the wire format. Index is the one-based position in this array.
@@ -601,5 +668,5 @@
     return stats && point(stats, stats.vehiclesWithSoh, 'all-model-years') || {value:95, scope:'illustrative'};
   }
 
-  window.ipaceJourneys = {chargeGain:chargeGain, journeyAverages:journeyAverages, sohSuggestion:sohSuggestion, fullRange:fullRange, tagTrips:tagTrips, mergeBatches:mergeBatches, project:project, compareReturns:compareReturns, parse: parse, analyse: analyse, limits: limits, mile: mile};
+  window.ipaceJourneys = {research:research,chargeGain:chargeGain, journeyAverages:journeyAverages, sohSuggestion:sohSuggestion, fullRange:fullRange, tagTrips:tagTrips, mergeBatches:mergeBatches, project:project, compareReturns:compareReturns, parse: parse, analyse: analyse, limits: limits, mile: mile};
 }());

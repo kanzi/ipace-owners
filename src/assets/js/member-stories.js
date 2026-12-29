@@ -48,16 +48,19 @@
     return error && error.traceId ? message + ' (reference ' + error.traceId + ')' : message;
   }
 
+  var generation = 0;
   function load() {
+    var current = ++generation;
     var enabled = window.ipaceMemberFeatureEnabled ? window.ipaceMemberFeatureEnabled('owners-stories') : Promise.resolve(true);
     return enabled.then(function (allowed) {
       if (!allowed) return null;
       return api('/api/member/stories');
     }).then(function (data) {
-      if (!data) return;
+      if (!data || current !== generation) return;
       state = data;
       render();
     }).catch(function (error) {
+      if (current !== generation) return;
       root.innerHTML = '<div class="callout callout--warning"><p>' + esc(error.message) + '</p></div>';
     });
   }
@@ -148,6 +151,8 @@
   }
 
   function render(editing) {
+    // Opening an editor supersedes any earlier background request.
+    generation++;
     clearPreviews();
     editorSelection = null;
     removedMediaIDs = {};
@@ -521,7 +526,23 @@
     var selection = window.getSelection();
     if (editor && selection && selection.rangeCount && editor.contains(selection.anchorNode) && editor.contains(selection.focusNode)) editorSelection = selection.getRangeAt(0).cloneRange();
   });
-  document.addEventListener('member:data', load);
-  document.addEventListener('identity:login', load);
-  if (window.ipaceIdentityUser) load();
+  var memberId;
+  function resetMember() {
+    generation++;
+    clearPreviews();
+    state = null;
+    memberId = undefined;
+    root.replaceChildren();
+  }
+  function refreshMember() {
+    var uid = window.ipaceIdentityUser && window.ipaceIdentityUser.uid;
+    if (uid !== memberId) resetMember();
+    memberId = uid;
+    // Token refreshes also emit identity:login for the current member.
+    if (!root.querySelector('[data-story-form]')) load();
+  }
+  document.addEventListener('member:data', refreshMember);
+  document.addEventListener('identity:logout', resetMember);
+  document.addEventListener('identity:login', refreshMember);
+  if (window.ipaceIdentityUser) refreshMember();
 })();

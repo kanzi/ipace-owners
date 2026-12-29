@@ -148,7 +148,7 @@ shows a survey notice unless a survey is open or upcoming.
 | `POST /api/auth-diagnostics` | `AuthDiagnostics` | No, same-origin | Record bounded, PII-free passwordless lifecycle events under the opaque browser-session support code. |
 | `POST /api/submit-join` | `SubmitJoin` | Optional | Save Join submission; send email link for guests. |
 | `POST /api/submit-vehicle-basics` | `SubmitVehicleBasics` | Member | Create or edit one owned vehicle basics record; creation may include an initial SoH reading. |
-| `GET POST DELETE /api/member/journeys` | `MemberJourneys` | Feature enabled and signed in | Owner-only private history, or receipt-controlled POST/DELETE of counts. |
+| `GET POST DELETE /api/member/journeys` | `MemberJourneys` | Feature enabled and signed in | Owner-only private history, or receipt-controlled POST/DELETE of counts and optional driving profiles. |
 | `GET /api/admin/journeys` | `AdminJourneys` | Feature enabled and admin | Numeric totals by distance source, numeric charge limit. |
 | `POST /api/submit-soh` | `SubmitSOH` | Member | Create or edit an owned SoH reading after verifying vehicle ownership. |
 | `POST /api/upsert-service-event` | `UpsertServiceEvent` | Member | Add or edit an owned vehicle's service/fault timeline record. |
@@ -563,7 +563,20 @@ body for either action as plain text without sending it or displaying credential
 Private history includes vehicleId, revision, rows and null summary. Use numeric
 `capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
 100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
-Sharing sends only `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+Sharing defaults to counts. An unchecked research option adds `research.profiles`
+with at least five deduplicated trips per starting country (derived locally from
+the final location component, never vehicle registration), crossBorder (null when
+unknown), season (DJF, MAM, JJA, SON across years) and capLimit. Use unknown
+for absent location or date context, including private-only history. Send trips,
+total seconds and sum/count pairs with five or more readings for metres, energyWh,
+regenWh, speedKmh, temperatureC, gainM and lossM. Only use explicit temperature
+and elevation fields, never geocode or send coordinates. Optional latestSohBand
+is the latest recorded reading rounded down to five points. Validate the strict
+schema, up to 256 groups and 30,000 trips. Do not expose individual profiles in
+admin totals. Replace the whole contribution by private code and drop research
+when sharing without opting in. No submission time in the document. Database
+metadata and logs can have timestamps. Different codes cannot be deduplicated.
+The default contribution sends `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
 extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
 when available. Recompute standard day and trip counts at a 10% reserve for sharing.
 Exclude old contributions missing this baseline. Never submit the personal slider
@@ -571,9 +584,11 @@ setting, destination counts or visit frequency. Reject extra fields. Never send 
 vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
 for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
 hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
-code alone. Store counts only, without account links. Never log codes. Keep the
+code alone. Store counts and optional grouped research without account links. Never log codes. Keep the
 code per car in localStorage and offer explicit backup, restore and confirmed
-withdrawal. Sharing replaces counts for that code. Private history changes and
+withdrawal within Save options, including without a journey import. Only show
+backup and withdrawal when a code is stored. Otherwise offer code recovery
+from another device by pasting the saved code. Sharing replaces counts for that code. Private history changes and
 vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
 across devices and possible identification via logs or rare counts. Admin totals
 count contributions, not unique cars.
@@ -606,6 +621,17 @@ index, secret, external service, file upload or public aggregate endpoint is req
 
 App CSVs and portal JSON are local inputs only. Keep speed bands and recovered energy totals local. Exclude personal scenario settings, prices and custom reserve from the API.
 
+## Public RSS feeds
+
+Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
+Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
+published articles as the public press API and links directly to publishers.
+Link this public feed from the admin press toolbar. Never include drafts, contacts,
+notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
+and UTC publication dates. No additional storage or sign-in is needed.
+
 ## In the press
 
 Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
@@ -617,6 +643,19 @@ At /admin/press/ administrators can add HTTPS links, request an AI draft, review
 Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
 
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+### Public story links
+
+Show Owners’ stories in public desktop and mobile navigation before authentication.
+Request `/api/stories` anonymously without credentials. Only retry with a member
+token if the server requires one. Keep submissions, uploads and private records
+protected. Only published stories with website consent may appear.
+Hosting serves the same HTML for the catalogue and every story slug. Give it an
+indexable Owners’ stories title, description and social card without a fixed
+canonical or og:url that would collapse shared links to the catalogue. Never bake
+member content or temporary media URLs into this HTML. Set the browser title after
+matching a published story. Show a link back to the catalogue for unavailable stories.
+Check both paths before JavaScript in deployment smoke tests.
 
 ## Instagram drafts
 
@@ -641,3 +680,5 @@ Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus
 button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
 under Home. Place Support (/support/) and the add/edit contact button with the other
 Account actions. Keep support messages and replies as literal text, including URLs.
+
+Reopen private journeys for the selected car with “View saved results” using current assumptions. “Add journeys” merges new exports and counts overlaps once before analysis and explicit resaving. Shared aggregates alone cannot restore individual trips. Keep private saving and sharing independent.
