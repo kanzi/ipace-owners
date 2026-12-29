@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestBroadcastListAndContent(t *testing.T) {
@@ -35,8 +36,6 @@ func TestBroadcastListAndContent(t *testing.T) {
 func TestResendBroadcastImportDoesNotSendOrChangeSubscription(t *testing.T) {
 	useResendTestTransport(t, func(r *http.Request) map[string]any {
 		switch r.URL.Path {
-		case "/segments":
-			return map[string]any{"id": "segment"}
 		case "/contacts/imports":
 			if err := r.ParseMultipartForm(1 << 20); err != nil {
 				t.Fatal(err)
@@ -56,8 +55,8 @@ func TestResendBroadcastImportDoesNotSendOrChangeSubscription(t *testing.T) {
 			return nil
 		}
 	})
-	segment, job, err := importBroadcast(context.Background(), newResendEmailClient("test-key"), "name", "email\na@example.org\n")
-	if err != nil || segment != "segment" || job != "job" {
+	job, err := importBroadcast(context.Background(), newResendEmailClient("test-key"), "segment", "email\na@example.org\n")
+	if err != nil || job != "job" {
 		t.Fatal("import failed", err)
 	}
 }
@@ -107,5 +106,104 @@ func TestStagingBroadcastPreview(t *testing.T) {
 	t.Setenv("RESEND_BROADCASTS", "true")
 	if !broadcastTestOnly(0) || broadcastTestOnly(3) {
 		t.Fatal("incorrect production mode")
+	}
+}
+
+func TestReusableSegments(t *testing.T) {
+	t.Setenv("RESEND_SMALL_SEGMENT_ID", "small")
+	t.Setenv("RESEND_MEMBER_SEGMENT_ID", "large")
+	if broadcastSegment(36) != "small" || broadcastSegment(101) != "large" {
+		t.Fatal("wrong segment")
+	}
+	t.Setenv("RESEND_SMALL_SEGMENT_ID", "")
+	if broadcastSegment(36) != "" {
+		t.Fatal("unexpected fallback")
+	}
+	ctx := context.Background()
+	useResendTestTransport(t, func(r *http.Request) map[string]any {
+		if r.Method != "GET" {
+			t.Fatal(r.Method)
+		}
+		switch r.URL.Path {
+		case "/broadcasts/done":
+			return map[string]any{"status": "sent"}
+		case "/broadcasts/wait":
+			return map[string]any{"status": "queued"}
+		case "/contacts/imports/wait":
+			return map[string]any{"status": "in_progress"}
+		case "/contacts/imports/done":
+			return map[string]any{"status": "completed"}
+		default:
+			t.Fatal(r.URL.Path)
+			return nil
+		}
+	})
+	client := newResendEmailClient("test-key")
+	for _, tc := range []struct {
+		s              segmentState
+		prepare, allow bool
+	}{
+		{segmentState{}, true, true},
+		{segmentState{Busy: true}, true, false},
+		{segmentState{BroadcastID: "wait"}, true, false},
+		{segmentState{BroadcastID: "done"}, true, true},
+		{segmentState{ImportID: "wait"}, true, false},
+		{segmentState{ImportID: "done"}, true, true},
+		{segmentState{ImportID: "different"}, false, false},
+		{segmentState{ImportID: "current"}, false, true},
+		{segmentState{Busy: true, ImportID: "current"}, false, false},
+	} {
+		if err := tc.s.check(ctx, client, tc.prepare, "current"); (err == nil) != tc.allow {
+			t.Errorf("%+v: %v", tc, err)
+		}
+	}
+}
+
+func TestPruneOnlyStaleMembershipAfterPagination(t *testing.T) {
+	calls := 0
+	useResendTestTransport(t, func(r *http.Request) map[string]any {
+		calls++
+		switch calls {
+		case 1, 2:
+			if r.Method != "GET" || r.URL.Path != "/segments/seg/contacts" {
+				t.Fatal(r.URL)
+			}
+			if calls == 1 {
+				return map[string]any{"has_more": true, "data": []any{map[string]any{"id": "old", "email": "old@example.org"}}}
+			}
+			if r.URL.Query().Get("after") != "old" {
+				t.Fatal("missing cursor")
+			}
+			return map[string]any{"data": []any{map[string]any{"id": "keep", "email": "Keep@example.org", "unsubscribed": false}}}
+		case 3:
+			if r.Method != "DELETE" || r.URL.Path != "/contacts/old/segments/seg" {
+				t.Fatal(r.Method, r.URL)
+			}
+			return map[string]any{"deleted": true}
+		default:
+			t.Fatal(r.URL)
+			return nil
+		}
+	})
+	err := pruneSegment(context.Background(), newResendEmailClient("test-key"), "seg", []campaignRecipient{{Email: "keep@example.org"}})
+	if err != nil || calls != 3 {
+		t.Fatal(err, calls)
+	}
+}
+
+func TestPruneRecordsWithdrawalBeforeImport(t *testing.T) {
+	old := recordResendOptOut
+	t.Cleanup(func() { recordResendOptOut = old })
+	var withdrawn string
+	recordResendOptOut = func(_ context.Context, address string, _ time.Time) error { withdrawn = address; return nil }
+	useResendTestTransport(t, func(r *http.Request) map[string]any {
+		if r.Method != "GET" {
+			t.Fatal(r.Method)
+		}
+		return map[string]any{"data": []any{map[string]any{"email": "old@example.org", "unsubscribed": true}}}
+	})
+	err := pruneSegment(context.Background(), newResendEmailClient("test-key"), "seg", []campaignRecipient{{Email: "old@example.org"}})
+	if err == nil || withdrawn != "old@example.org" {
+		t.Fatal("unsubscribe missed")
 	}
 }

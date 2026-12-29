@@ -77,59 +77,70 @@ func broadcastPayload(input marketingMessageRequest, segment string) *resend.Cre
 	return &resend.CreateBroadcastRequest{SegmentId: segment, Name: input.Name, From: mailroute.Automated(), Subject: input.Subject, Html: marketingMessageHTML(body, input.TemplateID, broadcastUnsubscribe), Text: marketingMessageText(body, broadcastUnsubscribe), Send: true}
 }
 
-func importBroadcast(ctx context.Context, client *resend.Client, name, content string) (string, string, error) {
-	segment, err := client.Segments.CreateWithContext(ctx, &resend.CreateSegmentRequest{Name: name})
-	if err != nil || segment.Id == "" {
-		return "", "", errors.New("Could not create a Resend segment. Check Marketing access.")
-	}
+var importRejected = errors.New("Resend rejected the import. Check the API logs before preparing again.")
+
+func importBroadcast(ctx context.Context, client *resend.Client, segment, content string) (string, error) {
 	// Never set subscription status, names or custom properties.
 	job, err := client.Contacts.Imports.CreateWithContext(ctx, &resend.CreateContactImportRequest{
-		File: []byte(content), ColumnMap: map[string]any{"email": "email"}, OnConflict: "upsert", Segments: []resend.ContactImportSegment{{Id: segment.Id}},
+		File: []byte(content), ColumnMap: map[string]any{"email": "email"}, OnConflict: "upsert", Segments: []resend.ContactImportSegment{{Id: segment}},
 	})
-	if err != nil || job.Id == "" {
-		return "", "", errors.New("Resend could not import the email list. No broadcast was sent.")
+	var rejected *resend.ResendError
+	if errors.Is(err, resend.ErrRateLimit) || (errors.As(err, &rejected) && rejected.StatusCode >= 400 && rejected.StatusCode < 500 && rejected.StatusCode != 408) {
+		return "", importRejected
 	}
-	return segment.Id, job.Id, nil
+	if err != nil || job.Id == "" {
+		return "", errors.New("Import uncertain. Segment locked for review. No broadcast was sent.")
+	}
+	return job.Id, nil
 }
 
-// Verify actual addresses, not just the count. A changed audience requires a fresh segment.
-func verifySegment(ctx context.Context, client *resend.Client, segment string, audience []campaignRecipient, withdraw func(string) error) error {
-	expected := map[string]bool{}
-	for _, person := range audience {
-		expected[strings.ToLower(strings.TrimSpace(person.Email))] = true
-	}
+func segmentContacts(ctx context.Context, client *resend.Client, segment string) ([]resend.Contact, error) {
+	var contacts []resend.Contact
 	limit := 100
 	opts := &resend.ListContactsOptions{SegmentId: segment, Limit: &limit}
-	optedOut := false
 	for {
 		page, err := client.Contacts.ListWithContext(ctx, opts)
 		if err != nil {
-			return errors.New("Cannot check the Resend segment. Try again later.")
+			return nil, errors.New("Cannot check the Resend segment. Try again later.")
 		}
-		for _, contact := range page.Data {
-			address := strings.ToLower(strings.TrimSpace(contact.Email))
-			if !expected[address] {
-				return errors.New("Unexpected segment member. Prepare a fresh list.")
-			}
-			delete(expected, address)
-			if contact.Unsubscribed {
-				if err := withdraw(address); err != nil {
-					return errors.New("Cannot save an unsubscribe. No broadcast sent.")
-				}
-				optedOut = true
-			}
-		}
+		contacts = append(contacts, page.Data...)
 		if !page.HasMore {
 			break
 		}
-		if len(page.Data) == 0 {
-			return errors.New("Incomplete segment.")
+		if len(page.Data) == 0 || page.Data[len(page.Data)-1].Id == "" {
+			return nil, errors.New("Incomplete segment.")
 		}
 		opts.After = &page.Data[len(page.Data)-1].Id
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return nil, ctx.Err()
 		case <-time.After(210 * time.Millisecond):
+		}
+	}
+	return contacts, nil
+}
+
+func verifySegment(ctx context.Context, client *resend.Client, segment string, audience []campaignRecipient, withdraw func(string) error) error {
+	expected := map[string]bool{}
+	optedOut := false
+	for _, person := range audience {
+		expected[strings.ToLower(strings.TrimSpace(person.Email))] = true
+	}
+	contacts, err := segmentContacts(ctx, client, segment)
+	if err != nil {
+		return err
+	}
+	for _, contact := range contacts {
+		address := strings.ToLower(strings.TrimSpace(contact.Email))
+		if !expected[address] {
+			return errors.New("Unexpected segment member. Prepare a fresh list.")
+		}
+		delete(expected, address)
+		if contact.Unsubscribed {
+			if err := withdraw(address); err != nil {
+				return errors.New("Cannot save an unsubscribe. No broadcast sent.")
+			}
+			optedOut = true
 		}
 	}
 	if optedOut || len(expected) != 0 {
@@ -220,22 +231,44 @@ func handleBroadcast(w http.ResponseWriter, r *http.Request, input marketingMess
 		return
 	}
 	client := newResendEmailClient(strings.TrimSpace(os.Getenv("RESEND_API_KEY")))
-	if input.Confirmation == fmt.Sprintf("PREPARE %d", len(audience)) {
-		segment, job, err := importBroadcast(ctx, client, record.CampaignID+"-"+fmt.Sprint(time.Now().UnixNano()), content)
+	preparing := input.Confirmation == fmt.Sprintf("PREPARE %d", len(audience))
+	segment := broadcastSegment(len(audience))
+	if segment == "" {
+		fail("No dedicated Resend segment configured.")
+		return
+	}
+	if !preparing && (record.Status != "prepared" || record.Digest != digest || record.Segment != segment || input.ImportID != record.ImportID || record.ImportID == "") {
+		fail("Prepare and confirm the current list first.")
+		return
+	}
+	lock, err := reserveSegment(ctx, db, client, segment, preparing, record.ImportID)
+	if err != nil {
+		fail(err.Error())
+		return
+	}
+	defer lock.release()
+	if preparing {
+		if err := pruneSegment(ctx, client, segment, audience); err != nil {
+			fail(err.Error())
+			return
+		}
+		lock.hold = true
+		job, err := importBroadcast(ctx, client, segment, content)
+		if errors.Is(err, importRejected) {
+			lock.hold = false
+		}
 		if err != nil {
 			fail(err.Error())
 			return
 		}
+		lock.state = segmentState{ImportID: job}
+		lock.hold = false
 		_, err = doc.Update(ctx, []firestore.Update{{Path: "segment", Value: segment}, {Path: "importId", Value: job}, {Path: "digest", Value: digest}, {Path: "status", Value: "prepared"}, {Path: "eligible", Value: len(audience)}}, firestore.LastUpdateTime(snapshot.UpdateTime))
 		if err != nil {
 			fail("Campaign changed during preparation. Preview again.")
 			return
 		}
 		writeJSON(w, 200, map[string]any{"prepared": true, "confirmation": fmt.Sprintf("BROADCAST %d", len(audience)), "importId": job})
-		return
-	}
-	if input.Confirmation != fmt.Sprintf("BROADCAST %d", len(audience)) || record.Status != "prepared" || record.Digest != digest || record.Segment == "" || input.ImportID != record.ImportID || record.ImportID == "" {
-		fail("Prepare and confirm the current list first.")
 		return
 	}
 	job, err := client.Contacts.Imports.GetWithContext(ctx, record.ImportID)
@@ -267,11 +300,14 @@ func handleBroadcast(w http.ResponseWriter, r *http.Request, input marketingMess
 		return
 	}
 	logEvent("admin-marketing-message-send", "info", "broadcast reserved", addAuthTrace(map[string]any{"campaignId": record.CampaignID, "eligible": len(audience)}, r))
+	lock.hold = true
 	sent, err := client.Broadcasts.CreateWithContext(ctx, broadcastPayload(input, record.Segment))
 	if err != nil || sent.Id == "" {
 		fail("Submission uncertain. Check Resend. Automatic retries are blocked.")
 		return
 	}
+	lock.state = segmentState{BroadcastID: sent.Id}
+	lock.hold = false
 	_, err = doc.Update(ctx, []firestore.Update{{Path: "status", Value: "queued"}, {Path: "broadcastId", Value: sent.Id}, {Path: "remaining", Value: 0}, {Path: "updatedAt", Value: firestore.ServerTimestamp}})
 	if err != nil {
 		fail("Submitted to Resend. Ledger update failed. Do not resend.")
