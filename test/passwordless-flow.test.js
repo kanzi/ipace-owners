@@ -202,7 +202,8 @@ test('protected pages do not show login gates before auth verification completes
   assert.match(identity, /mode=signIn\|oobCode=\|apiKey=/);
   assert.match(identity, /pendingEmailLinkUrl/);
   assert.match(identity, /completePendingEmailLink/);
-  assert.match(identity, /Enter the email address that received this link to finish signing in/);
+  assert.match(identity, /showEmailConfirmation\(true\)/);
+  assert.match(identity, /'email-link-completion', 'email-required'/);
   assert.match(identity, /auth\.signInWithEmailLink\(email, pendingEmailLinkUrl\)/);
   assert.match(identity, /pendingEmailLinkUrl = '';/);
   assert.match(identity, /Request a new sign-in link using the email address that received it/);

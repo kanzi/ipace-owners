@@ -3887,6 +3887,11 @@ canvas.admin-timeline {
   margin-bottom: var(--space-4);
 }
 
+@media (max-width: 40rem) {
+  [data-auth-login-gate] { padding: var(--space-5) var(--space-4); }
+  [data-auth-login-gate] .auth-gate__icon { display: none; }
+}
+
 .auth-gate__title {
   font-size: var(--text-2xl);
   margin-bottom: var(--space-3);

@@ -2385,7 +2385,71 @@ async function checkPageSpacing(width) {
   await page.close();
 }
 
+async function checkLinkConfirmation(width) {
+  const page = await browser.newPage({viewport:{width, height:width === 390 ? 844 : 1000}});
+  const events = [];
+  let requests = 0;
+  await page.route('https://www.gstatic.com/firebasejs/**', route => route.abort());
+  await page.route('**/api/auth-diagnostics', route => {
+    events.push(route.request().postDataJSON());
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.route('**/api/send-magic-link', route => {
+    requests++;
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.addInitScript(blockStorage => {
+    if (blockStorage) {
+      Object.defineProperty(window, 'localStorage', {get() { throw new Error('Storage blocked'); }});
+    }
+    window.ipaceFirebaseConfig = {};
+    window.firebase = {
+      auth:{Auth:{Persistence:{LOCAL:'local'}}},
+      initializeApp: () => ({auth: () => ({
+        setPersistence: async () => {},
+        isSignInWithEmailLink: url => url.includes('oobCode=fixture'),
+        onIdTokenChanged: callback => callback(null),
+        signInWithEmailLink: async (email, url) => {
+          window.confirmedEmail = email;
+          if (!url.includes('oobCode=fixture') || email !== 'owner@example.org') throw new Error('Rejected');
+        }
+      })})
+    };
+  }, width === 390);
+  await page.goto(baseURL + '/member/account/?mode=signIn&oobCode=fixture', {waitUntil:'networkidle'});
+  const gate = page.locator('[data-auth-login-gate]');
+  await expect(gate.locator('h2')).toHaveText('Finish signing in');
+  await expect(gate.locator('.auth-gate__body')).toContainText('email address that received this link');
+  const submit = gate.locator('button[type=submit]');
+  await expect(submit).toHaveText('Finish signing in');
+  const notice = await page.locator('[data-cookie-notice]').boundingBox();
+  if (width === 390 && notice) {
+    const button = await submit.boundingBox();
+    assert.ok(button.y + button.height < notice.y, 'Cookie notice must leave the sign-in button clear');
+  }
+  await page.screenshot({path:path.join(outputDir, 'signin-confirm-' + width + '.png'), fullPage:true});
+  assert.ok(events.some(event => event.outcome === 'email-required'));
+  const accepted = width === 390;
+  const email = accepted ? 'owner@example.org' : 'other@example.org';
+  await gate.locator('input[type=email]').fill(email);
+  await submit.click();
+  await expect(submit).toHaveText('Email me a sign-in link');
+  assert.equal(await page.evaluate(() => window.confirmedEmail), email);
+  assert.equal(requests, 0);
+  assert.equal(new URL(page.url()).search, '');
+  await expect.poll(() => events.some(event => event.outcome === (accepted ? 'completed' : 'failed'))).toBe(true);
+  assert.doesNotMatch(JSON.stringify(events), /@|oobCode|fixture/);
+  if (!accepted) {
+    await submit.click();
+    await expect.poll(() => requests).toBe(1);
+  }
+  await page.close();
+}
+
 try {
+  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'signin') {
+    for (const width of [390, 1440]) await checkLinkConfirmation(width);
+  }
   if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'spacing') {
     for (const width of [390, 1085, 1440]) await checkPageSpacing(width);
   }
@@ -2405,7 +2469,7 @@ try {
     await checkEarlyAccessRollout({width:1440,height:1000});
     await checkEarlyAccessRollout({width:390,height:844});
   }
-  if (['support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
+  if (['signin', 'support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
   } else if (process.env.VISUAL_FOCUS === 'mail') {
     for (const width of [390, 1440]) {
