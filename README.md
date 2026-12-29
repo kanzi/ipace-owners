@@ -199,10 +199,10 @@ The auth project deliberately records no trace, screenshot or video, and never p
 link or inbox address.
 
 To exercise a real staging story video upload after the independent magic-link check has passed, set the staging variable
-`PLAYWRIGHT_STORY_E2E_ENABLED` to `true` as well. CI reports it as **playwright-member-story**; locally use `make test-e2e-member-story`. The test uses the redacted story fixture and substitutes non-personal media fixtures for its local image and video paths. The dedicated staging-only member must have
+`PLAYWRIGHT_STORY_E2E_ENABLED` to `true` as well. Read the staging flag inside the authentication job and pass its boolean output to the story job. A job-level condition cannot read the staging environment directly. CI reports it as **playwright-member-story**; locally use `make test-e2e-member-story`. The test uses the redacted story fixture and substitutes non-personal media fixtures for its local image and video paths. The dedicated staging-only member must have
 a contact name, display name and access to member experiences
 (staging normally grants this to all members). If the test member has no vehicle, the test creates one synthetic staging vehicle. The test reuses one private draft titled
-“Automated staging story upload test”; do not submit or edit it. Each run removes the previous
+“Automated staging private media draft”. Match both title and Draft status. Never reuse a record in review. Do not submit or edit the fixture. Each run removes the previous
 media references and uploads small image and video fixtures. It records the website, truthfulness and media-copyright confirmations needed for an administrator to manually test approval and publication, but keeps the story as a private draft and does not submit or publish it. It verifies the example text and media order. Removed objects remain in the private, versioned
 story bucket because the application does not yet delete detached media; arrange periodic
 cleanup of this test account's detached objects. For local runs set `E2E_STORY_UPLOAD_ENABLED=true`
@@ -1443,6 +1443,19 @@ At /admin/press/ administrators can add HTTPS links, request an AI draft, review
 Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
 
 In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+### Public story links
+
+Show Owners’ stories in public desktop and mobile navigation before authentication.
+Request `/api/stories` anonymously without credentials. Only retry with a member
+token if the server requires one. Keep submissions, uploads and private records
+protected. Only published stories with website consent may appear.
+Hosting serves the same HTML for the catalogue and every story slug. Give it an
+indexable Owners’ stories title, description and social card without a fixed
+canonical or og:url that would collapse shared links to the catalogue. Never bake
+member content or temporary media URLs into this HTML. Set the browser title after
+matching a published story. Show a link back to the catalogue for unavailable stories.
+Check both paths before JavaScript in deployment smoke tests.
 
 ## Concurrent staging previews
 

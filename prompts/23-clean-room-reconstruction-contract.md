@@ -474,8 +474,7 @@ both the member editor and story viewing. Both environments use `public`. Only s
 `member-stories/<storyId>/<mediaId>` objects in the catalogue. Do not expose account IDs or
 filenames in URLs or captions. `all` permits signed-in members; `public`
 permits anonymous story viewing as well. Authoring and uploads always require a verified member.
-Restricted anonymous and unapproved users see the normal not-found page; Firebase Hosting's
-static shell returns HTTP 200. Signed URLs are bearer links valid for one hour.
+A restricted API must withhold story data even when the catalogue shell is visible. Signed URLs are bearer links valid for one hour.
 Optional Instagram publishing additionally uses secret `INSTAGRAM_ACCESS_TOKEN` and non-secret
 `INSTAGRAM_USER_ID`, `INSTAGRAM_GRAPH_API_VERSION`, and `INSTAGRAM_MEDIA_BASE_URL`. Absence or
 invalidity must disable publishing while leaving local preview available.
@@ -954,6 +953,19 @@ Keep the staging deploy job serialised. For both Hosting passes use a staging-on
 Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
 
 On both homepages illustrate the effect of battery ageing separately from the H572 charge limit. A battery retaining 90% of original usable capacity charged to 90% gives about 81% of original capacity. Link page 2 of JLR’s US filing for the replacement-pack exclusion and ask what technical barriers prevent wider replacement for affected MY19–21 cars. Do not present universal compatibility as established. Call for JLR to fund post-warranty diagnosis of traction battery faults after H572 and explain whether a module is defective. Keep responsibility for repair costs separate.
+
+### Public story links
+
+Show Owners’ stories in public desktop and mobile navigation before authentication.
+Request `/api/stories` anonymously without credentials. Only retry with a member
+token if the server requires one. Keep submissions, uploads and private records
+protected. Only published stories with website consent may appear.
+Hosting serves the same HTML for the catalogue and every story slug. Give it an
+indexable Owners’ stories title, description and social card without a fixed
+canonical or og:url that would collapse shared links to the catalogue. Never bake
+member content or temporary media URLs into this HTML. Set the browser title after
+matching a published story. Show a link back to the catalogue for unavailable stories.
+Check both paths before JavaScript in deployment smoke tests.
 
 ## Instagram drafts
 
