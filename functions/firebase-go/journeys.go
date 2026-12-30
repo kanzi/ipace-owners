@@ -150,6 +150,12 @@ func MemberJourneys(w http.ResponseWriter, r *http.Request) {
 	if !requireMemberFeature(w, user, journeyFeature) {
 		return
 	}
+	if r.URL.Query().Has("jlr") {
+		if requireMemberFeature(w, user, jlrFeature) {
+			importJLR(w, r, user.UID)
+		}
+		return
+	}
 	if r.URL.Query().Has("contribution") {
 		submitJourneyCounts(w, r)
 		return

@@ -219,7 +219,7 @@ date: Last Modified
       <div data-save-content hidden>
         <p id="journey-share-note" class="journey-note" data-contribution-note><strong>Help us show how the cap affects owners.</strong> Share counts of trips, days and top-ups by charge limit. We keep these separate from your account and car. Sharing again replaces your previous counts using a private code kept in this browser.</p>
         <p id="journey-save-note" class="journey-note"><strong>Want to come back later?</strong> Choose Save Privately even if you’ve shared. Only a private save lets you reopen journeys for this car. Saving privately leaves shared counts unchanged.</p>
-        <p class="journey-note">Your files, addresses, dates and times stay on this device.</p>
+        <p class="journey-note">When you use files, their addresses, dates and times stay on this device.</p>
         <div data-research-option>
           <label class="check-label"><input type="checkbox" data-research autocomplete="off"> Share driving statistics for research</label>
           <p class="journey-note">Optional totals for five or more trips by starting country, season, border crossing and charge limit. Includes distance, duration, energy, regeneration, speed, latest battery health band and any temperature or elevation readings. Sharing again replaces earlier statistics.</p>
@@ -250,6 +250,24 @@ date: Last Modified
     <button class="btn btn--secondary btn--sm" data-clear type="button" hidden>Discard preview</button>
     <p data-status role="status"></p>
     <div class="journey-form">
+      <details data-jlr data-member-feature="jlr-journeys" hidden>
+        <summary>Import from JLR Data Hub</summary>
+        <div class="stack">
+          <p>Preview the last 30 days for this car. Our server checks your VIN and fetches trip times, distance, speed and energy use once. We discard locations, so we can’t match return trips from JLR alone.</p>
+          <p>Nothing is saved or shared with the group unless you choose to. You can revoke access in JLR Data Hub.</p>
+          <div class="form-group" data-jlr-check>
+            <label for="jlr-vin">VIN registered for this car</label>
+            <input type="text" id="jlr-vin" autocomplete="off" spellcheck="false" maxlength="17" required pattern="[A-HJ-NPR-Z0-9]{17}" aria-describedby="jlr-hint">
+            <span class="form-hint" id="jlr-hint">Enter all 17 characters. We don’t keep the full VIN.</span>
+          </div>
+          <div class="cluster">
+            <button type="button" class="btn btn--secondary btn--sm" data-jlr-start>Check VIN</button>
+            <a class="btn btn--primary btn--sm" data-jlr-link target="_blank" rel="noopener noreferrer" hidden>Sign in to JLR (new tab)</a>
+            <button type="button" class="btn btn--secondary btn--sm" data-jlr-cancel hidden>Cancel</button>
+          </div>
+          <p role="status" data-jlr-note></p>
+        </div>
+      </details>
       <div class="form-group journey-drop" data-drop>
         <label for="journey-files">Drop InControl files here</label>
         <p>Choose a date range in InControl and export your journeys by email. Each file holds up to 300 journeys. If you get 300, try shorter ranges. Overlap dates by a day so you don’t miss trips.</p>
@@ -314,7 +332,7 @@ date: Last Modified
         </details>
         <div class="cluster journey-actions">
           <button class="btn btn--primary" data-calculate type="button">Analyse</button>
-          <span class="form-hint">Private preview. Nothing is uploaded.</span>
+          <span class="form-hint">Private preview. Analysis runs on this device.</span>
         </div>
       </div>
     </div>

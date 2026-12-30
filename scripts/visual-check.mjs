@@ -1018,9 +1018,9 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
 async function checkJourneyImpact(viewport) {
   const page = await browser.newPage({ viewport });
   await mockMemberPresentation(page);
-  let approved = false;
+  let approved = false, jlr = false;
   await page.route('**/api/member/features', (route) => route.fulfill({
-    json: {features: {'owners-stories': true, 'incontrol-journeys': approved}}
+    json: {features: {'owners-stories': true, 'incontrol-journeys': approved, 'jlr-journeys': jlr}}
   }));
   let summary = null;
   let rows = [];
@@ -1029,6 +1029,18 @@ async function checkJourneyImpact(viewport) {
   await page.route('**/api/member/journeys**', async (route) => {
     const request = route.request();
     assert.equal(request.headers().authorization, 'Bearer visual-member-token');
+    if (request.url().includes('?jlr=')) {
+      const body = request.postDataJSON();
+      assert.equal(body.vehicleId, 'vehicle-example');
+      assert.equal(body.vin, 'X'.repeat(17));
+      if (request.url().endsWith('=start')) {
+        return route.fulfill({json:{state:'example',url:baseURL + '/member/jlr-callback/?state=example&code=sample'}});
+      }
+      assert.equal(body.state, 'example');
+      assert.equal(body.code, 'sample');
+      return route.fulfill({json:{items:[{startTime:'2026-04-04T11:00:00Z',endTime:'2026-04-04T12:00:00Z',
+        distance:{value:40,unit:'km'},energyUsed:{value:10,unit:'kWh'}}]}});
+    }
     if (request.url().endsWith('?contribution=1')) {
       const code = request.headers()['x-journey-receipt'];
       assert.match(code,/^[a-f0-9]{64}$/);
@@ -1164,6 +1176,25 @@ async function checkJourneyImpact(viewport) {
   await load;
   await expect(widget.locator('summary h2')).toContainText('H572 Journey Calculator');
   await expect(widget.locator('summary h2 span')).toBeVisible();
+  const panel = widget.locator('[data-jlr]');
+  await expect(panel).toBeHidden();
+  jlr = true;
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data', {detail:window.visualMember})));
+  await panel.locator('summary').click();
+  await panel.evaluate(el => el.scrollIntoView({block:'center'}));
+  await panel.screenshot({path:path.join(outputDir, 'jlr-vin-' + viewport.width + '.png')});
+  await panel.locator('input').fill('x'.repeat(17));
+  await panel.locator('[data-jlr-start]').click();
+  await expect(panel.locator('[data-jlr-link]')).toBeVisible();
+  await panel.evaluate(el => el.scrollIntoView({block:'center'}));
+  await panel.screenshot({path:path.join(outputDir, 'jlr-consent-' + viewport.width + '.png')});
+  await panel.locator('[data-jlr-link]').click();
+  await expect(panel.locator('[data-jlr-note]')).toContainText('Preview ready');
+  await expect(widget.locator('[data-batches]')).toContainText('JLR Data Hub');
+  assert.equal(writes,0);
+  await widget.locator('[data-file-list] summary').click();
+  await widget.getByRole('button',{name:'Remove JLR Data Hub'}).click();
+  await panel.locator('summary').click();
   await widget.screenshot({path:path.join(outputDir, 'journey-open-' + viewport.width + '.png')});
   await widget.locator('summary').first().click();
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:features')));

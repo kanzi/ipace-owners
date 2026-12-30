@@ -42,12 +42,18 @@ Depending on what you choose to provide, we may collect:
   an administrator's separate identity-verification decision.
 - Vehicle registration, country, model year, mileage, ownership dates, and the final six
   characters of a VIN.
+- **Import from JLR Data Hub** is optional. With your permission our server checks
+  the VIN against your vehicle and requests the last 30 days of journeys from JLR.
+  It passes times, distance, average speed and energy use to your browser, discards
+  coordinates and retains no full VIN or JLR tokens. Each import requires a new
+  sign-in flow. You can revoke permission in JLR Data Hub. Saving and sharing
+  require separate choices.
 - **Save Privately** links InControl journeys to your account and vehicle. If you choose this, we keep
   numbered journeys with duration, charge limit and available distance, average
   speed, energy used and energy regenerated. Keyed hashes let us match overlapping
   exports and group trips by day. We use city or address labels in your browser to
   match return journeys. We store a number linking the legs of each matched return. These records are personal data. Your original
-  files, locations, exact dates, clock times and changeover date stay on your device.
+  files and the locations, dates and times in those files stay on your device. We do not save exact trip times, locations or your changeover date.
   We can associate trips with one another and with your car.
   Delete saved journeys or the vehicle to remove these records.
 - **Share my results** sends counts of trips, days and top-ups by charge limit,

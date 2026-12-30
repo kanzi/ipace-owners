@@ -9,10 +9,13 @@ import (
 
 const journeyFeature = "incontrol-journeys"
 
-var memberFeatureNames = []string{"owners-stories", journeyFeature}
+var memberFeatureNames = []string{"owners-stories", journeyFeature, jlrFeature}
 var memberFeaturesRequireUser = requireUser
 
 func featureEnabledForUser(name string, user *firebaseUser) bool {
+	if name == jlrFeature && (user == nil || !featureEnabledForUser(journeyFeature, user) || os.Getenv("JLR_CONFIG") == "") {
+		return false
+	}
 	raw := strings.TrimSpace(os.Getenv("MEMBER_FEATURE_ACCESS"))
 	if raw == "" {
 		return false

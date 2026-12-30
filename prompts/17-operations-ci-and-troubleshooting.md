@@ -445,6 +445,26 @@ deploy needs a new qualifying workflow event after the workflow change.
 - Show desktop and mobile admin navigation only after the signed-in user's ID-token claims contain
   `admin: true` or an `admin` role. Keep server-side `AdminData` verification authoritative.
 
+## Optional JLR journey preview
+
+Require Firebase ownership and both `incontrol-journeys` and the default-off
+`jlr-journeys` role rule. Under the calculator add a separate VIN check and JLR
+consent link. POST `/api/member/journeys?jlr=start` with vehicleId and VIN,
+then `?jlr=preview` with those fields plus code and state. Verify origin, active
+vehicle and VIN HMAC both times. Bind five-minute state and PKCE to member and car.
+Use a standalone `/member/jlr-callback/` with `jlr-callback.js`, no analytics,
+no referrer, immediate query removal and same-origin BroadcastChannel handoff.
+Follow README for the external JLR Journeys client, public certificate and conditional
+Secret Manager `jlr-config:latest` binding to `JLR_CONFIG` (ClientID, Origin,
+PrivateKey). Use PS256 client assertion and DPoP only on the backend. Fetch 30 days
+of JLR journeys, at most ten pages of 100, without following redirects.
+Allowlist trip timestamps, km, km/h and kWh for private browser preview only.
+Discard coordinates and provider IDs. Never persist full VIN, code, tokens or raw
+trips. Group by browser local time. Reuse existing deduplication, separate private
+save and contribution controls. Explain server processing in privacy copy.
+Keep file imports independent and SoH unchanged. Test denied access, mock exchange,
+pagination, location exclusion and desktop/mobile consent before live validation.
+
 ## InControl privacy regression
 
 Keep the file picker, local changeover date and scenario settings outside a native
