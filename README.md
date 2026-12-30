@@ -1367,6 +1367,10 @@ day grouping and matching with file exports. Different time zones can affect
 matching. Review the preview before choosing Save Privately or Share my results.
 JLR trips alone cannot identify round trips. Do not infer battery SoH from trip energy.
 
+A personal device-code test could read UK I-PACE status and EV fields, but
+journeys returned HTTP 404. See [the pilot findings](prompts/17-operations-ci-and-troubleshooting.md#jlr-personal-pilot-findings-december-2026).
+Keep the feature off until the delegated flow has returned usable journey data.
+
 ## InControl journey impact
 
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
