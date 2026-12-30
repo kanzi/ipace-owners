@@ -1544,6 +1544,16 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
     await login('admin');
     await expect(panel).toBeVisible();
     await expect(panel.locator('[data-public-stat="vehiclesRegistered"]')).toHaveText('1,042');
+    const introductions = panel.locator(':scope > p');
+    await expect(introductions).toHaveCount(2);
+    for (const paragraph of await introductions.all()) {
+      const aligned = await paragraph.evaluate(element => {
+        const text = element.getBoundingClientRect();
+        const grid = element.nextElementSibling.getBoundingClientRect();
+        return text.left === grid.left && text.right === grid.right;
+      });
+      assert.ok(aligned, 'Evidence paragraphs should span the grid below');
+    }
   }
   if (expectedJoinedCountSize) {
     const joinedOwners = page.locator('[data-public-stat="joinedOwners"]').first();
