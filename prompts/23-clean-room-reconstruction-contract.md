@@ -668,6 +668,8 @@ and frozen headers. See prompt 17 for the audit mitigation.
 
 ## Dependency, infrastructure, and CI contract
 
+Preserve `make test-security-local` for signed-out loopback browser checks, Hosting policy verification, Go race testing and synthetic consent and cohort privacy checks. Keep `make test-go-race` and `make test-go-fuzz` in scheduled and manual Security runs. See prompt 08 for the test boundaries.
+
 - Use the current production-supported versions mandated by `AGENTS.md`, then generate and
   commit npm, Go, and OpenTofu lock/checksum files. The December 2026 baseline uses
   Node 26 LTS, Firebase CLI 16, matched Firebase app/auth compat 13.5.1, Go 1.27.5
@@ -1062,3 +1064,9 @@ For local `make infra-config`, `infra-plan` and `infra-apply`, select `ENV=stagi
 Production reserves two existing app-only Resend segments in the production workflow. Use `RESEND_SMALL_SEGMENT_ID` for up to 100 recipients and `RESEND_MEMBER_SEGMENT_ID` otherwise. Never use General, create a segment per campaign, delete contacts or reset subscriptions. PREPARE removes at most 100 stale memberships per pass, then imports eligible addresses. Repeat preparation if prompted. A newer preparation supersedes earlier confirmations for that segment. Check exact membership and consent before BROADCAST. Keep staging test-only.
 
 Serialise operations in Firestore `broadcastSegments/{segmentId}` using busy, importId and broadcastId with update-time preconditions. Wait for import completion or failure and confirmed sent status before reuse. If busy persists after a crash or uncertain response, reconcile Resend logs, imports and broadcasts against emailCampaigns before manually repairing the reservation. Never clear it solely because time passed.
+
+### Parallel PR checks
+
+Run `make test-visual` without filters locally for full coverage. Staging splits the same checks across four `VISUAL_SHARD` values (workspace, mail, admin, public), with separate screenshot artifacts. Keep Go-rendered email fixtures and their previews together. The stable `visual-check` gate requires every shard to pass unless the complete merge diff contains only explicitly allowlisted nonvisual paths in `scripts/visual-scope.mjs`. Include deletions and both sides of renames. Unknown changes run all checks. Source validation, responsive browsers and security still run.
+
+Cancel superseded read-only checks per PR and shard. Keep shared staging deployments, live member testing and cleanup globally serialised. ZAP runs alongside the live member job. Sign-in and the optional private story upload share one Chromium installation and run sequentially with the same staging inbox. Never pass staging credentials to visual shards.

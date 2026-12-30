@@ -1,3 +1,4 @@
+import { checkHostingPolicy } from './hosting-policy.mjs';
 import { checkAuthLinkRedirect } from './auth-link-redirect-smoke.mjs';
 
 const rawBaseUrl = process.env.SMOKE_BASE_URL;
@@ -36,6 +37,9 @@ async function fetchText(path) {
   const res = await fetch(target, { redirect: 'follow' });
   if (!res.ok) {
     throw new Error(`${path} returned ${res.status} from ${target}`);
+  }
+  if (baseUrl.protocol === 'https:' && ['/', '/member/account/', '/admin/marketing-messages/'].includes(path)) {
+    checkHostingPolicy(path, res.headers);
   }
   return res.text();
 }
@@ -77,6 +81,9 @@ async function main() {
   const account = await fetchText('/member/account/');
   assertIncludes(account, 'data-magic-link-form', 'account page');
   assertNotIncludes(account, 'data-identity-open', 'account page');
+
+  const admin = await fetchText('/admin/marketing-messages/');
+  assertIncludes(admin, 'data-admin-content hidden', 'signed-out admin page');
 
   const vehicle = await fetchText('/member/submit-vehicle-data/');
   assertIncludes(vehicle, 'data-magic-link-form', 'vehicle page');

@@ -74,7 +74,7 @@ test('external pull requests validate without receiving staging deployment permi
   assert.ok(validateIndex >= 0 && visualIndex > validateIndex && deployIndex > visualIndex);
   assert.match(workflow, /permissions:\n[ ]{2}contents: read\n\njobs:/);
   const trusted = 'github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 630761';
-  assert.ok(workflow.includes('  deploy-preview:\n    needs: [validate-source, visual-check]\n    if: ' + trusted + '\n'));
+  assert.ok(workflow.includes(`  deploy-preview:\n    needs: [validate-source, visual-check]\n    if: "!cancelled() && needs.validate-source.result == 'success' && needs.visual-check.result == 'success' && ${trusted}"\n`));
   assert.ok(workflow.includes("  cleanup-merged-preview:\n    if: github.event.action == 'closed' && github.event.pull_request.merged == true && " + trusted + '\n'));
   for (const environment of ['staging', 'production']) {
     assert.match(read('infra/opentofu/env/' + environment + '.tfvars.example'), /^github_owner\s*= "kanzi"$/m);
@@ -82,7 +82,7 @@ test('external pull requests validate without receiving staging deployment permi
   assert.match(workflow, /deploy-preview:[\s\S]*concurrency:\n[ ]{6}group: firebase-staging-deploy/);
   assert.match(workflow, /deploy-preview:[\s\S]*permissions:\n[ ]{6}contents: read\n[ ]{6}id-token: write\n[ ]{6}pull-requests: write/);
   assert.match(workflow, /validate-source:[\s\S]*name: Build site without deployment credentials\n[ ]{8}run: make build/);
-  assert.match(workflow, /visual-check:[\s\S]*name: Check rendered desktop and mobile states\n[ ]{8}run: make test-visual/);
+  assert.match(workflow, /visual-shard:[\s\S]*name: Check rendered desktop and mobile states\n[ ]{8}run: make test-visual/);
 });
 
 test('OpenTofu setup uses an immutable action revision', function () {
@@ -109,4 +109,28 @@ test('Dependabot groups compatible updates on a weekly schedule', function () {
   assert.match(dependabot, /go-minor-and-patch/);
   assert.match(dependabot, /github-actions:[\s\S]*patterns:/);
   assert.match(dependabot, /opentofu-minor-and-patch/);
+});
+
+test('workflow actions are pinned and PR checks avoid privileged triggers', () => {
+  const dir = '.github/workflows/';
+  for (const file of fs.readdirSync(path.join(repoRoot, dir)).filter(name => /\.ya?ml$/.test(name))) {
+    const workflow = read(dir + file);
+    assert.doesNotMatch(workflow, /\bpull_request_target\b|permissions:\s*write-all\b/, file);
+    for (const [, action] of workflow.matchAll(/^\s*(?:-\s*)?uses:\s*["']?([^\s"']+)/gm)) {
+      assert.match(action, /^(?:\.\/|[^@]+@[a-f0-9]{40}$)/, file);
+    }
+  }
+});
+
+test('Go race detection runs on schedule and manual dispatch', () => {
+  assert.match(read('.github/workflows/security.yml'), /go-race:\s+if: github.event_name == 'schedule' \|\| github.event_name == 'workflow_dispatch'[\s\S]*run: make test-go-race/);
+  assert.match(read('Makefile'), /test-go-race:[^\n]*\n\tcd functions\/firebase-go && go test -race -count=1 \.\/\.\.\./);
+});
+
+test('the local security target cannot select the live authentication project or inherit a remote URL', () => {
+  const target = read('Makefile').split('test-security-local:')[1].split('FUZZ_TIME ?=')[0];
+  assert.match(target, /E2E_BASE_URL= FIREBASE_WEB_API_KEY= LOCAL_POLICY_TEST=1 .*public-responsive\.spec\.ts/);
+  assert.doesNotMatch(target, /test-e2e-auth|test-e2e-member-story|make smoke/);
+  assert.match(target, /test-go-race[\s\S]*test-go-fuzz/);
+  assert.match(read('.github/workflows/security.yml'), /run: make test-go-fuzz/);
 });

@@ -9,6 +9,10 @@ on:
     - cron: "23 5 * * 1"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -49,6 +53,22 @@ jobs:
 
       - name: Audit reachable Go vulnerabilities
         run: make audit-go
+
+  go-race:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: functions/firebase-go/go.mod
+          cache-dependency-path: functions/firebase-go/go.sum
+
+      - name: Check concurrent Go code
+        run: make test-go-race
+      - name: Exercise consent and privacy rules with synthetic data
+        run: make test-go-fuzz
 
   codeql:
     name: CodeQL (${{ matrix.language }})

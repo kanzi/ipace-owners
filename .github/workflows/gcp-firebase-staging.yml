@@ -9,6 +9,9 @@ permissions:
 
 jobs:
   validate-source:
+    concurrency:
+      group: validate-source-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
@@ -43,8 +46,33 @@ jobs:
       - name: Build site without deployment credentials
         run: make build
 
-  visual-check:
+  visual-scope:
     if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    outputs:
+      required: ${{ steps.scope.outputs.required }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: scope
+        run: |
+          git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/visual-paths"
+          node scripts/visual-scope.mjs < "$RUNNER_TEMP/visual-paths" >> "$GITHUB_OUTPUT"
+
+  visual-shard:
+    needs: visual-scope
+    if: needs.visual-scope.outputs.required == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [workspace, mail, admin, public]
+    concurrency:
+      group: visual-${{ github.event.pull_request.number }}-${{ matrix.shard }}
+      cancel-in-progress: true
+    env:
+      VISUAL_SHARD: ${{ matrix.shard }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -53,6 +81,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        if: matrix.shard == 'mail'
+        with:
+          go-version-file: functions/firebase-go/go.mod
+          cache-dependency-path: functions/firebase-go/go.sum
 
       - name: Install dependencies
         run: make ci-install
@@ -64,15 +98,33 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: rendered-admin-checkpoints
+          name: rendered-admin-checkpoints-${{ matrix.shard }}
           path: visual-artifacts/
           if-no-files-found: error
+
+  # Keep a stable required check even when no visual inputs changed.
+  visual-check:
+    needs: [visual-scope, visual-shard]
+    if: always() && !cancelled() && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify visual coverage
+        env:
+          SCOPE: ${{ needs.visual-scope.result }}
+          REQUIRED: ${{ needs.visual-scope.outputs.required }}
+          RESULT: ${{ needs.visual-shard.result }}
+        run: |
+          test "$SCOPE" = success
+          case "$REQUIRED:$RESULT" in
+            true:success|false:skipped) echo "Visual checks satisfied" ;;
+            *) exit 1 ;;
+          esac
 
   # Only dgem (GitHub user ID 630761) can trigger same-repository previews.
   # The owner is now an organisation and cannot author pull requests.
   deploy-preview:
     needs: [validate-source, visual-check]
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 630761
+    if: "!cancelled() && needs.validate-source.result == 'success' && needs.visual-check.result == 'success' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 630761"
     runs-on: ubuntu-latest
     environment: staging
     outputs:
@@ -256,6 +308,9 @@ jobs:
   zap-preview:
     needs: deploy-preview
     if: needs.deploy-preview.result == 'success'
+    concurrency:
+      group: zap-preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -283,16 +338,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-    outputs:
-      story_enabled: ${{ steps.story-config.outputs.enabled }}
     steps:
-      # The staging variable is only available once this job starts.
-      - id: story-config
-        name: Read staging story test flag
-        env:
-          ENABLED: ${{ vars.PLAYWRIGHT_STORY_E2E_ENABLED == 'true' }}
-        run: echo "enabled=$ENABLED" >> "$GITHUB_OUTPUT"
-
       - name: Check story test configuration
         if: vars.PLAYWRIGHT_STORY_E2E_ENABLED == 'true' && vars.PLAYWRIGHT_AUTH_E2E_ENABLED != 'true'
         run: |
@@ -328,28 +374,8 @@ jobs:
           E2E_STORY_UPLOAD_ENABLED: false
         run: make test-e2e-auth
 
-  playwright-member-story:
-    needs: [deploy-preview, playwright-member-auth]
-    if: needs.deploy-preview.result == 'success' && needs.playwright-member-auth.result == 'success' && needs.playwright-member-auth.outputs.story_enabled == 'true'
-    runs-on: ubuntu-latest
-    environment: staging
-    timeout-minutes: 10
-    concurrency:
-      group: firebase-staging-deploy
-      cancel-in-progress: false
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Install dependencies
-        run: make ci-install
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
       - name: Verify a member can upload and save a private story draft
+        if: success() && vars.PLAYWRIGHT_STORY_E2E_ENABLED == 'true'
         env:
           E2E_BASE_URL: ${{ needs.deploy-preview.outputs.preview_url }}
           E2E_RESEND_API_KEY: ${{ secrets.E2E_RESEND_API_KEY_STAGING }}
