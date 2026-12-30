@@ -382,6 +382,8 @@ identity observer, magic-link completion, and gate verification. It requires an 
 `Origin` and a header code exactly matching the body code; it must never accept email, tokens,
 URLs, exception strings, or arbitrary client data.
 
+When a recognised link lacks a remembered email, including blocked storage, change the shared gate and button to “Finish signing in”. Report `email-link-completion` with outcome `email-required`. Submit the address to Firebase with that link and restore the original form after success or rejection.
+
 ## Canonical Firestore and snapshot schemas
 
 `surveys/{surveyId}` stores the administrator-managed title, public Markdown description and CTA,

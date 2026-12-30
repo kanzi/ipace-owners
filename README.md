@@ -921,6 +921,7 @@ behind the single Go `Api` Cloud Function:
   the configured Firebase-default or Admin-SDK/Resend delivery path. This lets claim-managed
   staging administrators sign in even when preview data has no copied Join record, while the
   generic browser response continues to conceal registration state.
+- When a sign-in link opens without a remembered address, **Finish signing in** asks for the recipient address. This completes the existing link even if the browser blocks local storage, provided Firebase can complete the session. A rejected link restores the fresh-link form. The `email-required` event helps support recognise this step.
 - `auth-diagnostics` records only bounded passwordless lifecycle events under an opaque,
   session-scoped support code. The code is carried through the passwordless email-link hand-off
   and attached to every authenticated API request. The shared server authorization guards log

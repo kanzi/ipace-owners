@@ -204,16 +204,42 @@
 		});
 	}
 
+	function rememberSignInEmail(email) {
+		try {
+			if (email) window.localStorage.setItem('ipaceEmailForSignIn', email);
+			else window.localStorage.removeItem('ipaceEmailForSignIn');
+		} catch {
+			// Browsers can block storage. The recipient can still confirm the address.
+		}
+	}
+
+	function showEmailConfirmation(active) {
+		document.querySelectorAll('[data-auth-login-gate] [data-confirm-copy]').forEach(function (element) {
+			if (active) {
+				element.dataset.requestCopy = element.textContent;
+				element.textContent = element.dataset.confirmCopy;
+			} else if (element.dataset.requestCopy) {
+				element.textContent = element.dataset.requestCopy;
+				delete element.dataset.requestCopy;
+			}
+		});
+	}
+
 	function completeEmailLinkIfNeeded() {
 		if (!auth || !pendingEmailLinkUrl) {
 			return Promise.resolve(false);
 		}
-		var email = window.localStorage.getItem('ipaceEmailForSignIn') || '';
+		var email = '';
+		try {
+			email = window.localStorage.getItem('ipaceEmailForSignIn') || '';
+		} catch {
+			// Use the same confirmation step as a link opened on another device.
+		}
 
 		function signInWithEmailLink(emailAddress) {
 			window.ipaceReportAuthDiagnostic('email-link-completion', 'started');
 			return auth.signInWithEmailLink(emailAddress, pendingEmailLinkUrl).then(function () {
-				window.localStorage.removeItem('ipaceEmailForSignIn');
+				rememberSignInEmail('');
 				pendingEmailLinkUrl = '';
 				window.ipaceIdentityLinkCompleted = true;
 				clearAuthQuery();
@@ -224,16 +250,14 @@
 
 		email = email.trim();
 		if (!email) {
-			setAllMagicLinkStatuses('Enter the email address that received this link to finish signing in.', 'info');
-			document.querySelectorAll('[data-magic-link-form] input[name="email"]').forEach(function (input) {
-				input.focus();
-			});
+			showEmailConfirmation(true);
+			window.ipaceReportAuthDiagnostic('email-link-completion', 'email-required');
 			return Promise.resolve(false);
 		}
 
 		return signInWithEmailLink(email).catch(function (err) {
 			console.warn('[identity.js] Email-link sign-in failed.', err);
-			window.localStorage.removeItem('ipaceEmailForSignIn');
+			rememberSignInEmail('');
 			pendingEmailLinkUrl = '';
 			window.ipaceReportAuthDiagnostic('email-link-completion', 'failed');
 			setAllMagicLinkStatuses(withAuthTrace('We could not finish sign-in with that link. Request a new sign-in link using the email address that received it.'), 'error');
@@ -248,8 +272,9 @@
 		setMagicLinkStatus(form, 'Completing sign-in...', 'info');
 		window.ipaceReportAuthDiagnostic('email-link-completion', 'started');
 		return auth.signInWithEmailLink(email, pendingEmailLinkUrl).then(function () {
-			window.localStorage.removeItem('ipaceEmailForSignIn');
+			rememberSignInEmail('');
 			pendingEmailLinkUrl = '';
+			showEmailConfirmation(false);
 			window.ipaceIdentityLinkCompleted = true;
 			clearAuthQuery();
 			window.ipaceReportAuthDiagnostic('email-link-completion', 'completed');
@@ -258,6 +283,7 @@
 		}).catch(function (err) {
 			console.warn('[identity.js] Email-link sign-in failed from form.', err);
 			pendingEmailLinkUrl = '';
+			showEmailConfirmation(false);
 			window.ipaceReportAuthDiagnostic('email-link-completion', 'failed');
 			setMagicLinkStatus(form, withAuthTrace('We could not finish sign-in with that link. Request a new sign-in link using the email address that received it.'), 'error');
 			clearAuthQuery();
@@ -394,7 +420,7 @@
 
 				if (submitBtn) submitBtn.disabled = true;
 				setMagicLinkStatus(form, 'Checking registration and requesting a sign-in link...', 'info');
-				window.localStorage.setItem('ipaceEmailForSignIn', email);
+				rememberSignInEmail(email);
 				window.ipaceReportAuthDiagnostic('magic-link-request', 'started');
 
 				fetch('/api/send-magic-link', {
@@ -474,7 +500,7 @@
 						throw new Error(data && data.error ? data.error : 'Database submission failed');
 					}
 					if (email && data.magicLinkSent && !data.signedIn) {
-						window.localStorage.setItem('ipaceEmailForSignIn', email);
+						rememberSignInEmail(email);
 					}
 					showDatabaseSaved(result, data.id);
 					showRegistrationState(result, data);

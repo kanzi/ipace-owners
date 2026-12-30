@@ -112,6 +112,7 @@ the retired hosting or Function platform.
 5. When the user opens the email link, `identity.js` completes
    `signInWithEmailLink`, stores the session locally, clears auth query parameters, and
    exposes `window.ipaceGetIdentityToken()`.
+   When the address is unavailable, the shared login gate asks for it to complete the pending link. Emit only the bounded `email-required` outcome for this step.
 6. Private API calls include `Authorization: Bearer <Firebase ID token>`.
 7. Go Functions verify Firebase ID tokens server-side. Admin endpoints require an `admin`
    custom claim or a `roles` claim containing `admin`.
