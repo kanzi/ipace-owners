@@ -3290,6 +3290,24 @@ canvas.admin-timeline {
   margin-bottom: var(--space-1);
 }
 
+.scanner-timeline {
+  list-style: none;
+  padding: 0;
+  max-height: 32rem;
+  overflow: auto;
+}
+
+.scanner-timeline li {
+  border-inline-start: 3px solid var(--color-accent);
+  background: var(--color-bg);
+  padding: var(--space-4);
+  margin-block: var(--space-3);
+}
+
+.scanner-timeline li > * { margin-block: var(--space-1); }
+.scanner-timeline button { margin-inline-end: var(--space-2); }
+.scanner-timeline details p { font-size: var(--text-sm); }
+
 .journey-widget {
   min-width: 0;
   overflow-wrap: anywhere;

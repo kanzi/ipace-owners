@@ -53,11 +53,11 @@ func TestMemberFeaturesReturnsOnlyResolvedBooleans(t *testing.T) {
 	memberFeaturesRequireUser = func(context.Context, *http.Request) (*firebaseUser, error) {
 		return &firebaseUser{UID: "preview", Claims: map[string]any{"roles": []any{"member-experiences-preview"}}}, nil
 	}
-	t.Setenv("MEMBER_FEATURE_ACCESS", `{"owners-stories":"member-experiences-preview"}`)
+	t.Setenv("MEMBER_FEATURE_ACCESS", `{"owners-stories":"member-experiences-preview","car-scanner":"member-experiences-preview"}`)
 	request := httptest.NewRequest(http.MethodGet, "/api/member/features", nil)
 	response := httptest.NewRecorder()
 	MemberFeatures(response, request)
-	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"owners-stories":true`) {
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), `"car-scanner":true`) || !strings.Contains(response.Body.String(), `"owners-stories":true`) {
 		t.Fatalf("unexpected response: status=%d body=%s", response.Code, response.Body.String())
 	}
 }
@@ -127,5 +127,20 @@ func TestStoryVisibilityRulesNeverPermitAnonymousAuthoring(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestScannerAccess(t *testing.T) {
+	member := &firebaseUser{UID: "member", Claims: map[string]any{}}
+	admin := &firebaseUser{UID: "admin", Claims: map[string]any{"admin": true}}
+	for _, rule := range []string{"{}", `{"car-scanner":"public"}`, `{"car-scanner":"off"}`} {
+		t.Setenv("MEMBER_FEATURE_ACCESS", rule)
+		if featureEnabledForUser("car-scanner", nil) || featureEnabledForUser("car-scanner", admin) {
+			t.Fatal("unexpected access with", rule)
+		}
+	}
+	t.Setenv("MEMBER_FEATURE_ACCESS", `{"car-scanner":"admin"}`)
+	if featureEnabledForUser("car-scanner", member) || !featureEnabledForUser("car-scanner", admin) {
+		t.Fatal("scanner role gate failed")
 	}
 }

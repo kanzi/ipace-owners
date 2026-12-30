@@ -135,6 +135,22 @@ date: Last Modified
   </section>
 </template>
 
+<template id="scanner-template">
+  <details class="vehicle-data-section journey-widget" data-member-feature="car-scanner" hidden>
+    <summary><h2>Car Scanner history<span>Compare battery health, fault codes and charging</span></h2></summary>
+    <p>Choose native Car Scanner recordings for this I-PACE. Include a JLR Data Hub ZIP to see the charge levels reported as full.</p>
+    <div class="form-group">
+      <label for="scanner-files">Car Scanner ZIP or .brc files and optional JLR ZIP</label>
+      <input id="scanner-files" type="file" accept=".brc,.zip,.json" multiple aria-describedby="scanner-hint">
+      <span class="form-hint" id="scanner-hint">Keep the original filenames. Select files together, up to 25 MB. Only save readings after checking the vehicle and date.</span>
+    </div>
+    <p class="journey-note">Files stay on this device. Review a reading or battery scan to fill in the relevant form below. Only the fields you save go to your account.</p>
+    <button class="btn btn--secondary btn--sm" type="button" data-clear-scanner hidden>Clear preview</button>
+    <p role="status"></p>
+    <div data-scanner-results></div>
+  </details>
+</template>
+
 <template id="journey-template">
   <details class="vehicle-data-section journey-widget">
     <summary>

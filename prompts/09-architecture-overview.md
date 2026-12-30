@@ -730,3 +730,24 @@ Serialise operations in Firestore `broadcastSegments/{segmentId}` using busy, im
 Run `make test-visual` without filters locally for full coverage. Staging splits the same checks across four `VISUAL_SHARD` values (workspace, mail, admin, public), with separate screenshot artifacts. Keep Go-rendered email fixtures and their previews together. The stable `visual-check` gate requires every shard to pass unless the complete merge diff contains only explicitly allowlisted nonvisual paths in `scripts/visual-scope.mjs`. Include deletions and both sides of renames. Unknown changes run all checks. Source validation, responsive browsers and security still run.
 
 Cancel superseded read-only checks per PR and shard. Keep shared staging deployments, live member testing and cleanup globally serialised. ZAP runs alongside the live member job. Sign-in and the optional private story upload share one Chromium installation and run sequentially with the same staging inbox. Never pass staging credentials to visual shards.
+
+### Car Scanner history
+
+The member dashboard shows Car Scanner history for the selected vehicle when
+`/api/member/features` enables `car-scanner`. It defaults off. Merge
+`"car-scanner":"admin,early-adopter"` into the appropriate
+`MEMBER_FEATURE_ACCESS_STAGING` or `MEMBER_FEATURE_ACCESS_PRODUCTION` JSON
+to pilot it. Preserve the other rules. Use `off` to withdraw access.
+
+Select one car's native Jaguar I-Pace v2 recordings with original
+`YYYY-MM-DD HH-MM-SS.brc` filenames or a Car Scanner ZIP. Optionally select
+a JLR Data Hub ZIP or its `ev_*.json` alongside them. Verify the car manually.
+`car-scanner.js` starts `scanner-worker.js` on demand using local JSZip.
+Limit selections to 100 files, 25 MB combined, 500 ZIP entries, 64 MB decoded
+and 30 seconds. Keep the preview in memory for the active vehicle only.
+Clear it on request or vehicle switch. Never upload the files or coordinates.
+
+Review one capacity SoH reading or battery inspection at a time through the
+existing forms. Only explicit saves use the authenticated, ownership-checked
+`/api/submit-soh` and `/api/upsert-service-event` routes. No new storage or
+public diagnostic feed is required. JLR full-charge observations stay local.
