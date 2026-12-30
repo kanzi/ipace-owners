@@ -136,7 +136,7 @@ p, h1, h2, h3, h4, h5, h6 {
 
   /* Layout */
   --container-max: 72rem;
-  --reading-width: 70ch;
+  --reading-width: 80ch;
   --container-narrow: 48rem;
   --container-padding: var(--space-4);
 
