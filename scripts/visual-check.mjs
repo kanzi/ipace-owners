@@ -406,6 +406,9 @@ async function checkAdminDashboard() {
   });
   await revealAdminState(page);
   await assertAdminBreadcrumb(page, 'Dashboard');
+  const intro = await page.locator('.admin-dashboard-tools-intro p').last().boundingBox();
+  const tiles = await page.locator('.admin-dashboard-grid').boundingBox();
+  assert.equal(intro.width, tiles.width, 'Admin introduction spans the tiles');
   assert.equal(await page.locator('.admin-dashboard-grid .card').count(), expectedAdminDestinations.length - 1);
   assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), expectedAdminDestinations.length - 1);
   assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), expectedAdminDestinations.length - 1);
@@ -2366,6 +2369,21 @@ async function checkMemberProgressArticle() {
   await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 390, height: 844 }, 'member-progress-update-mobile.png');
 }
 
+async function assertReadingWidth(paragraph) {
+  const {actual, expected} = await paragraph.evaluate(element => {
+    const probe = element.cloneNode(false);
+    probe.style.cssText = 'width:70ch;max-width:none;position:absolute;visibility:hidden';
+    element.after(probe);
+    const limit = probe.getBoundingClientRect().width;
+    probe.remove();
+    const parent = element.closest('.container');
+    const style = getComputedStyle(parent);
+    const available = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return {actual:element.getBoundingClientRect().width, expected:Math.min(available, limit)};
+  });
+  assert.ok(Math.abs(actual - expected) < 1, 'Prose uses up to 70ch within the gutters');
+}
+
 async function checkPageSpacing(width) {
   const page = await browser.newPage({viewport: {width, height: 844}});
   for (const route of ['about', 'join']) {
@@ -2374,14 +2392,36 @@ async function checkPageSpacing(width) {
     const header = await page.locator('.page-header').boundingBox();
     const first = await page.locator(route === 'about' ? '.prose > h2:first-child' : '.page-header + .section > .container').boundingBox();
     if (route === 'about') {
-      const paragraph = await page.locator('.prose > p').first().boundingBox();
-      assert.ok(paragraph.width >= Math.min(width - 32, 840), 'Use the available reading width');
+      await assertReadingWidth(page.locator('.prose > p').first());
     }
     const gap = first.y - header.y - header.height;
     assert.ok(gap >= 16 && gap <= (width <= 390 ? 20 : 32), route + ' opening gap ' + gap);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await page.screenshot({path: path.join(outputDir, route + '-spacing-' + width + '.png')});
   }
+  await page.goto(baseURL + '/methodology/?site-mode=full', {waitUntil:'load'});
+  await assertReadingWidth(page.locator('.prose > p').first());
+  const table = page.locator('.prose > table').first();
+  assert.equal(await table.evaluate(el => el.offsetWidth === el.parentElement.clientWidth), true);
+  await page.goto(baseURL + '/updates/90-percent-charge-limit/', {waitUntil:'load'});
+  const article = page.locator('.update-article__body');
+  assert.equal(await article.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+  if (width >= 1085) {
+    const text = await article.locator('p').first().boundingBox();
+    const data = await article.locator('table').first().boundingBox();
+    assert.ok(data.width > text.width, 'Article tables can use more space than the text');
+  }
+  await page.locator('.cookie-notice').evaluateAll(nodes => nodes.forEach(node => { node.hidden = true; }));
+  await page.screenshot({path:path.join(outputDir, 'article-width-' + width + '.png'), fullPage:true});
+  await page.goto(baseURL + '/updates/september-survey-results/', {waitUntil:'load'});
+  const chartFillsPanel = await page.locator('.survey-results').first().evaluate(chart => {
+    const panel = chart.parentElement;
+    const style = getComputedStyle(panel);
+    const available = panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return Math.abs(chart.getBoundingClientRect().width - available) < 1;
+  });
+  assert.ok(chartFillsPanel, 'Survey chart spans the available article panel');
+  assert.equal(await article.evaluate(el => el.scrollWidth <= el.clientWidth), true);
   await page.close();
 }
 
@@ -2456,6 +2496,7 @@ try {
   }
   if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'spacing') {
     for (const width of [390, 1085, 1440]) await checkPageSpacing(width);
+    if (process.env.VISUAL_FOCUS === 'spacing') await checkAdminDashboard();
   }
   if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'support') {
     await checkSupport({width:1440,height:1000});
