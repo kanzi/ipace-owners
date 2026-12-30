@@ -10,7 +10,7 @@ GOVULNCHECK_VERSION ?= v1.11.0
 GOAUDIT_TOOLCHAIN ?= go1.27.5
 INFRA_ENV_SCRIPT := scripts/infra-env.sh
 
-.PHONY: help functions check-node install ci-install dev dev-impact build clean lint lint-js lint-css lint-markdown lint-data lint-templates lint-shell lint-go lint-tofu lint-svg audit audit-node audit-go test test-node test-go test-visual test-e2e-responsive test-e2e-auth test-e2e-member-story smoke join-reengagement update-service-providers write-functions-env authorize-preview-domain deploy-functions deploy-hosting-preview delete-hosting-preview deploy-hosting-production secret-version-bootstrap infra-config infra-auth infra-init infra-workspace infra-dns-records infra-resend-dns-records infra-email-domain infra-plan infra-apply deploy-hosting-env
+.PHONY: help functions check-node install ci-install dev dev-impact build clean lint lint-js lint-css lint-markdown lint-data lint-templates lint-shell lint-go lint-tofu lint-svg audit audit-node audit-go test test-node test-go test-go-race test-go-fuzz test-security-local test-visual test-e2e-responsive test-e2e-auth test-e2e-member-story smoke join-reengagement update-service-providers write-functions-env authorize-preview-domain deploy-functions deploy-hosting-preview delete-hosting-preview deploy-hosting-production secret-version-bootstrap infra-config infra-auth infra-init infra-workspace infra-dns-records infra-resend-dns-records infra-email-domain infra-plan infra-apply deploy-hosting-env
 
 help: ## Show available make targets.
 	@awk 'BEGIN {FS = ":.*##"; printf "Available targets:\n"} /^[a-zA-Z0-9_.-]+:.*##/ {printf "  %-28s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -93,6 +93,20 @@ test-node: check-node ## Run the Node.js test suite.
 
 test-go: ## Run Go Cloud Function tests.
 	cd functions/firebase-go && go test ./...
+
+test-security-local: check-node ## Run local security policy, signed-out browser, Go race and privacy checks.
+	node --test test/hosting-policy.test.js test/security-workflow.test.js
+	E2E_BASE_URL= FIREBASE_WEB_API_KEY= LOCAL_POLICY_TEST=1 ./node_modules/.bin/playwright test tests/public-responsive.spec.ts --grep 'signed-out visitors' --trace off
+	$(MAKE) test-go-race
+	$(MAKE) test-go-fuzz
+
+FUZZ_TIME ?= 30s
+test-go-fuzz: ## Exercise privacy rules with generated synthetic data.
+	cd functions/firebase-go && go test -run='^$$' -fuzz='^FuzzCampaignConsent$$' -fuzztime=$(FUZZ_TIME) -parallel=2 .
+	cd functions/firebase-go && go test -run='^$$' -fuzz='^FuzzPublicCohortPrivacy$$' -fuzztime=$(FUZZ_TIME) -parallel=2 .
+
+test-go-race: ## Run Go tests with the race detector.
+	cd functions/firebase-go && go test -race -count=1 ./...
 
 test-visual: check-node ## Render deterministic desktop/mobile admin states with installed Chrome.
 	node scripts/run-visual-check.mjs

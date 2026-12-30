@@ -666,6 +666,8 @@ and frozen headers. See prompt 17 for the audit mitigation.
 
 ## Dependency, infrastructure, and CI contract
 
+Preserve `make test-security-local` for signed-out loopback browser checks, Hosting policy verification, Go race testing and synthetic consent and cohort privacy checks. Keep `make test-go-race` and `make test-go-fuzz` in scheduled and manual Security runs. See prompt 08 for the test boundaries.
+
 - Use the current production-supported versions mandated by `AGENTS.md`, then generate and
   commit npm, Go, and OpenTofu lock/checksum files. The December 2026 baseline uses
   Node 26 LTS, Firebase CLI 16, matched Firebase app/auth compat 13.5.1, Go 1.27.5
