@@ -1,6 +1,6 @@
 # Evidence Dashboard and Methodology Prompt
 
-Implement or refine the public evidence dashboard and methodology pages.
+Implement or refine the admin evidence dashboard and public methodology pages.
 
 ## Goal
 
@@ -9,9 +9,10 @@ illustrative figures as real data.
 
 ## Evidence dashboard
 
+- Align introductory paragraphs with both edges of the statistics and chart grids on desktop and mobile. Keep the usual reading width elsewhere.
+
 - Present anonymised aggregate statistics only.
-- Read the generated public statistics snapshot through `GET /api/public-stats`; do not
-  query canonical member records from the browser.
+- The admin-only Evidence Dashboard at `/evidence-dashboard/` uses `GET /api/admin/evidence` with a verified Firebase admin token and private, no-store responses. Link it only from Admin. Keep mileage, combined cohorts and distributions as empty arrays on the public v7 endpoint. Retain totals and model-year estimates for public summaries and the journey calculator.
 - Show only metrics supported by fields currently collected. Use a clear "Not collected"
   state where a value has no eligible observations, and do not render sample percentages.
 - Include owners contributing data, cars registered, cars with eligible SoH, latest reported SoH

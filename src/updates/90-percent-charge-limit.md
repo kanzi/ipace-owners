@@ -93,7 +93,7 @@ A gap in your records doesn’t prove you charged. This comparison uses the orig
 
 ## Battery ageing and the recall limit are separate
 
-Our [Evidence Dashboard](/evidence-dashboard/) gives us a better starting point than a guess. At 14:28 UTC on 26 December 2026, it recorded 314 eligible State of Health readings from 300 of the 1,735 registered cars. Using the latest reading per car, the mean was **88.5%**.
+Our [owner evidence](/methodology/) gives us a better starting point than a guess. At 14:28 UTC on 26 December 2026, we had 314 eligible State of Health readings from 300 of the 1,735 registered cars. Using the latest reading per car, the mean was **88.5%**.
 
 | Latest reported SoH | Cars | Share of cars with readings |
 | --- | ---: | ---: |

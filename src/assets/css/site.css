@@ -1388,6 +1388,10 @@ a.site-context-nav__section:focus-visible {
   max-width: none;
 }
 
+[data-admin-evidence] [data-admin-content] > p {
+  max-width: none;
+}
+
 /* Stat card */
 .stat-card {
   background: var(--color-surface);

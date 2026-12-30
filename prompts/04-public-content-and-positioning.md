@@ -508,7 +508,7 @@ offer a downloadable sample Excel workbook generated with fictional data only.
 
 - Run `make build`.
 - Check that every page has front matter with `layout`, `title`, and `description`.
-- Check links among Join, Submit Vehicle Data, Evidence Dashboard, FAQ, Methodology, Privacy, and Terms.
+- Check links among Join, Submit Vehicle Data, FAQ, Methodology, Privacy, and Terms.
 
 ## Instagram discovery
 
@@ -562,8 +562,7 @@ Include the dated 26 December 14:28 UTC snapshot from the public Evidence Dashbo
 self-reported, consented and across-model-year sample limitations; 95% is deliberately favourable,
 90% is closer to the reported mean. Embed the shared live SoH-summary partial with latest
 eligible car count, reading count, mean, median and repeated mode(s) from the public API,
-labelled separately from the dated snapshot. Link the Evidence Dashboard for mileage, model-year
-and combined cohorts; keep the fixed journey example. Label the calculation illustrative and
+labelled separately from the dated snapshot. Link the methodology and keep the fixed journey example. Label the calculation illustrative and
 never apply degradation or cap twice. At 95% SoH the 10% charge reserve flags one new\ntop-up; at 90% SoH both need charging (8.7 kWh capped vs 1.8 kWh unrestricted), not because the cap has no impact.\nState the 90% versus 81% of unrestricted usable energy round-trip threshold; distinguish fixed charge reserves from distance reserves. Distinguish estimates
 from recorded charging stops and guaranteed usable distance. Explain the handbook-documented
 Low Power Mode and 10% warning, not a 10-mile threshold; distinguish unverified owner

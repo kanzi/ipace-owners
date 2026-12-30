@@ -970,8 +970,8 @@ behind the single Go `Api` Cloud Function:
   public reporting. The latest eligible SoH reading per car supplies the mean, median, all tied
   repeated modes and mode frequency; fixed measurement-mileage/model-year/combined cohorts publish
   count, mean and median only with at least ten eligible cars. Approximate median age uses the
-  measurement year minus model year, only for groups with ten age estimates. The Evidence Dashboard
-  and journey article use the same versioned aggregate API; no individual readings are exposed.
+  measurement year minus model year, only for groups with ten age estimates.
+- The admin-only Evidence Dashboard at `/evidence-dashboard/` uses `GET /api/admin/evidence` with a verified Firebase admin token and private, no-store responses. Link it only from Admin. Keep mileage, combined cohorts and distributions as empty arrays on the public v7 endpoint. Retain totals and model-year estimates for public summaries and the journey calculator.
 
 Member/account JSON snapshots are regenerated after signed-in Join, vehicle, SoH, and
 service-event changes, written to Firestore and optionally Cloud Storage, then served only

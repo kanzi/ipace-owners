@@ -2,6 +2,7 @@ package ipace
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -228,5 +229,46 @@ func TestComputeServiceEventStatsNormalisesProvidersAndUsesVerifiedDates(t *test
 	canonical := byProvider["Canonical Provider"]
 	if canonical.EventCount != 2 || canonical.DurationCount != 2 || canonical.MedianDays == nil || *canonical.MedianDays != 6 {
 		t.Fatalf("canonical=%#v providers=%#v", canonical, stats.ProviderAggregates)
+	}
+}
+
+func TestEvidenceDashboardAccess(t *testing.T) {
+	original := adminStatsRequireAdmin
+	t.Cleanup(func() { adminStatsRequireAdmin = original })
+	for _, code := range []int{401, 403} {
+		if code == 403 {
+			adminStatsRequireAdmin = func(context.Context, *http.Request) (*firebaseUser, error) {
+				return nil, authorizationFailure(http.StatusForbidden, "Admin role required", errors.New("member"))
+			}
+		}
+		w := httptest.NewRecorder()
+		routeAPI(w, httptest.NewRequest("GET", "/api/admin/evidence", nil))
+		if w.Code != code || w.Header().Get("Cache-Control") != "private, no-store" {
+			t.Fatalf("status %d cache %q", w.Code, w.Header().Get("Cache-Control"))
+		}
+	}
+}
+
+func TestEvidenceDashboardProjection(t *testing.T) {
+	group := []publicSOHCohort{{Label: "cohort", Count: 10}}
+	distribution := []publicDistributionBucket{{Label: "cars", Count: 10}}
+	snapshot := publicStatsSnapshot{VehiclesRegistered: 10, SOHByMileage: group, SOHByModelYear: group, SOHByModelYearAndMileage: group, SOHDistribution: distribution, ModelYearDistribution: distribution}
+	for _, admin := range []bool{false, true} {
+		w := httptest.NewRecorder()
+		writeEvidenceSnapshot(w, snapshot, admin)
+		var got publicStatsSnapshot
+		if err := json.NewDecoder(w.Body).Decode(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got.VehiclesRegistered != 10 || len(got.SOHByModelYear) != 1 {
+			t.Fatal("shared stats missing")
+		}
+		want := 0
+		if admin {
+			want = 1
+		}
+		if len(got.SOHByMileage) != want || len(got.SOHByModelYearAndMileage) != want || len(got.SOHDistribution) != want || len(got.ModelYearDistribution) != want || got.SOHByMileage == nil {
+			t.Fatal("incorrect breakdown visibility")
+		}
 	}
 }
