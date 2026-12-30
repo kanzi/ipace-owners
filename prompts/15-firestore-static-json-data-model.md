@@ -6,7 +6,7 @@ member/account pages, admin review data, or public evidence statistics.
 ## Goal
 
 Use Cloud Firestore as the canonical source for structured data. Generate JSON snapshots
-after writes so member pages and public dashboards avoid repeated canonical-store reads.
+after writes so member pages and aggregate views avoid repeated canonical-store reads.
 
 ## Canonical Data Store
 

@@ -38,6 +38,7 @@ const expectedAdminDestinations = [
   '/admin/support/',
   '/admin/members/',
   '/admin/stats/',
+  '/evidence-dashboard/',
   '/admin/member-stories/',
   '/admin/press/',
   '/admin/outreach/',
@@ -413,7 +414,7 @@ async function checkAdminDashboard() {
   assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), expectedAdminDestinations.length - 1);
   assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), expectedAdminDestinations.length - 1);
   assert.deepEqual(await page.locator('.admin-dashboard-grid .btn').allTextContents(), [
-    'Open Support', 'Manage members', 'View statistics', 'Review experiences', 'Manage coverage', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
+    'Open Support', 'Manage members', 'View statistics', 'Review evidence', 'Review experiences', 'Manage coverage', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
   ]);
   assert.deepEqual(await page.locator('.admin-dashboard-grid a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), expectedAdminDestinations.slice(1));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
@@ -1487,7 +1488,14 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
 
 async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMemberCta = false, publicStatsOverrides = {}, expectedJoinedCountSize = '') {
   const page = await browser.newPage({ viewport });
-  await page.route('**/api/public-stats?v=7', (route) => route.fulfill({
+  const isEvidence = url.startsWith('/evidence-dashboard/');
+  let authorized = false;
+  await page.route(isEvidence ? '**/api/admin/evidence' : '**/api/public-stats?v=7', (route) => {
+    if (isEvidence) {
+      assert.equal(route.request().headers().authorization, 'Bearer visual-token');
+      if (!authorized) return route.fulfill({status:403, json:{}});
+    }
+    return route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify(Object.assign({
       schemaVersion: 7,
@@ -1520,8 +1528,36 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
         { label: '2021', count: 102 }
       ]
     }, publicStatsOverrides))
-  }));
+    });
+  });
   await page.goto(baseURL + url, { waitUntil: 'networkidle' });
+  if (isEvidence) {
+    const panel = page.locator('[data-admin-content]');
+    await expect(page.locator('[data-auth-login-gate]')).toBeVisible();
+    await expect(panel).toBeHidden();
+    const login = uid => page.evaluate(id => {
+      window.ipaceIdentityUser = {uid:id};
+      window.ipaceGetIdentityToken = async () => 'visual-token';
+      document.dispatchEvent(new CustomEvent('identity:login'));
+    }, uid);
+    await login('member');
+    await expect(page.locator('[data-admin-only-gate]')).toBeVisible();
+    await expect(panel).toBeHidden();
+    authorized = true;
+    await login('admin');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('[data-public-stat="vehiclesRegistered"]')).toHaveText('1,042');
+    const introductions = panel.locator(':scope > p');
+    await expect(introductions).toHaveCount(2);
+    for (const paragraph of await introductions.all()) {
+      const aligned = await paragraph.evaluate(element => {
+        const text = element.getBoundingClientRect();
+        const grid = element.nextElementSibling.getBoundingClientRect();
+        return text.left === grid.left && text.right === grid.right;
+      });
+      assert.ok(aligned, 'Evidence paragraphs should span the grid below');
+    }
+  }
   if (expectedJoinedCountSize) {
     const joinedOwners = page.locator('[data-public-stat="joinedOwners"]').first();
     await joinedOwners.waitFor({ state: 'visible' });
@@ -2516,6 +2552,10 @@ try {
   }
   if (['signin', 'support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
+  } else if (process.env.VISUAL_FOCUS === 'evidence') {
+    await checkAdminDashboard();
+    await checkPublicEvidenceCounters('/evidence-dashboard/', {width:1440,height:1000}, 'evidence-dashboard-desktop.png');
+    await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', {width:390,height:844}, 'evidence-dashboard-mobile.png');
   } else if (process.env.VISUAL_FOCUS === 'mail') {
     for (const width of [390, 1440]) {
       const viewport = { width, height: width === 390 ? 844 : 1000 };
