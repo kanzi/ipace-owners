@@ -74,7 +74,7 @@ test('external pull requests validate without receiving staging deployment permi
   assert.ok(validateIndex >= 0 && visualIndex > validateIndex && deployIndex > visualIndex);
   assert.match(workflow, /permissions:\n[ ]{2}contents: read\n\njobs:/);
   const trusted = 'github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.id == 630761';
-  assert.ok(workflow.includes('  deploy-preview:\n    needs: [validate-source, visual-check]\n    if: ' + trusted + '\n'));
+  assert.ok(workflow.includes(`  deploy-preview:\n    needs: [validate-source, visual-check]\n    if: "!cancelled() && needs.validate-source.result == 'success' && needs.visual-check.result == 'success' && ${trusted}"\n`));
   assert.ok(workflow.includes("  cleanup-merged-preview:\n    if: github.event.action == 'closed' && github.event.pull_request.merged == true && " + trusted + '\n'));
   for (const environment of ['staging', 'production']) {
     assert.match(read('infra/opentofu/env/' + environment + '.tfvars.example'), /^github_owner\s*= "kanzi"$/m);
@@ -82,7 +82,7 @@ test('external pull requests validate without receiving staging deployment permi
   assert.match(workflow, /deploy-preview:[\s\S]*concurrency:\n[ ]{6}group: firebase-staging-deploy/);
   assert.match(workflow, /deploy-preview:[\s\S]*permissions:\n[ ]{6}contents: read\n[ ]{6}id-token: write\n[ ]{6}pull-requests: write/);
   assert.match(workflow, /validate-source:[\s\S]*name: Build site without deployment credentials\n[ ]{8}run: make build/);
-  assert.match(workflow, /visual-check:[\s\S]*name: Check rendered desktop and mobile states\n[ ]{8}run: make test-visual/);
+  assert.match(workflow, /visual-shard:[\s\S]*name: Check rendered desktop and mobile states\n[ ]{8}run: make test-visual/);
 });
 
 test('OpenTofu setup uses an immutable action revision', function () {
