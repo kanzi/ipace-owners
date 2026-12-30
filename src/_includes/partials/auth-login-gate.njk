@@ -7,12 +7,12 @@
 
   <div class="auth-gate" data-auth-login-gate hidden>
     <div class="auth-gate__icon" aria-hidden="true">🔒</div>
-    <h2 class="auth-gate__title">{{ title }}</h2>
-    <p class="auth-gate__body">{{ body }}</p>
+    <h2 class="auth-gate__title" data-confirm-copy="Finish signing in">{{ title }}</h2>
+    <p class="auth-gate__body" data-confirm-copy="Enter the email address that received this link to finish signing in. You don’t need a new link.">{{ body }}</p>
     <form class="magic-link-form" method="POST" action="/api/send-magic-link" data-magic-link-form>
       <label for="{{ inputId }}">Email address</label>
       <input id="{{ inputId }}" name="email" type="email" autocomplete="email" required>
-      <button class="btn btn--primary full-width" type="submit">Email me a sign-in link</button>
+      <button class="btn btn--primary full-width" type="submit" data-confirm-copy="Finish signing in">Email me a sign-in link</button>
       <p class="form-hint" data-magic-link-status role="status" aria-live="polite"></p>
     </form>
     <button class="btn btn--secondary btn--sm" type="button" data-report-bug>Report a sign-in problem</button>

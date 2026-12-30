@@ -320,6 +320,7 @@ var authDiagnosticStages = map[string]bool{
 }
 
 var authDiagnosticOutcomes = map[string]bool{
+	"email-required":             true,
 	"started":                    true,
 	"accepted":                   true,
 	"completed":                  true,

@@ -54,9 +54,8 @@ test('the live magic-link journey is opt-in and does not retain sensitive diagno
   assert.match(workflow, /E2E_RESEND_INBOX_STAGING/);
   assert.match(workflow, /E2E_RESEND_API_KEY_STAGING/);
   assert.match(workflow, /run: make test-e2e-auth/);
-  const [auth, story] = workflow.split('  playwright-member-story:');
-  assert.match(auth, /story_enabled: \$\{\{ steps\.story-config\.outputs\.enabled \}\}/);
-  assert.match(auth, /id: story-config[\s\S]*?vars\.PLAYWRIGHT_STORY_E2E_ENABLED == 'true'[\s\S]*?enabled=\$ENABLED" >> "\$GITHUB_OUTPUT"/);
-  assert.match(story, /needs\.playwright-member-auth\.result == 'success' && needs\.playwright-member-auth\.outputs\.story_enabled == 'true'/);
+  const live = workflow.split('  playwright-member-auth:')[1].split('  cleanup-merged-preview:')[0];
+  assert.equal((live.match(/playwright install/g) || []).length, 1);
+  assert.match(live, /make test-e2e-auth[\s\S]*if: success\(\) && vars\.PLAYWRIGHT_STORY_E2E_ENABLED == 'true'[\s\S]*make test-e2e-member-story/);
   assert.match(workflow, /run: make test-e2e-member-story/);
 });

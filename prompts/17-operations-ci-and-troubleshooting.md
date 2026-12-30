@@ -168,8 +168,8 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
 - CI workflows should call Make targets rather than duplicating raw npm, Go, Firebase, or
   gcloud command bodies where a Make target exists.
 - Local verification for most changes is `make lint`, `make build`, and `make test`.
-- Layout/navigation changes also require `make dev` plus `make test-visual`. The staging visual-check
-  job runs in parallel with source validation, uses deterministic Chrome checks at desktop and mobile viewports, and uploads screenshots
+- Layout/navigation changes also require `make dev` plus `make test-visual`. The staging visual suite
+  runs in parallel with source validation, uses deterministic Chrome checks at desktop and mobile viewports, and uploads screenshots
   even on failure. Keep authenticated visual fixtures credential-free and assert geometry and
   visibility rather than relying only on pixel snapshots.
 - Keep a Playwright responsive suite separate from deterministic visual fixtures. It must run the
@@ -617,6 +617,8 @@ and get 404 on the journey API. Only enabled admins can load totals.
 
 ## Tests
 
+Preserve `make test-security-local` for signed-out loopback browser checks, Hosting policy verification, Go race testing and synthetic consent and cohort privacy checks. Keep `make test-go-race` and `make test-go-fuzz` in scheduled and manual Security runs. See prompt 08 for the test boundaries.
+
 - Keep Node tests that assert smoke tests run in Firebase deploy workflows rather than a
   deployment-status workflow.
 - Browser JavaScript has no transpilation step. ESLint must reject trailing commas in
@@ -645,7 +647,7 @@ reference; its table parts are not used as an input when creating exports.
   that issue Cloud Storage signed URLs. The deployment workflow must not grant
   IAM roles; no private signing key is stored or passed to the Function.
 
-- The optional staging story upload journey uses `PLAYWRIGHT_STORY_E2E_ENABLED` alongside `PLAYWRIGHT_AUTH_E2E_ENABLED` and the same dedicated registered test member. Read the staging flag inside the authentication job and pass its boolean output to the story job. A job-level condition cannot read the staging environment directly. It runs as a distinct job after the magic-link check, requires the member's name, display name and feature access, and creates a synthetic test vehicle if the dedicated member has none. It matches “Automated staging private media draft” by both title and Draft status, ignores records in review, waits for the saved list badge, verifies a real MP4 upload and signed retrieval, and never retains browser traces. Detached test objects remain in the versioned story bucket and need periodic cleanup.
+- The optional staging story upload journey uses `PLAYWRIGHT_STORY_E2E_ENABLED` alongside `PLAYWRIGHT_AUTH_E2E_ENABLED` and the same dedicated registered test member. Read the staging flag inside the authentication job. The upload runs as a separate step after a successful magic-link check, requires the member's name, display name and feature access, and creates a synthetic test vehicle if the dedicated member has none. It matches “Automated staging private media draft” by both title and Draft status, ignores records in review, waits for the saved list badge, verifies a real MP4 upload and signed retrieval, and never retains browser traces. Detached test objects remain in the versioned story bucket and need periodic cleanup.
 
 - Staging mail uses `contact@stage.ipace-owners.org` for both sender and reply-to; the domain is verified for sending only, so replies are not expected to be delivered. Production continues using its own contact address.
 
@@ -685,3 +687,9 @@ For local `make infra-config`, `infra-plan` and `infra-apply`, select `ENV=stagi
 Production reserves two existing app-only Resend segments in the production workflow. Use `RESEND_SMALL_SEGMENT_ID` for up to 100 recipients and `RESEND_MEMBER_SEGMENT_ID` otherwise. Never use General, create a segment per campaign, delete contacts or reset subscriptions. PREPARE removes at most 100 stale memberships per pass, then imports eligible addresses. Repeat preparation if prompted. A newer preparation supersedes earlier confirmations for that segment. Check exact membership and consent before BROADCAST. Keep staging test-only.
 
 Serialise operations in Firestore `broadcastSegments/{segmentId}` using busy, importId and broadcastId with update-time preconditions. Wait for import completion or failure and confirmed sent status before reuse. If busy persists after a crash or uncertain response, reconcile Resend logs, imports and broadcasts against emailCampaigns before manually repairing the reservation. Never clear it solely because time passed.
+
+### Parallel PR checks
+
+Run `make test-visual` without filters locally for full coverage. Staging splits the same checks across four `VISUAL_SHARD` values (workspace, mail, admin, public), with separate screenshot artifacts. Include desktop and mobile link confirmation in the workspace shard and allow isolated runs with `VISUAL_FOCUS=signin make test-visual`. Keep Go-rendered email fixtures and their previews together. The stable `visual-check` gate requires every shard to pass unless the complete merge diff contains only explicitly allowlisted nonvisual paths in `scripts/visual-scope.mjs`. Include deletions and both sides of renames. Unknown changes run all checks. Source validation, responsive browsers and security still run.
+
+Cancel superseded read-only checks per PR and shard. Keep shared staging deployments, live member testing and cleanup globally serialised. ZAP runs alongside the live member job. Sign-in and the optional private story upload share one Chromium installation and run sequentially with the same staging inbox. Never pass staging credentials to visual shards.

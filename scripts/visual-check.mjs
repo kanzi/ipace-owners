@@ -107,7 +107,7 @@ async function assertAdminBreadcrumb(page, currentLabel) {
 
 async function checkDesktopAdminHeader() {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  await page.goto(baseURL + '/admin/outreach/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/admin/outreach/', { waitUntil: 'load' });
   await revealAdminState(page);
   await assertAdminBreadcrumb(page, 'Facebook outreach');
 
@@ -176,7 +176,7 @@ async function checkCampaignControls(viewport, screenshotName) {
       }
     })
   }));
-  await page.goto(baseURL + '/admin/email-campaigns/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/admin/email-campaigns/', { waitUntil: 'load' });
   await revealAdminState(page);
   await assertAdminBreadcrumb(page, 'Registration reminders');
   await page.evaluate(() => {
@@ -296,7 +296,7 @@ async function checkCampaignControls(viewport, screenshotName) {
       }
     })
   }));
-  await page.goto(baseURL + '/admin/email-campaigns/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/admin/email-campaigns/', { waitUntil: 'load' });
   await revealAdminState(page);
   await assertAdminBreadcrumb(page, 'Email campaigns');
   await page.evaluate(() => {
@@ -560,7 +560,7 @@ async function checkEarlyAccessRollout(viewport) {
   await page.screenshot({path:path.join(outputDir,'early-access-queue-'+viewport.width+'.png'),fullPage:true});
   await page.route('**/api/admin/marketing-message-templates',route=>route.fulfill({json:{templates:[{id:'impact-early-access-boxing-day',name:'Journey Impact Calculator — early access',subject:'What will the 90% capacity limit mean for you?',markdown:'Hi {{firstName}}',description:'Approved testers only'}]}}));
   await page.route('**/api/admin/marketing-message-preview',route=>{assert.equal(route.request().postDataJSON().templateId,'impact-early-access-boxing-day');return route.fulfill({json:{eligible:2,subject:'What will the 90% capacity limit mean for you?',html:'<html><body>Welcome</body></html>',text:'Welcome',confirmation:'SEND 2',notice:'Approved testers only'}});});
-  await page.goto(baseURL+'/admin/marketing-messages/',{waitUntil:'networkidle'});
+  await page.goto(baseURL+'/admin/marketing-messages/',{waitUntil:'load'});
   await revealAdminState(page);
   await page.evaluate(()=>{window.firebase={auth:()=>({currentUser:{getIdToken:async()=> 'visual-admin-token'}})};});
   await page.locator('[data-marketing-message-template]').selectOption('impact-early-access-boxing-day');
@@ -603,7 +603,7 @@ async function checkPublicStoryCards(viewport, screenshotName) {
   ];
   await page.route('**/api/stories', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ stories }) }));
   const anonymousStories = page.waitForRequest('**/api/stories');
-  await page.goto(baseURL + '/member-stories/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/member-stories/', { waitUntil: 'load' });
   assert.equal((await anonymousStories).headers().authorization, undefined);
   const mobile = viewport.width < 768;
   if (mobile) await page.locator('#mobile-menu-toggle').click();
@@ -653,7 +653,7 @@ async function checkServiceExport(viewport, suffix) {
     await new Promise((resolve) => { completeExport = resolve; });
     await route.fulfill({ contentType: 'text/csv', body: 'event_type,title\nrepair,Battery repair\n' });
   });
-  await page.goto(baseURL + '/admin/stats/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/admin/stats/', { waitUntil: 'load' });
   await revealAdminState(page);
   await page.evaluate(() => {
     window.ipaceGetIdentityToken = async () => 'visual-admin-token';
@@ -952,7 +952,7 @@ async function checkMemberAccountManagement(viewport, screenshotName) {
       representationWording: "I authorise the I-PACE Owners' Advocacy Group to represent my interests in preparatory legal engagement with JLR. This does not authorise issuing proceedings or accepting costs on my behalf."
     }) });
   });
-  await page.goto(baseURL + '/member/account/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/member/account/', { waitUntil: 'load' });
   await expect(page.locator('[data-toggle-preferences]')).toBeVisible();
   await expect(page.getByRole('heading', {name:'Export your data'})).toBeVisible();
   await expect(page.locator('[data-vehicle-container]')).toHaveCount(0);
@@ -1381,7 +1381,7 @@ async function checkJourneyImpact(viewport) {
   await expect(widget.locator('[data-status]')).toContainText('Results shared');
   assert.deepEqual(contribution,expectedBody);
   await page.route('**/api/admin/journeys', (route) => route.fulfill({json:{estimated:{contributions:1, groups, returns, distanceFull, arrivalCharge10}}}));
-  await page.goto(baseURL + '/admin/', {waitUntil:'networkidle'});
+  await page.goto(baseURL + '/admin/', {waitUntil:'load'});
   await revealAdminState(page);
   await page.evaluate(() => { window.ipaceGetIdentityToken = async () => 'visual-admin-token'; });
   await page.locator('[data-journey-totals]').click();
@@ -1460,11 +1460,11 @@ async function checkServiceRecordForm(viewport, screenshotName) {
 
 async function checkPublicContentPage(url, heading, viewport, screenshotName) {
   const page = await browser.newPage({ viewport });
-  await page.goto(baseURL + url, { waitUntil: 'networkidle' });
+  await page.goto(baseURL + url, { waitUntil: 'load' });
   await page.evaluate(() => {
     document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; });
   });
-  assert.equal(await page.getByRole('heading', { level: 1, name: heading }).isVisible(), true);
+  await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
   if (url.endsWith('#battery-recalls')) {
     const headingBounds = await page.locator('#battery-recalls').boundingBox();
     const header = await page.locator('.site-header').boundingBox();
@@ -1725,7 +1725,7 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
       notice: previewOnly ? 'Layout preview only: survey missing in this environment. Dated figures; sending disabled.' : 'Only members who opted in to group communications are included.'
     })
   }));
-  await page.goto(baseURL + '/admin/marketing-messages/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/admin/marketing-messages/', { waitUntil: 'load' });
   await revealAdminState(page);
   await assertAdminBreadcrumb(page, 'Mass mailings');
   await page.evaluate(() => {
@@ -1852,7 +1852,7 @@ async function checkSurveyReminder() {
         await page.route('https://ipace-owners.org/images/**', (route) => blocked
           ? route.abort()
           : route.fulfill({ path: path.join('public/images', path.basename(new URL(route.request().url()).pathname)) }));
-        await page.setContent(html, { waitUntil: 'networkidle' });
+        await page.setContent(html, { waitUntil: 'load' });
         assert.equal(await page.getByText('540', { exact: true }).isVisible(), true);
         assert.equal(await page.locator('a[href*="sharer"], a[href*="wa.me"], a[href*="twitter.com/intent"], a[href*="linkedin.com/sharing"]').count(), 4);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
@@ -1888,7 +1888,7 @@ async function checkSurveyReminder() {
     for (const width of [800, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await page.route('https://ipace-owners.org/images/**', (route) => route.fulfill({ path: path.join('public/images', path.basename(new URL(route.request().url()).pathname)) }));
-      await page.setContent(closingHTML, { waitUntil: 'networkidle' });
+      await page.setContent(closingHTML, { waitUntil: 'load' });
       assert.equal(await page.getByText('Less than 24 hours to go.').isVisible(), true);
       assert.equal(await page.locator('a[href*="survey-closing-tomorrow"]').count(), 4);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
@@ -1924,7 +1924,7 @@ async function checkPostMeetingNextSteps() {
       await page.route('https://ipace-owners.org/images/**', (route) => route.fulfill({
         path: path.join('public/images', path.basename(new URL(route.request().url()).pathname))
       }));
-      await page.setContent(html, { waitUntil: 'networkidle' });
+      await page.setContent(html, { waitUntil: 'load' });
       assert.equal(await page.getByText('What we have asked JLR to do next', { exact: true }).isVisible(), true);
       assert.equal(await page.getByText('1624 members', { exact: false }).isVisible(), true);
       assert.equal(await page.locator('a[href*="sharer"], a[href*="wa.me"], a[href*="twitter.com/intent"], a[href*="linkedin.com/sharing"]').count(), 4);
@@ -1961,7 +1961,7 @@ async function checkCampaignEmail(testName, envKey, imageName, imageWidth, prefi
       await page.route('https://ipace-owners.org/images/**', (route) => route.fulfill({
         path: path.join('public/images', path.basename(new URL(route.request().url()).pathname))
       }));
-      await page.setContent(html, { waitUntil: 'networkidle' });
+      await page.setContent(html, { waitUntil: 'load' });
       const hero = page.locator(`img[src*="${imageName}"]`);
       assert.equal(await hero.count(), 1);
       assert.equal(await hero.evaluate((img) => img.naturalWidth), imageWidth);
@@ -2003,7 +2003,7 @@ async function checkPostMeetingCampaignAdmin(viewport, screenshotName) {
       notice: 'Only communication-consented members with a verified account are included.'
     })
   }));
-  await page.goto(baseURL + '/admin/marketing-messages/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/admin/marketing-messages/', { waitUntil: 'load' });
   await revealAdminState(page);
   await page.evaluate(() => {
     window.firebase = { auth: () => ({ currentUser: { getIdToken: async () => 'visual-admin-token' } }) };
@@ -2185,7 +2185,7 @@ async function checkPress(viewport) {
   await expect(page.locator('.press-card')).not.toContainText('Not contacted');
   // A mention two days earlier must stay behind more recent related coverage.
   articles.push({...articles[0], date:'2026-03-28', publication:'Older mention'});
-  await page.reload({waitUntil:'networkidle'});
+  await page.reload({waitUntil:'load'});
   await expect(page.locator('.press-card .press-meta strong').last()).toHaveText('Older mention');
   let saved;
   await page.route('**/api/admin/press', async route => {
@@ -2201,7 +2201,7 @@ async function checkPress(viewport) {
     saved = payload.record;
     return route.fulfill({json:{...saved, revision:saved.revision+1}});
   });
-  await page.goto(baseURL + '/admin/press/', {waitUntil:'networkidle'});
+  await page.goto(baseURL + '/admin/press/', {waitUntil:'load'});
   await revealAdminState(page);
   await page.evaluate(() => {
     window.ipaceGetIdentityToken = async () => 'press-token';
@@ -2281,7 +2281,7 @@ async function checkSupport(viewport) {
   await page.locator('[data-support-create] button').click();
   await expect(page.locator('[data-support-owner]')).toContainText(traceId);
   await expect(page.locator('[data-support-link]')).toBeHidden();
-  await page.goto(baseURL + '/support/#' + key, {waitUntil:'networkidle'});
+  await page.goto(baseURL + '/support/#' + key, {waitUntil:'load'});
   await expect(page.locator('[data-support-status]')).toContainText('Sign in');
   await expect(page.locator('.support-message')).toHaveCount(0);
   await expect(page.locator('[data-report-bug]:visible')).toHaveCount(0);
@@ -2298,7 +2298,7 @@ async function checkSupport(viewport) {
     } else { ticket.status = 'Closed'; }
     return r.fulfill({ json: ticket });
   });
-  await page.goto(baseURL + '/admin/support/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/admin/support/', { waitUntil: 'load' });
   await revealAdminState(page);
   await page.evaluate(() => {
     window.ipaceIdentityUser = {uid:'admin'};
@@ -2338,7 +2338,7 @@ async function checkSupport(viewport) {
   // The original incident failed before a generation job was reserved.
   await page.route('**/api/admin/instagram-generate', route =>
     route.fulfill({ status: 400, json: { error: 'Invalid request body', traceId } }));
-  await page.goto(baseURL + '/admin/instagram-campaigns/', { waitUntil: 'networkidle' });
+  await page.goto(baseURL + '/admin/instagram-campaigns/', { waitUntil: 'load' });
   await revealAdminState(page);
   await page.evaluate(() => {
     window.ipaceIdentityUser = {uid:'admin'};
@@ -2395,7 +2395,7 @@ async function checkMemberProgressArticle() {
 async function checkPageSpacing(width) {
   const page = await browser.newPage({viewport: {width, height: 844}});
   for (const route of ['about', 'join']) {
-    await page.goto(baseURL + '/' + route + '/?site-mode=full', {waitUntil: 'networkidle'});
+    await page.goto(baseURL + '/' + route + '/?site-mode=full', {waitUntil: 'load'});
     await page.locator('.cookie-notice').evaluateAll(nodes => nodes.forEach(node => { node.hidden = true; }));
     const header = await page.locator('.page-header').boundingBox();
     const first = await page.locator(route === 'about' ? '.prose > h2:first-child' : '.page-header + .section > .container').boundingBox();
@@ -2411,27 +2411,95 @@ async function checkPageSpacing(width) {
   await page.close();
 }
 
+async function checkLinkConfirmation(width) {
+  const page = await browser.newPage({viewport:{width, height:width === 390 ? 844 : 1000}});
+  const events = [];
+  let requests = 0;
+  await page.route('https://www.gstatic.com/firebasejs/**', route => route.abort());
+  await page.route('**/api/auth-diagnostics', route => {
+    events.push(route.request().postDataJSON());
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.route('**/api/send-magic-link', route => {
+    requests++;
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.addInitScript(blockStorage => {
+    if (blockStorage) {
+      Object.defineProperty(window, 'localStorage', {get() { throw new Error('Storage blocked'); }});
+    }
+    window.ipaceFirebaseConfig = {};
+    window.firebase = {
+      auth:{Auth:{Persistence:{LOCAL:'local'}}},
+      initializeApp: () => ({auth: () => ({
+        setPersistence: async () => {},
+        isSignInWithEmailLink: url => url.includes('oobCode=fixture'),
+        onIdTokenChanged: callback => callback(null),
+        signInWithEmailLink: async (email, url) => {
+          window.confirmedEmail = email;
+          if (!url.includes('oobCode=fixture') || email !== 'owner@example.org') throw new Error('Rejected');
+        }
+      })})
+    };
+  }, width === 390);
+  await page.goto(baseURL + '/member/account/?mode=signIn&oobCode=fixture', {waitUntil:'networkidle'});
+  const gate = page.locator('[data-auth-login-gate]');
+  await expect(gate.locator('h2')).toHaveText('Finish signing in');
+  await expect(gate.locator('.auth-gate__body')).toContainText('email address that received this link');
+  const submit = gate.locator('button[type=submit]');
+  await expect(submit).toHaveText('Finish signing in');
+  const notice = await page.locator('[data-cookie-notice]').boundingBox();
+  if (width === 390 && notice) {
+    const button = await submit.boundingBox();
+    assert.ok(button.y + button.height < notice.y, 'Cookie notice must leave the sign-in button clear');
+  }
+  await page.screenshot({path:path.join(outputDir, 'signin-confirm-' + width + '.png'), fullPage:true});
+  assert.ok(events.some(event => event.outcome === 'email-required'));
+  const accepted = width === 390;
+  const email = accepted ? 'owner@example.org' : 'other@example.org';
+  await gate.locator('input[type=email]').fill(email);
+  await submit.click();
+  await expect(submit).toHaveText('Email me a sign-in link');
+  assert.equal(await page.evaluate(() => window.confirmedEmail), email);
+  assert.equal(requests, 0);
+  assert.equal(new URL(page.url()).search, '');
+  await expect.poll(() => events.some(event => event.outcome === (accepted ? 'completed' : 'failed'))).toBe(true);
+  assert.doesNotMatch(JSON.stringify(events), /@|oobCode|fixture/);
+  if (!accepted) {
+    await submit.click();
+    await expect.poll(() => requests).toBe(1);
+  }
+  await page.close();
+}
+
+const shard = process.env.VISUAL_SHARD;
+const groups = ['workspace', 'mail', 'admin', 'public'];
+const includesGroup = (group) => !shard || shard === group;
 try {
-  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'spacing') {
+  assert.ok(!shard || (groups.includes(shard) && !process.env.VISUAL_FOCUS), 'Invalid visual shard or conflicting focus');
+  if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'signin') {
+    for (const width of [390, 1440]) await checkLinkConfirmation(width);
+  }
+  if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'spacing') {
     for (const width of [390, 1085, 1440]) await checkPageSpacing(width);
   }
-  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'support') {
+  if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'support') {
     await checkSupport({width:1440,height:1000});
     await checkSupport({width:390,height:844});
   }
-  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'journeys') {
+  if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'journeys') {
     await checkJourneyImpact({width:1440, height:1000});
     await checkJourneyImpact({width:390, height:844});
   }
-  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'press') {
+  if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'press') {
     await checkPress({width:1440,height:1000});
     await checkPress({width:390,height:844});
   }
-  if (!process.env.VISUAL_FOCUS || process.env.VISUAL_FOCUS === 'early-access') {
+  if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'early-access') {
     await checkEarlyAccessRollout({width:1440,height:1000});
     await checkEarlyAccessRollout({width:390,height:844});
   }
-  if (['support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
+  if (['signin', 'support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
   } else if (process.env.VISUAL_FOCUS === 'evidence') {
     await checkAdminDashboard();
@@ -2488,74 +2556,88 @@ try {
     await checkServiceRecordForm({ width: 402, height: 874 }, 'member-vehicle-experience-actions-mobile.png');
     console.log(`Focused member-experience visual checks passed; screenshots written to ${outputDir}`);
   } else {
-  await checkSurveyInsights({ width: 1440, height: 1000 }, 'desktop');
-  await checkSurveyInsights({ width: 390, height: 844 }, 'mobile');
-  await checkSurveyReminder();
-  await checkPostMeetingNextSteps();
-  await checkCampaignEmail('TestRenderOctoberResponseEmailFixture', 'OCTOBER_RESPONSE_EMAIL_PREVIEW', 'jlr-response-october-2026-email.jpg', 1120, 'jlr-response-email');
-  decemberEmailHTML = await checkCampaignEmail('TestRenderDecemberProgressEmailFixture', 'DECEMBER_PROGRESS_EMAIL_PREVIEW', 'member-progress-motorway-v7.png', 1738, 'december-progress-email');
-  await checkPublicContentPage('/updates/', 'Updates', { width: 1440, height: 1000 }, 'updates-list-desktop.png');
-  await checkPublicContentPage('/updates/', 'Updates', { width: 390, height: 844 }, 'updates-list-mobile.png');
-  await checkMemberProgressArticle();
-  await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 1440, height: 1000 }, 'survey-results-update-desktop.png');
-  await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 390, height: 844 }, 'survey-results-update-mobile.png');
-  await checkPublicContentPage('/updates/after-our-first-jlr-meeting/', 'Our first meeting with JLR: substance must follow', { width: 1440, height: 1000 }, 'post-jlr-meeting-update-desktop.png');
-  await checkPublicContentPage('/updates/after-our-first-jlr-meeting/', 'Our first meeting with JLR: substance must follow', { width: 390, height: 844 }, 'post-jlr-meeting-update-mobile.png');
-  await checkPublicContentPage('/updates/jlr-response-2-october-2026/', 'JLR has replied: we hoped for more', { width: 1440, height: 1000 }, 'jlr-response-update-desktop.png');
-  await checkPublicContentPage('/updates/jlr-response-2-october-2026/', 'JLR has replied: we hoped for more', { width: 390, height: 844 }, 'jlr-response-update-mobile.png');
-  await checkMarketingMessages({ width: 1440, height: 1100 }, 'admin-survey-layout-only-desktop.png', true, true);
-  await checkMarketingMessages({ width: 390, height: 844 }, 'admin-survey-layout-only-mobile.png', true, true);
-  await checkMarketingMessages({ width: 1440, height: 1100 }, 'admin-survey-reminder-desktop.png', true);
-  await checkMarketingMessages({ width: 390, height: 844 }, 'admin-survey-reminder-mobile.png', true);
-  await checkDesktopAdminHeader();
-  await checkMobileAdminDrawer();
-  await checkAdminDashboard();
-  await checkMemberStories({ width: 1440, height: 1000 }, 'member-stories-desktop.png');
-  await checkMemberStories({ width: 402, height: 874 }, 'member-stories-mobile.png');
-  await checkAdminMemberStories({ width: 1440, height: 1000 }, 'admin-member-stories-desktop.png');
-  await checkAdminMemberStories({ width: 390, height: 844 }, 'admin-member-stories-mobile.png');
-  await checkAdminMemberSearch({ width: 1440, height: 1000 }, 'admin-members-desktop.png');
-  await checkAdminMemberSearch({ width: 390, height: 844 }, 'admin-members-mobile.png');
-  await checkPublicStoryCards({ width: 1440, height: 1000 }, 'public-story-cards-desktop.png');
-  await checkPublicStoryCards({ width: 390, height: 844 }, 'public-story-cards-mobile.png');
-  await checkPublicMemberStory({ width: 1440, height: 1000 }, 'public-member-story-desktop.png');
-  await checkPublicMemberStory({ width: 390, height: 844 }, 'public-member-story-mobile.png');
-  await checkServiceExport({ width: 1440, height: 1000 }, 'desktop');
-  await checkServiceExport({ width: 390, height: 844 }, 'mobile');
-  await checkCampaignControls({ width: 1440, height: 1100 }, 'admin-email-campaigns-desktop.png');
-  await checkCampaignControls({ width: 390, height: 844 }, 'admin-email-campaigns-mobile.png');
-  await checkMarketingMessages({ width: 1440, height: 1100 }, 'admin-marketing-messages-desktop.png');
-  await checkMarketingMessages({ width: 390, height: 844 }, 'admin-marketing-messages-mobile.png');
-  await checkPostMeetingCampaignAdmin({ width: 1440, height: 1100 }, 'admin-post-meeting-next-steps-desktop.png');
-  await checkPostMeetingCampaignAdmin({ width: 390, height: 844 }, 'admin-post-meeting-next-steps-mobile.png');
-  await checkInstagramCampaigns({ width: 1440, height: 1100 }, 'admin-instagram-campaigns-desktop.png');
-  await checkInstagramCampaigns({ width: 390, height: 844 }, 'admin-instagram-campaigns-mobile.png');
-  await checkMemberExport({ width: 1440, height: 1000 }, 'member-export-desktop.png');
-  await checkMemberExport({ width: 390, height: 844 }, 'member-export-mobile.png');
-  await checkMemberAccountManagement({ width: 1440, height: 1000 }, 'member-account-management-desktop.png');
-  await checkMemberAccountManagement({ width: 390, height: 844 }, 'member-account-management-mobile.png');
-  await checkServiceRecordForm({ width: 1440, height: 1100 }, 'member-service-record-desktop.png');
-  await checkServiceRecordForm({ width: 390, height: 844 }, 'member-service-record-mobile.png');
-  await checkServiceRecordForm({ width: 360, height: 800 }, 'member-service-record-galaxy-s25.png');
-  await checkPublicContentPage('/updates/member-data-export/', 'Export your member and vehicle data', { width: 1440, height: 1000 }, 'member-export-update-desktop.png');
-  await checkPublicContentPage('/updates/member-data-export/', 'Export your member and vehicle data', { width: 390, height: 844 }, 'member-export-update-mobile.png');
-  await checkPublicContentPage('/privacy/', 'Privacy Policy', { width: 1440, height: 1000 }, 'privacy-desktop.png');
-  await checkPublicContentPage('/privacy/', 'Privacy Policy', { width: 390, height: 844 }, 'privacy-mobile.png');
-  await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-counters-desktop.png');
-  await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-count-999.png', false, { joinedOwners: 999 }, 'three');
-  await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-count-1000.png', false, { joinedOwners: 1000 }, 'five');
-  await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-count-10000.png', false, { joinedOwners: 10000 }, 'large');
-  await checkPublicEvidenceCounters('/', { width: 390, height: 844 }, 'public-evidence-counters-mobile.png');
-  await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-member-cta-desktop.png', true);
-  await checkPublicEvidenceCounters('/', { width: 390, height: 844 }, 'public-evidence-member-cta-mobile.png', true);
-  await checkPublicEvidenceCounters('/', { width: 320, height: 700 }, 'public-evidence-member-cta-narrow-mobile.png', true);
-  await checkPublicEvidenceCounters('/', { width: 412, height: 915 }, 'public-evidence-member-cta-android-15.png', true);
-  await checkPublicEvidenceCounters('/', { width: 490, height: 874 }, 'public-evidence-member-cta-firefox-android.png', true);
-  await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 1440, height: 1000 }, 'evidence-dashboard-desktop.png');
-  await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 390, height: 844 }, 'evidence-dashboard-mobile.png');
-  await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 390, height: 844 }, 'journey-soh-article-mobile.png');
-  await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 804, height: 1000 }, 'journey-soh-article-split-pane.png');
-  await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 1440, height: 1000 }, 'journey-soh-article-desktop.png');
+    if (includesGroup('mail')) {
+      await checkSurveyInsights({ width: 1440, height: 1000 }, 'desktop');
+      await checkSurveyInsights({ width: 390, height: 844 }, 'mobile');
+      await checkSurveyReminder();
+      await checkPostMeetingNextSteps();
+      await checkCampaignEmail('TestRenderOctoberResponseEmailFixture', 'OCTOBER_RESPONSE_EMAIL_PREVIEW', 'jlr-response-october-2026-email.jpg', 1120, 'jlr-response-email');
+      decemberEmailHTML = await checkCampaignEmail('TestRenderDecemberProgressEmailFixture', 'DECEMBER_PROGRESS_EMAIL_PREVIEW', 'member-progress-motorway-v7.png', 1738, 'december-progress-email');
+    }
+    if (includesGroup('public')) {
+      await checkPublicContentPage('/updates/', 'Updates', { width: 1440, height: 1000 }, 'updates-list-desktop.png');
+      await checkPublicContentPage('/updates/', 'Updates', { width: 390, height: 844 }, 'updates-list-mobile.png');
+      await checkMemberProgressArticle();
+      await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 1440, height: 1000 }, 'survey-results-update-desktop.png');
+      await checkPublicContentPage('/updates/september-survey-results/', 'Thank you: the final member survey results', { width: 390, height: 844 }, 'survey-results-update-mobile.png');
+      await checkPublicContentPage('/updates/after-our-first-jlr-meeting/', 'Our first meeting with JLR: substance must follow', { width: 1440, height: 1000 }, 'post-jlr-meeting-update-desktop.png');
+      await checkPublicContentPage('/updates/after-our-first-jlr-meeting/', 'Our first meeting with JLR: substance must follow', { width: 390, height: 844 }, 'post-jlr-meeting-update-mobile.png');
+      await checkPublicContentPage('/updates/jlr-response-2-october-2026/', 'JLR has replied: we hoped for more', { width: 1440, height: 1000 }, 'jlr-response-update-desktop.png');
+      await checkPublicContentPage('/updates/jlr-response-2-october-2026/', 'JLR has replied: we hoped for more', { width: 390, height: 844 }, 'jlr-response-update-mobile.png');
+    }
+    if (includesGroup('mail')) {
+      await checkMarketingMessages({ width: 1440, height: 1100 }, 'admin-survey-layout-only-desktop.png', true, true);
+      await checkMarketingMessages({ width: 390, height: 844 }, 'admin-survey-layout-only-mobile.png', true, true);
+      await checkMarketingMessages({ width: 1440, height: 1100 }, 'admin-survey-reminder-desktop.png', true);
+      await checkMarketingMessages({ width: 390, height: 844 }, 'admin-survey-reminder-mobile.png', true);
+    }
+    if (includesGroup('admin')) {
+      await checkDesktopAdminHeader();
+      await checkMobileAdminDrawer();
+      await checkAdminDashboard();
+      await checkMemberStories({ width: 1440, height: 1000 }, 'member-stories-desktop.png');
+      await checkMemberStories({ width: 402, height: 874 }, 'member-stories-mobile.png');
+      await checkAdminMemberStories({ width: 1440, height: 1000 }, 'admin-member-stories-desktop.png');
+      await checkAdminMemberStories({ width: 390, height: 844 }, 'admin-member-stories-mobile.png');
+      await checkAdminMemberSearch({ width: 1440, height: 1000 }, 'admin-members-desktop.png');
+      await checkAdminMemberSearch({ width: 390, height: 844 }, 'admin-members-mobile.png');
+      await checkPublicStoryCards({ width: 1440, height: 1000 }, 'public-story-cards-desktop.png');
+      await checkPublicStoryCards({ width: 390, height: 844 }, 'public-story-cards-mobile.png');
+      await checkPublicMemberStory({ width: 1440, height: 1000 }, 'public-member-story-desktop.png');
+      await checkPublicMemberStory({ width: 390, height: 844 }, 'public-member-story-mobile.png');
+      await checkServiceExport({ width: 1440, height: 1000 }, 'desktop');
+      await checkServiceExport({ width: 390, height: 844 }, 'mobile');
+    }
+    if (includesGroup('mail')) {
+      await checkCampaignControls({ width: 1440, height: 1100 }, 'admin-email-campaigns-desktop.png');
+      await checkCampaignControls({ width: 390, height: 844 }, 'admin-email-campaigns-mobile.png');
+      await checkMarketingMessages({ width: 1440, height: 1100 }, 'admin-marketing-messages-desktop.png');
+      await checkMarketingMessages({ width: 390, height: 844 }, 'admin-marketing-messages-mobile.png');
+      await checkPostMeetingCampaignAdmin({ width: 1440, height: 1100 }, 'admin-post-meeting-next-steps-desktop.png');
+      await checkPostMeetingCampaignAdmin({ width: 390, height: 844 }, 'admin-post-meeting-next-steps-mobile.png');
+    }
+    if (includesGroup('admin')) {
+      await checkInstagramCampaigns({ width: 1440, height: 1100 }, 'admin-instagram-campaigns-desktop.png');
+      await checkInstagramCampaigns({ width: 390, height: 844 }, 'admin-instagram-campaigns-mobile.png');
+    }
+    if (includesGroup('public')) {
+      await checkMemberExport({ width: 1440, height: 1000 }, 'member-export-desktop.png');
+      await checkMemberExport({ width: 390, height: 844 }, 'member-export-mobile.png');
+      await checkMemberAccountManagement({ width: 1440, height: 1000 }, 'member-account-management-desktop.png');
+      await checkMemberAccountManagement({ width: 390, height: 844 }, 'member-account-management-mobile.png');
+      await checkServiceRecordForm({ width: 1440, height: 1100 }, 'member-service-record-desktop.png');
+      await checkServiceRecordForm({ width: 390, height: 844 }, 'member-service-record-mobile.png');
+      await checkServiceRecordForm({ width: 360, height: 800 }, 'member-service-record-galaxy-s25.png');
+      await checkPublicContentPage('/updates/member-data-export/', 'Export your member and vehicle data', { width: 1440, height: 1000 }, 'member-export-update-desktop.png');
+      await checkPublicContentPage('/updates/member-data-export/', 'Export your member and vehicle data', { width: 390, height: 844 }, 'member-export-update-mobile.png');
+      await checkPublicContentPage('/privacy/', 'Privacy Policy', { width: 1440, height: 1000 }, 'privacy-desktop.png');
+      await checkPublicContentPage('/privacy/', 'Privacy Policy', { width: 390, height: 844 }, 'privacy-mobile.png');
+      await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-counters-desktop.png');
+      await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-count-999.png', false, { joinedOwners: 999 }, 'three');
+      await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-count-1000.png', false, { joinedOwners: 1000 }, 'five');
+      await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-count-10000.png', false, { joinedOwners: 10000 }, 'large');
+      await checkPublicEvidenceCounters('/', { width: 390, height: 844 }, 'public-evidence-counters-mobile.png');
+      await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-member-cta-desktop.png', true);
+      await checkPublicEvidenceCounters('/', { width: 390, height: 844 }, 'public-evidence-member-cta-mobile.png', true);
+      await checkPublicEvidenceCounters('/', { width: 320, height: 700 }, 'public-evidence-member-cta-narrow-mobile.png', true);
+      await checkPublicEvidenceCounters('/', { width: 412, height: 915 }, 'public-evidence-member-cta-android-15.png', true);
+      await checkPublicEvidenceCounters('/', { width: 490, height: 874 }, 'public-evidence-member-cta-firefox-android.png', true);
+      await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 1440, height: 1000 }, 'evidence-dashboard-desktop.png');
+      await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 390, height: 844 }, 'evidence-dashboard-mobile.png');
+      await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 390, height: 844 }, 'journey-soh-article-mobile.png');
+      await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 804, height: 1000 }, 'journey-soh-article-split-pane.png');
+      await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 1440, height: 1000 }, 'journey-soh-article-desktop.png');
+    }
   console.log(`Visual checks passed; screenshots written to ${outputDir}`);
   }
 } finally {
