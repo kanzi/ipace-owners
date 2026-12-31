@@ -32,7 +32,7 @@ In 2026, we were a start-up. In 2027, with your help, we’ll scale up and form 
 
 **Let’s give JLR a data tsunami they can’t dismiss.**
 
-**First, register your I-PACE with its 17-character VIN.** It helps us count each car once. We don’t store the full VIN.
+**First, register your I-PACE with its 17-character VIN.** It helps us count each car once. We respect your privacy and won't even aggregate your data anonymously without your explicit consent.
 
 If we registered 3,500 distinct I-PACEs, that would be roughly **5% of worldwide I-PACE sales**. Most of our cars are 2019, 2020 or 2021 models. If 2,900 of our cars were among the 29,000 or so covered by the interim charge-limit recall, we’d represent **about 10% of the affected cars**.
 
