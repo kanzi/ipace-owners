@@ -3,8 +3,8 @@ id: year-in-review-2026
 name: 2026 in review — all eligible members
 subject: Five of us in July. 3,500 of us by New Year. Thank you!
 audience: all-members
-heroImage: /images/member-progress-motorway-v7.png
-heroImageAlt: "An I-PACE convoy approaches motorway signs for Europe and beyond, press and social media, and legal preparation."
+heroImage: /images/new-year-2027.jpg
+heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
 ---
 Hi {{firstName}},
 

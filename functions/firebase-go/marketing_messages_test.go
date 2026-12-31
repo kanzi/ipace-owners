@@ -296,6 +296,9 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 	if err != nil || review.ID != yearInReviewTemplateID || reviewPreview.Eligible != 1 || !strings.Contains(reviewPreview.Notice, "All registered members") || !strings.Contains(reviewPreview.HTML, "Unsubscribe") {
 		t.Fatalf("unexpected year-end campaign %s, %s, %v", review.ID, reviewPreview.Notice, err)
 	}
+	if !strings.Contains(reviewPreview.HTML, "/images/new-year-2027.jpg") || strings.Contains(reviewPreview.HTML, "/images/new-year-2027.webp") {
+		t.Error("expected the static New Year illustration for email")
+	}
 	for _, detail := range []string{
 		"3,500", "100 members", "volunteer", "scale up", "H570", "H572", "Tonight", "to all members",
 		"The Telegraph", "https://ipace-owners.org/in-the-press/",

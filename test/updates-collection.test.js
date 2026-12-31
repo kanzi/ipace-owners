@@ -36,6 +36,13 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   }
   const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
   assert.match(review.content, /3,500[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
+  const animation = 'media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="/images/new-year-2027.webp"';
+  assert.ok(review.content.includes(animation));
+  assert.ok(review.content.includes('src="/images/new-year-2027.jpg"'));
+  const hero = await require('sharp')('public/images/new-year-2027.webp', { animated: true }).metadata();
+  assert.ok(hero.pages > 1);
+  assert.equal(hero.loop, 1);
+  assert.ok(hero.delay.reduce((sum, duration) => sum + duration, 0) <= 5000);
   assert.match(review.content, /data tsunami[\s\S]*17-character VIN[\s\S]*5%[\s\S]*2,900[\s\S]*10%/);
   assert.match(review.content, /href="\/member\/dashboard\/">Log high-voltage battery faults and other faults/);
   for (const target of ['/member/submit-vehicle-data/', '/member/account/']) {

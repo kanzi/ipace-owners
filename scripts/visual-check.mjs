@@ -1465,6 +1465,17 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
     document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; });
   });
   await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+  if (url === '/updates/year-in-review-2026/') {
+    const hero = page.locator('.update-article__hero img');
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      await page.emulateMedia({ reducedMotion });
+      const expected = reducedMotion === 'reduce' ? '/images/responsive/new-year-2027.jpg-' : '/images/new-year-2027.webp';
+      await expect.poll(() => hero.evaluate(image => image.currentSrc)).toContain(expected);
+      await hero.evaluate(image => image.decode());
+      const box = await hero.boundingBox();
+      assert.ok(Math.abs(box.width / box.height - 16 / 9) < 0.01);
+    }
+  }
   if (url.endsWith('#battery-recalls')) {
     const headingBounds = await page.locator('#battery-recalls').boundingBox();
     const header = await page.locator('.site-header').boundingBox();

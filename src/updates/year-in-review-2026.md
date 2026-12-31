@@ -6,8 +6,9 @@ description: "The I-PACE Owners’ Advocacy Group looks back at 2026, from our f
 layout: update.njk
 eyebrow: 2026 in review
 seoType: article
-heroImage: /images/member-progress-motorway-v7.png
-heroImageAlt: "An I-PACE convoy approaches motorway signs for Europe and beyond, press and social media, and legal preparation."
+heroImage: /images/new-year-2027.jpg
+heroAnimation: /images/new-year-2027.webp
+heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
 ---
 
 On 17 July, there were five of us. Tonight, there are **3,500**.
