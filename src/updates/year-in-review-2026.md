@@ -1,5 +1,5 @@
 ---
-title: "Five of us in July. Over 3,500 by New Year."
+title: "Five at the start of July 2026. Over 3,500 by New Year!"
 date: 2026-12-31
 summary: "In less than six months, you’ve taken the case for a replacement battery to JLR, made headlines around the world and shown what a permanent charge limit means on the journeys you make."
 description: "The I-PACE Owners’ Advocacy Group looks back at 2026, from our first five members to over 3,500 owners pressing JLR for a better remedy in 2027."
