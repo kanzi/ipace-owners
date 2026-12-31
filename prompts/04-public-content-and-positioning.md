@@ -620,4 +620,7 @@ In both versions, thank the 100 members who offered to volunteer. Recognise thei
 expertise in electric vehicles, marketing, law and other fields. Describe the move from a
 start-up in 2026 to scaling up in 2027 with new volunteer-led teams.
 Look ahead to social media features, public pressure and possible legal action without implying
-authority to act. Invite records, stories and referrals. Close with “Stronger together.”
+authority to act. In both versions, call for a data tsunami JLR can’t dismiss. Include buttons
+to register each I-PACE at `/member/submit-vehicle-data/` (including fault-free cars) and check
+member preferences at `/member/account/`. Explain that Edit preferences lets members choose
+whether to contribute anonymised data and offer to volunteer. Invite records, stories and referrals. Close with “Stronger together.”

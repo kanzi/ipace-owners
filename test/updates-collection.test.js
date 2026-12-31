@@ -36,6 +36,11 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   }
   const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
   assert.match(review.content, /3,500[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
+  assert.match(review.content, /data tsunami/);
+  for (const target of ['/member/submit-vehicle-data/', '/member/account/']) {
+    assert.match(review.content, new RegExp('<a class="btn btn--(?:primary|secondary)" href="' + target + '">'));
+    assert.ok(pages.some(page => page.url === target));
+  }
   for (const target of ['/in-the-press/', '/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572', '/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls']) {
     assert.ok(review.content.includes('href="' + target + '"'));
     const [url, anchor] = target.split('#');

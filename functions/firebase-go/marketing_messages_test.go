@@ -299,6 +299,8 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 	for _, detail := range []string{
 		"3,500", "100 members", "volunteer", "scale up", "H570", "H572", "Tonight", "to all members",
 		"The Telegraph", "https://ipace-owners.org/in-the-press/",
+		"data tsunami", "Edit preferences", "https://ipace-owners.org/member/account/",
+		"https://ipace-owners.org/member/submit-vehicle-data/",
 		"https://ipace-owners.org/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572",
 		"https://ipace-owners.org/updates/year-in-review-2026/",
 		"https://ipace-owners.org/member/dashboard/#journey-impact-calculator", "/member/stories/", "/join/",

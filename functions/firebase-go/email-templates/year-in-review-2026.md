@@ -28,6 +28,16 @@ We don’t believe a permanent restriction had to be the answer. We want JLR to 
 
 In 2026, we were a start-up. In 2027, with your help, we’ll scale up and form new teams led by volunteers.
 
+**Let’s give JLR a data tsunami they can’t dismiss.**
+
+Please register each I-PACE you own. Even if you’ve never had a battery fault, your car helps put other owners’ reports in context.
+
+[Register your I-PACE](https://ipace-owners.org/member/submit-vehicle-data/){.button}
+
+In My Account, choose **Edit preferences** to decide whether to include your anonymised data in group statistics and tell us if you’d like to volunteer.
+
+[Check your preferences](https://ipace-owners.org/member/account/){.button}
+
 Please keep [adding your data](https://ipace-owners.org/member/dashboard/), [sharing your stories](https://ipace-owners.org/member/stories/) and [inviting other owners to join](https://ipace-owners.org/join/).
 
 Thank you for everything you’ve done. Have a great 2027!

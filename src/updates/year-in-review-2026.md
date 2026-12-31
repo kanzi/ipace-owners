@@ -58,7 +58,20 @@ In 2026, we were a start-up. In 2027, with your help, we’ll scale up. We’ll 
 
 We don’t believe it had to be this way. We want JLR to offer affected owners a suitable replacement battery so we can use the full range of the cars we paid for.
 
-We’re preparing new features to help us reach more owners on social media in the new year. In the meantime, please keep doing what got us here.
+We’re preparing new features to help us reach more owners on social media in the new year. Here’s how all 3,500 of us can help right now.
+
+## Let’s give JLR a data tsunami they can’t dismiss
+
+Register each I-PACE you own, even if you’ve never had a battery fault. Knowing how many cars have been trouble-free helps us put the fault reports in context.
+
+In My Account, choose **Edit preferences** to check whether you’d like us to include your anonymised data in group statistics. You can also tell us how you’d like to volunteer.
+
+<p class="cluster">
+  <a class="btn btn--primary" href="/member/submit-vehicle-data/">Register your I-PACE</a>
+  <a class="btn btn--secondary" href="/member/account/">Check your preferences</a>
+</p>
+
+Already registered your car? Please keep the evidence coming.
 
 - [Update your vehicle records](/member/dashboard/), including what happened after a repair.
 - [Tell us your story](/member/stories/) in your own words.
