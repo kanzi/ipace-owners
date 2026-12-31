@@ -693,3 +693,14 @@ Serialise operations in Firestore `broadcastSegments/{segmentId}` using busy, im
 Run `make test-visual` without filters locally for full coverage. Staging splits the same checks across four `VISUAL_SHARD` values (workspace, mail, admin, public), with separate screenshot artifacts. Include desktop and mobile link confirmation in the workspace shard and allow isolated runs with `VISUAL_FOCUS=signin make test-visual`. Keep Go-rendered email fixtures and their previews together. The stable `visual-check` gate requires every shard to pass unless the complete merge diff contains only explicitly allowlisted nonvisual paths in `scripts/visual-scope.mjs`. Include deletions and both sides of renames. Unknown changes run all checks. Source validation, responsive browsers and security still run.
 
 Cancel superseded read-only checks per PR and shard. Keep shared staging deployments, live member testing and cleanup globally serialised. ZAP runs alongside the live member job. Sign-in and the optional private story upload share one Chromium installation and run sequentially with the same staging inbox. Never pass staging credentials to visual shards.
+
+### Car Scanner history
+
+The member dashboard shows Car Scanner history for the selected vehicle when
+`/api/member/features` enables `car-scanner`. It defaults off. Merge
+`"car-scanner":"admin,early-adopter"` into the appropriate
+`MEMBER_FEATURE_ACCESS_STAGING` or `MEMBER_FEATURE_ACCESS_PRODUCTION` JSON
+to pilot it. Preserve the other rules. Use `off` to withdraw access.
+
+Run `VISUAL_FOCUS=scanner make test-visual` for the two viewport checks.
+Use synthetic recordings in tests. Never attach personal archives to an issue.

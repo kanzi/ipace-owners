@@ -2,6 +2,8 @@
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import JSZip from 'jszip';
+import scannerFixture from '../test/scanner-fixture.cjs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -1020,7 +1022,7 @@ async function checkJourneyImpact(viewport) {
   await mockMemberPresentation(page);
   let approved = false;
   await page.route('**/api/member/features', (route) => route.fulfill({
-    json: {features: {'owners-stories': true, 'incontrol-journeys': approved}}
+    json: {features: {'owners-stories': true, 'incontrol-journeys': approved, 'car-scanner': approved}}
   }));
   let summary = null;
   let rows = [];
@@ -1145,9 +1147,41 @@ async function checkJourneyImpact(viewport) {
   await expect(widget).toHaveCount(1);
   await expect(widget).toHaveAttribute('hidden', '');
   await expect(widget.locator('summary').first()).toBeHidden();
+  const scanner = page.locator('details[data-member-feature="car-scanner"]');
+  await expect(scanner).toBeHidden();
   approved = true;
   const load = page.waitForResponse('**/api/member/journeys**');
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data', {detail:window.visualMember})));
+  await expect(scanner).toBeVisible();
+  await scanner.locator('summary').click();
+  const archive = new JSZip();
+  archive.file('2025-08-08 12-00-00.brc', scannerFixture());
+  await scanner.locator('input').setInputFiles({
+    name: 'example.zip', mimeType: 'application/zip',
+    buffer: await archive.generateAsync({type:'nodebuffer', compression:'DEFLATE'})
+  });
+  await expect(scanner).toContainText('Capacity SoH 83.5%');
+  await expect(scanner).toContainText('P1B48-00');
+  await expect(scanner).not.toContainText('P0AFA');
+  await scanner.screenshot({
+    path: path.join(outputDir, 'scanner-' + viewport.width + '.png'),
+    style: '.site-header { position: static !important; }'
+  });
+  await scanner.getByText('Review reading').click();
+  await expect(page.locator('#dashboard-soh')).toHaveValue('83.5');
+  await expect(page.locator('#dashboard-soh-source')).toHaveValue('diagnostic-app');
+  await expect(page.locator('#dashboard-soh-mileage')).toHaveValue('31069');
+  await scanner.getByText('Review battery codes').click();
+  await expect(page.locator('#event-description')).toHaveValue(/P1B48-00/);
+  await expect(page.locator('#event-type')).toHaveValue('inspection');
+  await page.locator('[data-close-panel="event"]').click();
+  await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data', {detail:window.visualMember})));
+  await expect(scanner).toBeVisible();
+  await expect(scanner).toContainText('P1B48-00');
+  await scanner.getByText('Clear preview').click();
+  await expect(scanner).not.toContainText('P1B48');
+  await scanner.locator('summary').click();
+  if (process.env.VISUAL_FOCUS === 'scanner') { await page.close(); return; }
   await expect(widget.locator('summary').first()).toBeVisible();
   await expect(widget.getByRole('link',{name:'How to use the calculator'})).toHaveAttribute('href','/updates/90-percent-charge-limit/#how-to-use');
   await expect(widget.locator('[data-drop]')).toContainText('300 journeys');
@@ -2511,7 +2545,7 @@ try {
     await checkSupport({width:1440,height:1000});
     await checkSupport({width:390,height:844});
   }
-  if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'journeys') {
+  if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || ['journeys', 'scanner'].includes(process.env.VISUAL_FOCUS)) {
     await checkJourneyImpact({width:1440, height:1000});
     await checkJourneyImpact({width:390, height:844});
   }
@@ -2523,7 +2557,7 @@ try {
     await checkEarlyAccessRollout({width:1440,height:1000});
     await checkEarlyAccessRollout({width:390,height:844});
   }
-  if (['signin', 'support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
+  if (['signin', 'support', 'press', 'journeys', 'scanner', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
   } else if (process.env.VISUAL_FOCUS === 'evidence') {
     await checkAdminDashboard();

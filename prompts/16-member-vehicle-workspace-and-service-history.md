@@ -527,3 +527,36 @@ Show the H572 Journey Calculator link next to Vehicles on Account for approved m
 Reopen private journeys for the selected car with “View saved results” using current assumptions. “Add journeys” merges new exports and counts overlaps once before analysis and explicit resaving. Shared aggregates alone cannot restore individual trips. Keep private saving and sharing independent.
 
 Keep the existing impact-early-access-boxing-day template ID and approved audience. Link to the calculator and /updates/90-percent-charge-limit/#how-to-use. Explain InControl date-range exports by email, up to 300 journeys each. Split full exports into shorter overlapping ranges. Deduplicate matching start and end times across imports and private saves. Keep older JSON files readable without promoting portal exports.
+
+### Car Scanner history
+
+The member dashboard shows Car Scanner history for the selected vehicle when
+`/api/member/features` enables `car-scanner`. It defaults off. Merge
+`"car-scanner":"admin,early-adopter"` into the appropriate
+`MEMBER_FEATURE_ACCESS_STAGING` or `MEMBER_FEATURE_ACCESS_PRODUCTION` JSON
+to pilot it. Preserve the other rules. Use `off` to withdraw access.
+
+Select one car's native Jaguar I-Pace v2 recordings with original
+`YYYY-MM-DD HH-MM-SS.brc` filenames or a Car Scanner ZIP. Optionally select
+a JLR Data Hub ZIP or its `ev_*.json` alongside them. Verify the car manually.
+`car-scanner.js` starts `scanner-worker.js` on demand using local JSZip.
+Limit selections to 100 files, 25 MB combined, 500 ZIP entries, 64 MB decoded
+and 30 seconds. Keep the preview in memory for the active vehicle only.
+Clear it on request or vehicle switch. Never upload the files or coordinates.
+
+Review one capacity SoH reading or battery inspection at a time through the
+existing forms. Only explicit saves use the authenticated, ownership-checked
+`/api/submit-soh` and `/api/upsert-service-event` routes. No new storage or
+public diagnostic feed is required. JLR full-charge observations stay local.
+
+Use the last valid capacity SoH, minimum and maximum, and first EBCM odometer
+converted from kilometres to miles. Flag incomplete trailing samples.
+Mark matching saved dates and capacity values. Reject conflicting scans at
+one timestamp. Deduplicate identical ECU, code and status combinations within
+each recording. Preserve archived, failed, pending and confirmed distinctions.
+Exclude incomplete-only tests. A scan date cannot establish fault onset.
+Only battery energy and charger control modules can prefill an inspection.
+Group FULLY_CHARGED events with state of charge at the identical timestamp
+by reported day. A full-charge observation alone establishes neither capacity
+health nor a software restriction. Exercise both viewport sizes and test the
+worker with synthetic binary frames and ZIPs.

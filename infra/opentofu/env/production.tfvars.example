@@ -10,6 +10,7 @@ instagram_publishing_enabled = false
 
 member_feature_access = {
   owners-stories     = "public"
+  car-scanner        = "off"
   incontrol-journeys = "admin,early-adopter,member-experiences-preview"
 }
 # instagram_user_id          = "17841400000000000"
