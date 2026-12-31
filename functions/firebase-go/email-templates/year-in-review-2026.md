@@ -24,7 +24,7 @@ Since we launched the member platform, your records have helped us document high
 
 We don’t believe a permanent restriction had to be the answer. We want JLR to offer affected owners a suitable replacement battery. We’re preparing new ways to get your voices heard on social media in 2027. Whether it takes public pressure or a legal challenge to get JLR to act is up to them.
 
-**A special thank you to the 100 members who’ve offered to volunteer.** You bring experience in electric vehicles, marketing, law and so much more.
+**A special thank you to the 100+ members who’ve offered to volunteer.** You bring experience in electric vehicles, marketing, law and so much more.
 
 In 2026, we were a start-up. In 2027, with your help, we’ll scale up and form new teams led by volunteers.
 

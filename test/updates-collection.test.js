@@ -55,7 +55,7 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
     const page = pages.find(item => item.url === url);
     assert.ok(page && (!anchor || page.content.includes('id="' + anchor + '"')));
   }
-  assert.match(review.content, /100 of you have offered to volunteer[\s\S]*scale up/);
+  assert.match(review.content, /100\+ members have offered to volunteer[\s\S]*scale up/);
   assert.ok(review.content.includes('href="/member/dashboard/#journey-impact-calculator"'));
   assert.match(review.content, /Tonight[\s\S]*Journey Impact Calculator[\s\S]*to all members/);
   assert.ok(feed.includes('<guid>https://ipace-owners.org' + review.url + '</guid>'));

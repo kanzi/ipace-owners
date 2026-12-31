@@ -49,7 +49,7 @@ For anyone who used to get to family and back on one charge, the question is sim
 
 H570 and H571 introduced a temporary limit. H572 makes the restriction permanent for affected cars. For many of us, that means losing the range we’d been waiting to get back.
 
-## 100 of you have offered to volunteer
+## 100+ members have offered to volunteer
 
 **A special thank you to every one of you.** You bring expertise in electric vehicles, marketing, law and many other fields. And you’re willing to give up your own time to help other owners. That means a great deal to us.
 

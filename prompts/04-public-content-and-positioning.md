@@ -607,7 +607,7 @@ Publish `/updates/year-in-review-2026/` on 31 December using the shared Markdown
 and an illustrated lakeside gathering of I-PACE owners with fireworks across the water. Put `year-in-review-2026` first after the blank Mass
 mailings option for all eligible members. Link to the public review from the email.
 Use the matching still for email and reduced motion. Keep the 16:9 composition at all widths.
-The separate 15-second vertical Reel celebrates five founders, over 3,500 members and 100 volunteer
+The separate 15-second vertical Reel celebrates five founders, over 3,500 members and 100+ volunteer
 offers, invites VIN and fault records and closes with “Together stronger.” and the Join URL.
 It is a standalone social asset. No automatic publishing.
 Thank members for growing from five on 17 July to over 3,500 in under six months. Keep the
@@ -620,7 +620,7 @@ at `/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572`. Distinguish Th
 and The Telegraph covering the group from international reporting on the restriction.
 Contrast the 2019 range improvement with H572 and explain differences in remedies across markets.
 Link the article to the Christmas letter’s `#battery-recalls` section too.
-In both versions, thank the 100 members who offered to volunteer. Recognise their time and
+In both versions, thank the 100+ members who offered to volunteer. Recognise their time and
 expertise in electric vehicles, marketing, law and other fields. Describe the move from a
 start-up in 2026 to scaling up in 2027 with new volunteer-led teams.
 Look ahead to social media features, public pressure and possible legal action without implying
