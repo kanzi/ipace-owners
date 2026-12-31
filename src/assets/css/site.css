@@ -1388,6 +1388,10 @@ a.site-context-nav__section:focus-visible {
   max-width: none;
 }
 
+[data-admin-evidence] [data-admin-content] > p {
+  max-width: none;
+}
+
 /* Stat card */
 .stat-card {
   background: var(--color-surface);
@@ -3885,6 +3889,11 @@ canvas.admin-timeline {
 .auth-gate__icon {
   font-size: 3rem;
   margin-bottom: var(--space-4);
+}
+
+@media (max-width: 40rem) {
+  [data-auth-login-gate] { padding: var(--space-5) var(--space-4); }
+  [data-auth-login-gate] .auth-gate__icon { display: none; }
 }
 
 .auth-gate__title {

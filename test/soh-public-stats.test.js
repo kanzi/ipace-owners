@@ -65,3 +65,16 @@ test('homepage and evidence dashboard load real public aggregate statistics', fu
   assert.match(css, /data-count-size="large"[^}]*font-size: 1\.25rem/s);
   assert.match(css, /\.launch-evidence-wreaths[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/s);
 });
+
+test('evidence dashboard is only linked from Admin and requires verification in either site mode', () => {
+  const dashboard = read('src/evidence-dashboard.njk');
+  assert.match(dashboard, /noindex: true/);
+  assert.match(dashboard, /eleventyExcludeFromCollections: true/);
+  assert.match(dashboard, /data-admin-container data-admin-evidence/);
+  assert.match(dashboard, /data-admin-content hidden/);
+  assert.doesNotMatch(dashboard, /fullModeOnly|data-public-stats/);
+  assert.match(read('src/admin/index.njk'), /href="\/evidence-dashboard\/"/);
+  for (const file of ['src/index.njk', 'src/_data/navigation.json', 'src/member/submit-vehicle-data.njk', 'src/methodology.md', 'src/_includes/partials/live-soh-summary.njk']) {
+    assert.doesNotMatch(read(file), /\/evidence-dashboard\//);
+  }
+});

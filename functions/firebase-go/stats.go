@@ -31,6 +31,13 @@ var firebaseAuthUsers = func(ctx context.Context) (firebaseAuthUserIterator, err
 }
 
 func PublicStats(w http.ResponseWriter, r *http.Request) {
+	serveStats(w, r, false)
+}
+
+func serveStats(w http.ResponseWriter, r *http.Request, admin bool) {
+	if admin {
+		w.Header().Set("Cache-Control", "private, no-store")
+	}
 	if cors(w, r) {
 		return
 	}
@@ -40,6 +47,12 @@ func PublicStats(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"error": "Method Not Allowed"})
 		return
+	}
+	if admin {
+		if _, err := adminStatsRequireAdmin(r.Context(), r); err != nil {
+			writeAdminAuthorizationError(w, err)
+			return
+		}
 	}
 	snapshot, err := readPublicStatsObject(r.Context())
 	builtSnapshot := false
@@ -62,7 +75,19 @@ func PublicStats(w http.ResponseWriter, r *http.Request) {
 			_ = writePublicStatsObject(r.Context(), snapshot)
 		}
 	}
-	w.Header().Set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600")
+	writeEvidenceSnapshot(w, snapshot, admin)
+}
+
+// Keep the v7 array fields and the model-year estimates used by the member calculator.
+// Filter only the outgoing copy, never the snapshot used by the admin dashboard.
+func writeEvidenceSnapshot(w http.ResponseWriter, snapshot publicStatsSnapshot, admin bool) {
+	if !admin {
+		w.Header().Set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600")
+		snapshot.SOHByMileage = []publicSOHCohort{}
+		snapshot.SOHByModelYearAndMileage = []publicSOHCohort{}
+		snapshot.SOHDistribution = []publicDistributionBucket{}
+		snapshot.ModelYearDistribution = []publicDistributionBucket{}
+	}
 	writeJSON(w, http.StatusOK, snapshot)
 }
 

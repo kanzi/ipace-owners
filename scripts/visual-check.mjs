@@ -38,6 +38,7 @@ const expectedAdminDestinations = [
   '/admin/support/',
   '/admin/members/',
   '/admin/stats/',
+  '/evidence-dashboard/',
   '/admin/member-stories/',
   '/admin/press/',
   '/admin/outreach/',
@@ -410,7 +411,7 @@ async function checkAdminDashboard() {
   assert.equal(await page.locator('.admin-dashboard-grid .admin-tool-logo svg').count(), expectedAdminDestinations.length - 1);
   assert.equal(await page.locator('.admin-dashboard-grid .btn--primary').count(), expectedAdminDestinations.length - 1);
   assert.deepEqual(await page.locator('.admin-dashboard-grid .btn').allTextContents(), [
-    'Open Support', 'Manage members', 'View statistics', 'Review experiences', 'Manage coverage', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
+    'Open Support', 'Manage members', 'View statistics', 'Review evidence', 'Review experiences', 'Manage coverage', 'Facebook Assistant', 'Registration Reminders', 'Mass Mailings', 'Instagram Campaigns', 'Member Surveys'
   ]);
   assert.deepEqual(await page.locator('.admin-dashboard-grid a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), expectedAdminDestinations.slice(1));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
@@ -1484,7 +1485,14 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
 
 async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMemberCta = false, publicStatsOverrides = {}, expectedJoinedCountSize = '') {
   const page = await browser.newPage({ viewport });
-  await page.route('**/api/public-stats?v=7', (route) => route.fulfill({
+  const isEvidence = url.startsWith('/evidence-dashboard/');
+  let authorized = false;
+  await page.route(isEvidence ? '**/api/admin/evidence' : '**/api/public-stats?v=7', (route) => {
+    if (isEvidence) {
+      assert.equal(route.request().headers().authorization, 'Bearer visual-token');
+      if (!authorized) return route.fulfill({status:403, json:{}});
+    }
+    return route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify(Object.assign({
       schemaVersion: 7,
@@ -1517,8 +1525,36 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
         { label: '2021', count: 102 }
       ]
     }, publicStatsOverrides))
-  }));
+    });
+  });
   await page.goto(baseURL + url, { waitUntil: 'networkidle' });
+  if (isEvidence) {
+    const panel = page.locator('[data-admin-content]');
+    await expect(page.locator('[data-auth-login-gate]')).toBeVisible();
+    await expect(panel).toBeHidden();
+    const login = uid => page.evaluate(id => {
+      window.ipaceIdentityUser = {uid:id};
+      window.ipaceGetIdentityToken = async () => 'visual-token';
+      document.dispatchEvent(new CustomEvent('identity:login'));
+    }, uid);
+    await login('member');
+    await expect(page.locator('[data-admin-only-gate]')).toBeVisible();
+    await expect(panel).toBeHidden();
+    authorized = true;
+    await login('admin');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('[data-public-stat="vehiclesRegistered"]')).toHaveText('1,042');
+    const introductions = panel.locator(':scope > p');
+    await expect(introductions).toHaveCount(2);
+    for (const paragraph of await introductions.all()) {
+      const aligned = await paragraph.evaluate(element => {
+        const text = element.getBoundingClientRect();
+        const grid = element.nextElementSibling.getBoundingClientRect();
+        return text.left === grid.left && text.right === grid.right;
+      });
+      assert.ok(aligned, 'Evidence paragraphs should span the grid below');
+    }
+  }
   if (expectedJoinedCountSize) {
     const joinedOwners = page.locator('[data-public-stat="joinedOwners"]').first();
     await joinedOwners.waitFor({ state: 'visible' });
@@ -2385,11 +2421,75 @@ async function checkPageSpacing(width) {
   await page.close();
 }
 
+async function checkLinkConfirmation(width) {
+  const page = await browser.newPage({viewport:{width, height:width === 390 ? 844 : 1000}});
+  const events = [];
+  let requests = 0;
+  await page.route('https://www.gstatic.com/firebasejs/**', route => route.abort());
+  await page.route('**/api/auth-diagnostics', route => {
+    events.push(route.request().postDataJSON());
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.route('**/api/send-magic-link', route => {
+    requests++;
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.addInitScript(blockStorage => {
+    if (blockStorage) {
+      Object.defineProperty(window, 'localStorage', {get() { throw new Error('Storage blocked'); }});
+    }
+    window.ipaceFirebaseConfig = {};
+    window.firebase = {
+      auth:{Auth:{Persistence:{LOCAL:'local'}}},
+      initializeApp: () => ({auth: () => ({
+        setPersistence: async () => {},
+        isSignInWithEmailLink: url => url.includes('oobCode=fixture'),
+        onIdTokenChanged: callback => callback(null),
+        signInWithEmailLink: async (email, url) => {
+          window.confirmedEmail = email;
+          if (!url.includes('oobCode=fixture') || email !== 'owner@example.org') throw new Error('Rejected');
+        }
+      })})
+    };
+  }, width === 390);
+  await page.goto(baseURL + '/member/account/?mode=signIn&oobCode=fixture', {waitUntil:'networkidle'});
+  const gate = page.locator('[data-auth-login-gate]');
+  await expect(gate.locator('h2')).toHaveText('Finish signing in');
+  await expect(gate.locator('.auth-gate__body')).toContainText('email address that received this link');
+  const submit = gate.locator('button[type=submit]');
+  await expect(submit).toHaveText('Finish signing in');
+  const notice = await page.locator('[data-cookie-notice]').boundingBox();
+  if (width === 390 && notice) {
+    const button = await submit.boundingBox();
+    assert.ok(button.y + button.height < notice.y, 'Cookie notice must leave the sign-in button clear');
+  }
+  await page.screenshot({path:path.join(outputDir, 'signin-confirm-' + width + '.png'), fullPage:true});
+  assert.ok(events.some(event => event.outcome === 'email-required'));
+  const accepted = width === 390;
+  const email = accepted ? 'owner@example.org' : 'other@example.org';
+  await gate.locator('input[type=email]').fill(email);
+  await submit.click();
+  await expect(submit).toHaveText('Email me a sign-in link');
+  assert.equal(await page.evaluate(() => window.confirmedEmail), email);
+  assert.equal(requests, 0);
+  assert.equal(new URL(page.url()).search, '');
+  await expect.poll(() => events.some(event => event.outcome === (accepted ? 'completed' : 'failed'))).toBe(true);
+  assert.doesNotMatch(JSON.stringify(events), /@|oobCode|fixture/);
+  if (!accepted) {
+    await submit.click();
+    await expect.poll(() => requests).toBe(1);
+  }
+  await page.close();
+}
+
 const shard = process.env.VISUAL_SHARD;
 const groups = ['workspace', 'mail', 'admin', 'public'];
 const includesGroup = (group) => !shard || shard === group;
 try {
   assert.ok(!shard || (groups.includes(shard) && !process.env.VISUAL_FOCUS), 'Invalid visual shard or conflicting focus');
+  if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'signin') {
+    for (const width of [390, 1440]) await checkLinkConfirmation(width);
+  }
   if ((!process.env.VISUAL_FOCUS && includesGroup('workspace')) || process.env.VISUAL_FOCUS === 'spacing') {
     for (const width of [390, 1085, 1440]) await checkPageSpacing(width);
   }
@@ -2409,8 +2509,12 @@ try {
     await checkEarlyAccessRollout({width:1440,height:1000});
     await checkEarlyAccessRollout({width:390,height:844});
   }
-  if (['support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
+  if (['signin', 'support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
+  } else if (process.env.VISUAL_FOCUS === 'evidence') {
+    await checkAdminDashboard();
+    await checkPublicEvidenceCounters('/evidence-dashboard/', {width:1440,height:1000}, 'evidence-dashboard-desktop.png');
+    await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', {width:390,height:844}, 'evidence-dashboard-mobile.png');
   } else if (process.env.VISUAL_FOCUS === 'mail') {
     for (const width of [390, 1440]) {
       const viewport = { width, height: width === 390 ? 844 : 1000 };

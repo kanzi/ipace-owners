@@ -112,6 +112,7 @@ the retired hosting or Function platform.
 5. When the user opens the email link, `identity.js` completes
    `signInWithEmailLink`, stores the session locally, clears auth query parameters, and
    exposes `window.ipaceGetIdentityToken()`.
+   When the address is unavailable, the shared login gate asks for it to complete the pending link. Emit only the bounded `email-required` outcome for this step.
 6. Private API calls include `Authorization: Bearer <Firebase ID token>`.
 7. Go Functions verify Firebase ID tokens server-side. Admin endpoints require an `admin`
    custom claim or a `roles` claim containing `admin`.
@@ -202,6 +203,7 @@ shows a survey notice unless a survey is open or upcoming.
 | `POST /api/admin/instagram-generate` | `AdminInstagramGenerate` | Admin | Idempotently start the explicitly confirmed, billable eight-second Veo generation operation. |
 | `POST /api/admin/instagram-generation-status` | `AdminInstagramGenerationStatus` | Admin | Poll the job, extend only on request, promote the 8- or 15-second master, and issue a short-lived review path. |
 | `GET/HEAD /api/instagram-media/**` | `InstagramGeneratedMedia` | Expiring bearer path | Range-stream a private completed master after constant-time token and expiry validation. |
+| `GET /api/admin/evidence` |  `serveStats` | Admin | Private, no-store aggregate dashboard including distributions and mileage cohorts. Public v7 returns empty arrays for these fields. |
 | `GET /api/public-stats` | `PublicStats` | No | Return the generated anonymised aggregate snapshot. |
 | `GET /api/survey-participation` | `SurveyParticipation` | No | Return only the fixed published September survey response total; cache for 60 seconds, never expose answers or identities. |
 | `GET /api/public-survey-results` | `PublicSurveyResults` | No | Return only the explicitly published, closed October next-steps survey's aggregate counts; never expose individual responses or free text. |
@@ -284,6 +286,8 @@ sheet and chart format without exposing member data.
   aggregate JSON.
 
 ## Security constraints
+
+Preserve `make test-security-local` for signed-out loopback browser checks, Hosting policy verification, Go race testing and synthetic consent and cohort privacy checks. Keep `make test-go-race` and `make test-go-fuzz` in scheduled and manual Security runs. See prompt 08 for the test boundaries.
 
 - Verify every private request server-side with Firebase Admin SDK.
 - Do not trust client-side `hidden` attributes or auth UI state.

@@ -53,6 +53,8 @@ preview becomes visible; an opt-in alone never grants feature access.
 - When Join sends a guest registration link, store the submitted email in
   `ipaceEmailForSignIn` so the clicked link can complete without asking again in the same
   browser.
+- Keep the mobile login gate compact enough for the submit button to clear the cookie notice at 390 × 844.
+- Treat local storage as optional. Show “Finish signing in” in the heading and submit button while awaiting the recipient address. Report `email-link-completion` with outcome `email-required`. Restore the original copy when the pending link clears.
 - Do not use `window.prompt` for email-link completion. If the stored email is missing, use
   the visible `[data-magic-link-form]` and `[data-magic-link-status]` UI to ask for the email
   address that received the link, then complete the pending link from that form submission. If

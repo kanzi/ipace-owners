@@ -1,40 +1,33 @@
 ---
 layout: base.njk
-fullModeOnly: true
 title: Evidence Dashboard
-description: "Public anonymised evidence dashboard — I-PACE owner data on battery health and registered vehicles."
+description: "Administrator review of consented I-PACE vehicle and battery health statistics."
+noindex: true
+adminNavigation: true
+adminBreadcrumb: Evidence Dashboard
+eleventyExcludeFromCollections: true
 date: Last Modified
 ---
 
-<div class="page-header">
-  <div class="container">
-    <p class="page-header__eyebrow">Public Evidence</p>
-    <h1 class="page-header__title">Evidence Dashboard</h1>
-    <p class="page-header__subtitle">Anonymised aggregate data submitted voluntarily by I-PACE owners.</p>
+{% from "partials/auth-login-gate.njk" import authLoginGate %}
+
+<div class="page-header page-header--compact"><div class="container">
+  <h1 class="page-header__title">Evidence Dashboard</h1>
+</div></div>
+<div class="section section--sm"><div class="container" data-admin-container data-admin-evidence>
+  {{ authLoginGate("evidence-email", "Sign in required", "Sign in with your administrator account to review the evidence.", "admin", false) }}
+  <div class="auth-gate" data-admin-only-gate hidden>
+    <h2>Access restricted</h2>
+    <p>This dashboard is for group administrators only.</p>
   </div>
-</div>
-
-<div class="section section--sm" data-public-stats>
-  <div class="container">
-    <div class="callout callout--info" style="margin-bottom: var(--space-8);">
-      <span class="callout__icon" aria-hidden="true">ℹ️</span>
-      <div class="callout__content">
-        <p class="callout__title">Live owner-submitted data</p>
-        <p>These figures are generated from collected vehicle, battery State of Health, and service or fault records. Metrics that the current forms do not collect are not shown.</p>
-        <p class="text-muted" data-public-generated-at data-public-stats-status style="margin-bottom:0;">Loading latest update time...</p>
-      </div>
+  <div class="auth-content" data-admin-content hidden>
+    <div class="cluster" style="margin-bottom: var(--space-6);">
+      <a class="btn btn--secondary" href="/admin/">← Back to dashboard</a>
+      <a href="/methodology/">Methodology</a>
+      <span class="text-muted" data-public-generated-at></span>
     </div>
-
-    <div class="callout callout--warning" style="margin-bottom: var(--space-8);">
-      <span class="callout__icon" aria-hidden="true">⚠️</span>
-      <div class="callout__content">
-        <p class="callout__title">Data disclaimer</p>
-        <p>Data is submitted voluntarily and may be self-reported. Public figures are anonymised and aggregated, and sample bias may apply. Only records with consent for anonymised analysis are included.</p>
-        <p style="margin-bottom:0;"><a href="/methodology/">Read the methodology</a></p>
-      </div>
-    </div>
-
-    <h2 style="margin-bottom: var(--space-6);">Summary statistics</h2>
+    <h2>Owner evidence</h2>
+    <p>Only owners who consent to anonymised analysis are included. Their data may differ from the wider I-PACE fleet.</p>
     <div class="grid grid--3" style="margin-bottom: var(--space-10);">
       <div class="stat-card">
         <span class="stat-card__value" data-public-stat="ownersContributed">Loading</span>
@@ -44,7 +37,7 @@ date: Last Modified
       <div class="stat-card">
         <span class="stat-card__value" data-public-stat="vehiclesRegistered">Loading</span>
         <span class="stat-card__label">Cars registered</span>
-        <span class="stat-card__note">Included in public aggregates</span>
+        <span class="stat-card__note">Included in the analysis</span>
       </div>
       <div class="stat-card">
         <span class="stat-card__value" data-public-stat="averageReportedSoh" data-public-stat-format="percent">Loading</span>
@@ -88,7 +81,7 @@ date: Last Modified
       </div>
     </div>
 
-    <h2 style="margin-bottom: var(--space-6);">Collected distributions</h2>
+    <h2 style="margin-bottom: var(--space-6);">Battery health and model years</h2>
     <div class="grid" style="margin-bottom: var(--space-10);">
       <div class="chart-panel">
         <h3 class="chart-panel__title">Latest State of Health by car</h3>
@@ -105,22 +98,12 @@ date: Last Modified
     </div>
 
     <h2 style="margin-bottom: var(--space-6);">Battery health by mileage and model year</h2>
-    <p>These groups use only the latest eligible measurement per car, with mileage recorded at that measurement (in miles), not current mileage. Approximate age is the measurement year minus model year, not exact age or battery age. Missing mileage or model year is not guessed. Groups with fewer than 10 cars are omitted; age is shown only when at least 10 age estimates are available. These are descriptive, self-selected cohorts, not an ageing curve or a causal estimate.</p>
+    <p>We use each car’s latest eligible reading and the mileage in miles at that measurement. We omit groups with fewer than 10 cars. We estimate age from the measurement year and model year, and show it only when at least 10 estimates are available. Differences between groups do not tell us how fast an individual battery ages.</p>
     <div class="grid" style="margin-bottom: var(--space-10);">
       <div class="chart-panel"><h3 class="chart-panel__title">By mileage at measurement</h3><div data-public-cohorts="sohByMileage" aria-live="polite">Loading collected data...</div></div>
       <div class="chart-panel"><h3 class="chart-panel__title">By model year</h3><div data-public-cohorts="sohByModelYear" aria-live="polite">Loading collected data...</div></div>
       <div class="chart-panel"><h3 class="chart-panel__title">By model year and mileage together</h3><div data-public-cohorts="sohByModelYearAndMileage" aria-live="polite">Loading collected data...</div></div>
     </div>
 
-    <noscript><p class="callout callout--warning">JavaScript is required to load the latest aggregate statistics.</p></noscript>
-
-    <div class="callout callout--success">
-      <span class="callout__icon" aria-hidden="true">📊</span>
-      <div class="callout__content">
-        <p class="callout__title">Strengthen the evidence</p>
-        <p>Register your I-PACE and add new SoH measurements over time. Repeat readings help quantify battery degradation.</p>
-        <p style="margin-bottom:0;"><a href="/member/submit-vehicle-data/">Register a car</a> or <a href="/member/dashboard/">update an existing car's SoH</a>.</p>
-      </div>
-    </div>
   </div>
-</div>
+</div></div>

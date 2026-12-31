@@ -168,6 +168,10 @@ Output is written to `_site/`.
 
 ### Tests
 
+After `make install` and `npx playwright install chromium firefox webkit`, run `make test-security-local` with port 4173 free. The signed-out browser checks start a fresh local server, clear the remote base URL and Firebase web key, and restrict browser requests to loopback. No real member session, target URL or external AI service is needed. Toolchain and dependency downloads may still need network access.
+
+Check pinned workflow actions, Hosting policies, private page visibility and absence of private API requests while signed out. Deployment smoke checks also verify headers on public, member and admin HTML. Keep the blocking passive ZAP preview baseline. Run Go race detection and two bounded synthetic privacy fuzz tests locally and in scheduled/manual Security runs. Normal Go tests replay seeds. Use `make test-go-fuzz FUZZ_TIME=2m` for longer runs per target. Preserve opt-outs, delivery blocks and tester eligibility even with duplicate accounts. Require ten samples independently for publication of group statistics and age.
+
 ```bash
 make test
 ```
@@ -917,6 +921,7 @@ behind the single Go `Api` Cloud Function:
   the configured Firebase-default or Admin-SDK/Resend delivery path. This lets claim-managed
   staging administrators sign in even when preview data has no copied Join record, while the
   generic browser response continues to conceal registration state.
+- When a sign-in link opens without a remembered address, **Finish signing in** asks for the recipient address. This completes the existing link even if the browser blocks local storage, provided Firebase can complete the session. A rejected link restores the fresh-link form. The `email-required` event helps support recognise this step.
 - `auth-diagnostics` records only bounded passwordless lifecycle events under an opaque,
   session-scoped support code. The code is carried through the passwordless email-link hand-off
   and attached to every authenticated API request. The shared server authorization guards log
@@ -965,8 +970,8 @@ behind the single Go `Api` Cloud Function:
   public reporting. The latest eligible SoH reading per car supplies the mean, median, all tied
   repeated modes and mode frequency; fixed measurement-mileage/model-year/combined cohorts publish
   count, mean and median only with at least ten eligible cars. Approximate median age uses the
-  measurement year minus model year, only for groups with ten age estimates. The Evidence Dashboard
-  and journey article use the same versioned aggregate API; no individual readings are exposed.
+  measurement year minus model year, only for groups with ten age estimates.
+- The admin-only Evidence Dashboard at `/evidence-dashboard/` uses `GET /api/admin/evidence` with a verified Firebase admin token and private, no-store responses. Link it only from Admin. Keep mileage, combined cohorts and distributions as empty arrays on the public v7 endpoint. Retain totals and model-year estimates for public summaries and the journey calculator.
 
 Member/account JSON snapshots are regenerated after signed-in Join, vehicle, SoH, and
 service-event changes, written to Firestore and optionally Cloud Storage, then served only

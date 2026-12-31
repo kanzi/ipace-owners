@@ -63,7 +63,7 @@ excluded from public statistics are retained internally for review but not count
 
 ## What is published
 
-The public [evidence dashboard](/evidence-dashboard/) shows:
+We publish summary figures on the homepage and in updates. While the dashboard is under review, only administrators can use it to explore the following figures.
 
 - Aggregate counts and percentages
 - Registered-car and contributing-owner counts

@@ -100,6 +100,14 @@ func TestAuthDiagnosticsRecordsOnlyBoundedPIIFreeLifecycleEvents(t *testing.T) {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 
+	waiting := httptest.NewRequest(http.MethodPost, "/api/auth-diagnostics", strings.NewReader(`{"traceCode":"IP-ABCD-2345","stage":"email-link-completion","outcome":"email-required"}`))
+	waiting.Header = req.Header.Clone()
+	waitingRec := httptest.NewRecorder()
+	AuthDiagnostics(waitingRec, waiting)
+	if waitingRec.Code != http.StatusOK {
+		t.Fatalf("email confirmation status = %d, want 200", waitingRec.Code)
+	}
+
 	invalid := httptest.NewRequest(http.MethodPost, "/api/auth-diagnostics", strings.NewReader(`{"traceCode":"IP-ABCD-2345","stage":"unknown","outcome":"failed"}`))
 	invalid.Header.Set("Origin", "https://ipace-owners.org")
 	invalidRec := httptest.NewRecorder()

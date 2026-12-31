@@ -3,12 +3,6 @@
     { "label": "Home", "url": "/" },
     { "label": "About", "url": "/about/", "underHome": true },
     {
-      "label": "Evidence",
-      "url": "/evidence-dashboard/",
-      "underHome": true,
-      "launchVisible": false
-    },
-    {
       "label": "Methodology",
       "url": "/methodology/",
       "underHome": true,

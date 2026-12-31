@@ -92,7 +92,7 @@ test('launch navigation and complete routes are marked declaratively', function 
   assert.equal(site.defaultMode, 'launch');
   assert.deepEqual(
     navigation.public.filter(function (item) { return item.launchVisible === false; }).map(function (item) { return item.label; }),
-    ['Evidence', 'Methodology']
+    ['Methodology']
   );
   assert.equal(navigation.public.some(function (item) { return item.label === 'Owners’ stories' && item.url === '/member-stories/'; }), true);
   assert.match(base, /data-site-mode="\{\{ site\.defaultMode or 'launch' \}\}"/);

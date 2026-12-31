@@ -7,7 +7,7 @@ fullModeOnly: true
 eyebrow: Update
 ---
 
-The public [evidence dashboard](/evidence-dashboard/) is now live on the site.
+We published a prototype evidence dashboard in July. Access is currently limited to administrators while we review the figures.
 
 The dashboard shows the intended layout and structure for how owner-submitted data will be
 presented, including:
@@ -20,4 +20,4 @@ At publication these figures were illustrative. The dashboard has since been rep
 live consent-filtered aggregates for registered cars and State of Health measurements; it no
 longer displays sample percentages for data the forms do not collect.
 
-[View the evidence dashboard →](/evidence-dashboard/)
+[Read the methodology](/methodology/)
