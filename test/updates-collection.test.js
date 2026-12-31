@@ -34,7 +34,36 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
     assert.equal(metadata.width, 828);
     assert.equal(metadata.format, 'webp');
   }
+  const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
+  assert.match(review.content, /Joel, our founding member, on the UK I.PACE Forum/);
+  assert.ok(review.content.includes('On 17 July 2026, five members launched the campaign and the owner advocacy platform.'));
+  assert.match(review.content, /over 3,500 of us[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
+  const animation = 'media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="/images/new-year-2027.webp"';
+  assert.ok(review.content.includes(animation));
+  assert.ok(review.content.includes('src="/images/new-year-2027.jpg"'));
+  const hero = await require('sharp')('public/images/new-year-2027.webp', { animated: true }).metadata();
+  assert.ok(hero.pages > 1);
+  assert.equal(hero.loop, 1);
+  assert.ok(hero.delay.reduce((sum, duration) => sum + duration, 0) <= 5000);
+  assert.match(review.content, /data tsunami[\s\S]*17-character VIN[\s\S]*5%[\s\S]*2,900[\s\S]*10%/);
+  assert.match(review.content, /href="\/member\/dashboard\/">Log high-voltage battery faults and other faults/);
+  for (const target of ['/member/submit-vehicle-data/', '/member/account/']) {
+    assert.match(review.content, new RegExp('<a class="btn btn--(?:primary|secondary)" href="' + target + '">'));
+    assert.ok(pages.some(page => page.url === target));
+  }
+  for (const target of ['/in-the-press/', '/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572', '/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls']) {
+    assert.ok(review.content.includes('href="' + target + '"'));
+    const [url, anchor] = target.split('#');
+    const page = pages.find(item => item.url === url);
+    assert.ok(page && (!anchor || page.content.includes('id="' + anchor + '"')));
+  }
+  assert.match(review.content, /100\+ members have offered to volunteer[\s\S]*scale up/);
+  assert.ok(review.content.includes('href="/member/dashboard/#journey-impact-calculator"'));
+  assert.match(review.content, /Tonight[\s\S]*Journey Impact Calculator[\s\S]*to all members/);
+  assert.ok(feed.includes('<guid>https://ipace-owners.org' + review.url + '</guid>'));
+  const reviewPosition = listing.content.indexOf('href="' + review.url + '"');
   const letterPosition = listing.content.indexOf('href="' + letter.url + '"');
+  assert.ok(reviewPosition >= 0 && reviewPosition < letterPosition);
   assert.ok(letterPosition >= 0 && letterPosition < listing.content.indexOf(december));
   assert.ok(letter.content.includes('src="/images/christmas-journey-2026.jpg"'));
   assert.match(letter.content, /alt="[^"]*Warning Low Power Mode/);

@@ -212,7 +212,7 @@ illustration. Keep this page separate from email campaigns.
 Write `src/updates/member-progress-december-2026.md` in Markdown with the shared update layout.
 Preserve the `#how-to-help` target for email links. Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
 `member-progress-december-2026` Mass Mailing for the full eligible audience, respecting opt-outs.
-List the December update first after the blank option in the admin Prepared campaign selector.
+Retain the December update alongside newer prepared campaigns.
 Check desktop and mobile selection and preview with the same template ID and no send. Replace the sandboxed preview frame for each new preview so switching campaigns cannot leave it blank.
 Reuse November’s motorway hero and link the article from the email. Acknowledge the reply backlog,
 the time needed for personal replies and the group’s use of AI. Link the UK recall and describe
@@ -600,3 +600,40 @@ national follow-up examples; and the chronological NHTSA, Transport Canada, SAMR
 Japan, Taiwan and additional verified market filing register. Label unverified records and
 missing H572 entries without asserting absence of regulatory agreement. Link the Christmas
 open letter and the day-out example; invite voluntary private member evidence.
+
+## 2026 in review
+
+Publish `/updates/year-in-review-2026/` on 31 December using the shared Markdown update layout
+and an illustrated lakeside gathering of I-PACE owners with fireworks across the water. Put `year-in-review-2026` first after the blank Mass
+mailings option for all eligible members. Link to the public review from the email.
+Use the matching still for email and reduced motion. Keep the 16:9 composition at all widths.
+Start the article, email and Reel with the founding member's call to action on the UK I-PACE Forum.
+On 17 July 2026, five members launched the campaign and owner advocacy platform. The 15-second Reel celebrates over 3,500 members and 100+ volunteer
+offers, invites VIN and fault records and closes with “Together stronger.” and the Join URL.
+It is a standalone social asset. No automatic publishing.
+Thank members for growing from five on 17 July to over 3,500 in under six months. Keep the
+September meeting and survey figures (681 of 847 backed replacement), October priorities,
+member platform, individual stories, international coverage, regional teams and UK company.
+Distinguish temporary H570/H571 from permanent H572 and announce the 31 December evening
+release to all members. Link both versions directly to `/member/dashboard/#journey-impact-calculator`.
+In both versions, link the press archive and the 26 December “How did we get here?” timeline
+at `/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572`. Distinguish The Fast Charge
+and The Telegraph covering the group from international reporting on the restriction.
+Contrast the 2019 range improvement with H572 and explain differences in remedies across markets.
+Link the article to the Christmas letter’s `#battery-recalls` section too.
+In both versions, thank the 100+ members who offered to volunteer. Recognise their time and
+expertise in electric vehicles, marketing, law and other fields. Describe the move from a
+start-up in 2026 to scaling up in 2027 with new volunteer-led teams.
+Look ahead to social media features, public pressure and possible legal action without implying
+authority to act. In both versions, call for a data tsunami JLR can’t dismiss. Include buttons
+to register each I-PACE at `/member/submit-vehicle-data/` and check
+member preferences at `/member/account/`. Explain that Edit preferences lets members choose
+whether to contribute anonymised data and offer to volunteer. Lead with the 17-character VIN
+for distinct vehicle counts (full VINs are not stored, ownership is not verified by VIN).
+Ask for each HV battery and other fault, repair outcome and recurrence via the dashboard.
+Frame 3,500 distinct cars as roughly 5% of global sales (InsideEVs reported 66,750 by mid-2024,
+with further sales since). Most members drive MY2019–21. Compare 2,900 qualifying cars with
+the just over 29,000 worldwide in the interim charge-limit recall reported by JLR Germany to
+kfz-betrieb. Link both sources in the article. Keep 10% conditional on recall coverage, not
+model year alone. Neither target is a current count or an estimate of fault prevalence.
+Invite stories and referrals. Close with “Stronger together.”

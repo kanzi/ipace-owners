@@ -28,6 +28,7 @@ test('registration reminders retain only the transactional fresh-link workflow',
 
 test('mass mailings lists the December update and earlier prepared campaigns', function () {
   for (const template of [
+    'year-in-review-2026',
     'member-progress-december-2026',
     'what-next-october-2026',
     'jlr-response-october-2026',

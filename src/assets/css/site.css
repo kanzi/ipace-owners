@@ -4029,6 +4029,10 @@ canvas.admin-timeline {
   width: 100%;
 }
 
+.update-article__hero--animated img {
+  aspect-ratio: 16 / 9;
+}
+
 .update-article__body.prose {
   --article-padding: clamp(var(--space-6), 5vw, var(--space-10));
 

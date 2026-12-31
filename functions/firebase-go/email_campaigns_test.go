@@ -225,6 +225,10 @@ func TestRenderDecemberProgressEmailFixture(t *testing.T) {
 	renderCampaignFixture(t, "DECEMBER_PROGRESS_EMAIL_PREVIEW", memberProgressDecemberTemplateID)
 }
 
+func TestRenderYearInReviewEmailFixture(t *testing.T) {
+	renderCampaignFixture(t, "YEAR_IN_REVIEW_EMAIL_PREVIEW", yearInReviewTemplateID)
+}
+
 func renderCampaignFixture(t *testing.T, env, id string) {
 	t.Helper()
 	target := os.Getenv(env)
