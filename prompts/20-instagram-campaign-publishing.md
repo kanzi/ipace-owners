@@ -252,14 +252,16 @@ publish controls. Run `make test` and `make build`.
 
 The authenticated Instagram history includes **New Year 2027 — Together stronger** as a
 prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
-`public/i-pace-new-year-2027.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
+`public/i-pace-new-year-2027-laurels.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
 History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
 the same ID. Any existing ledger entry takes precedence. Dashboard totals count persisted records only.
 Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
 the launch Reel default. The public player must never show the launch Reel for a different selection.
 
 The final portrait export shows an illustrated lakeside gathering and distant fireworks.
-It celebrates five founders, 3,500 members and 100 volunteer offers, asks for VIN registration
+Use the gold racing branches from `src/_includes/partials/racing-wreath.njk` around the three
+milestones and closing greeting. Keep the Join address below the leaves and the VIN card clear.
+The Reel celebrates five founders, 3,500 members and 100 volunteer offers, asks for VIN registration
 and fault reports, then closes with “Wishing everyone a safe and joyful 2027!”, “Together stronger.”
 and `ipace-owners.org/join/`. No generation or Meta request is needed to open the draft.
 Review the entire Reel before validating. Publishing remains a separate confirmed action.

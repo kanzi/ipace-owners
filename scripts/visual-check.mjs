@@ -720,7 +720,7 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
           name: 'New Year 2027 — Together stronger',
           status: 'draft',
           durationSeconds: 15,
-          mediaPath: '/i-pace-new-year-2027.mp4',
+          mediaPath: '/i-pace-new-year-2027-laurels.mp4',
           caption: fs.readFileSync('functions/firebase-go/instagram-new-year-2027.txt', 'utf8').trim(),
           updatedAt: '2026-12-31T00:00:00Z',
           insights: { available: false }
@@ -753,7 +753,7 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   await expect(prompt).toHaveValue('');
   await page.getByRole('button', { name: 'Edit draft' }).click();
   const selected = page.locator('[data-instagram-approved-reel]');
-  await expect(selected).toHaveAttribute('src', '/i-pace-new-year-2027.mp4');
+  await expect(selected).toHaveAttribute('src', '/i-pace-new-year-2027-laurels.mp4');
   await expect.poll(() => selected.evaluate(video => video.duration)).toBeCloseTo(15, 1);
   await expect(page.locator('[data-instagram-caption]')).toHaveValue(/safe and joyful 2027[\s\S]*ipace-owners.org\/join\//);
   await expect(page.locator('[data-instagram-media-reviewed]')).not.toBeChecked();
@@ -770,8 +770,11 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
     path: path.join(outputDir, 'new-year-' + viewport.width + '.png'),
     style: '.site-header { position: static !important; }'
   });
-  await page.locator('[data-instagram-media-path]').fill('https://example.com/reel.mp4');
-  await expect(selected).toBeHidden();
+  for (const invalid of ['https://example.com/reel.mp4', '/<test>.mp4', '//example.com/reel.mp4']) {
+    await page.locator('[data-instagram-media-path]').fill(invalid);
+    await expect(selected).toBeHidden();
+    await expect(selected).not.toHaveAttribute('src', /.+/);
+  }
   await page.locator('[data-instagram-new]').click();
   await expect(selected).toHaveAttribute('src', '/i-pace-owners-insta-launch-with-text.mp4');
   await expect(duration).toHaveValue('8');

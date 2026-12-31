@@ -121,7 +121,7 @@
       var path = mediaPath.value.trim();
       var available = /^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(mp4|mov)$/i.test(path) && !path.startsWith('/api/');
       selectedFigure.hidden = !available;
-      if (!available) path = '';
+      path = available ? encodeURI(path) : '';
       if (path === (selectedVideo.getAttribute('src') || '')) return;
       selectedVideo.pause();
       if (path) selectedVideo.src = path;

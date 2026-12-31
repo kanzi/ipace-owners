@@ -607,7 +607,7 @@ below and preview the finished file.
 
 The authenticated Instagram history includes **New Year 2027 — Together stronger** as a
 prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
-`public/i-pace-new-year-2027.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
+`public/i-pace-new-year-2027-laurels.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
 History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
 the same ID. Any existing ledger entry takes precedence. Dashboard totals count persisted records only.
 Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain

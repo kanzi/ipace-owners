@@ -343,7 +343,7 @@ func withNewYearDraft(records []instagramCampaignRecord) []instagramCampaignReco
 	draft := instagramCampaignRecord{
 		CampaignID: id, Name: "New Year 2027 — Together stronger",
 		Status: "draft", NeedsPreview: true, DurationSeconds: 15,
-		MediaPath: "/i-pace-new-year-2027.mp4", Caption: strings.TrimSpace(instagramNewYearCaption),
+		MediaPath: "/i-pace-new-year-2027-laurels.mp4", Caption: strings.TrimSpace(instagramNewYearCaption),
 		CreatedAt: date, UpdatedAt: date,
 	}
 	records = append(records, draft)

@@ -270,7 +270,7 @@ func TestPreparedNewYearInstagramDraft(t *testing.T) {
 		t.Fatalf("want one prepared campaign, got %d", len(records))
 	}
 	draft := records[0]
-	if draft.Status != "draft" || !draft.NeedsPreview || draft.MediaID != "" || !instagramCampaignIDRegexp.MatchString(draft.CampaignID) || draft.DurationSeconds != 15 || draft.MediaPath != "/i-pace-new-year-2027.mp4" {
+	if draft.Status != "draft" || !draft.NeedsPreview || draft.MediaID != "" || !instagramCampaignIDRegexp.MatchString(draft.CampaignID) || draft.DurationSeconds != 15 || draft.MediaPath != "/i-pace-new-year-2027-laurels.mp4" {
 		t.Fatal("expected a reviewable, unpublished New Year Reel")
 	}
 	for _, detail := range []string{"3,500", "100 members", "safe and joyful 2027", "Together stronger.", "https://ipace-owners.org/join/"} {
