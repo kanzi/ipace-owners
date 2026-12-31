@@ -717,6 +717,18 @@ After Cloud DNS delegation, manage both Forge CNAMEs in the production public-dn
 
 Keep the existing impact-early-access-boxing-day template ID and approved audience. Link to the calculator and /updates/90-percent-charge-limit/#how-to-use. Explain InControl date-range exports by email, up to 300 journeys each. Split full exports into shorter overlapping ranges. Deduplicate matching start and end times across imports and private saves. Keep older JSON files readable without promoting portal exports.
 
+Pair the 31 December 2026 update at `/updates/year-in-review-2026/` with the prepared
+`year-in-review-2026` Mass mailing for all members who accept group emails. Keep the
+dated milestone of over 3,500 members in both versions and link the email to the review.
+Preserve `public/images/new-year-2027.jpg` for email and the responsive still, and
+`public/images/new-year-2027.webp` as a separate five-second, single-play animation.
+The optional update `heroAnimation` source precedes static candidates only for
+`prefers-reduced-motion: no-preference`. Keep animated heroes at 16:9. Do not resize the
+animation through the static hero pipeline or replace the earlier convoy assets.
+Both pieces announce the evening release of the Journey Impact Calculator to all members.
+Verify `incontrol-journeys` access with an ordinary member account before publication and sending.
+Selecting the campaign does not send or schedule it.
+
 Keep the standard `journey-impact-members` campaign for all consenting members separate from the approved tester invitation. Use the calculator update’s seaside hero, explain phased access, signing out and back in, overlapping InControl exports and bug reporting. Selecting a template never sends or schedules email.
 
 For local `make infra-config`, `infra-plan` and `infra-apply`, select `ENV=staging` or `ENV=production` explicitly. Read only the matching `_STAGING` or `_PRODUCTION` settings from the root `.env` as data. Scoped shell settings take precedence, then scoped file settings, then existing unsuffixed shell defaults for VIN_PEPPER, RESEND_API_KEY, IDEAL_POSTCODES_API_KEY and INSTAGRAM_ACCESS_TOKEN. RESEND_WEBHOOK_SECRET stays scoped. FIREBASE_ADMIN_USERS is a comma-separated authoritative email list plus the permanent admin. Avoid combining it with an explicit firebase_admin_users map. Check counts and input names with infra-config before applying. Never log secret values.
