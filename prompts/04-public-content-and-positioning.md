@@ -611,5 +611,8 @@ September meeting and survey figures (681 of 847 backed replacement), October pr
 member platform, individual stories, international coverage, regional teams and UK company.
 Distinguish temporary H570/H571 from permanent H572 and announce the 31 December evening
 release to all members. Link both versions directly to `/member/dashboard/#journey-impact-calculator`.
+In both versions, thank the 100 members who offered to volunteer. Recognise their time and
+expertise in electric vehicles, marketing, law and other fields. Describe the move from a
+start-up in 2026 to scaling up in 2027 with new volunteer-led teams.
 Look ahead to social media features, public pressure and possible legal action without implying
 authority to act. Invite records, stories and referrals. Close with “Stronger together.”

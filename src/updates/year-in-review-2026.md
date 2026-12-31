@@ -36,6 +36,12 @@ For anyone who used to get to family and back on one charge, the question is sim
 
 H570 and H571 introduced a temporary limit. H572 makes the restriction permanent for affected cars. For many of us, that means losing the range we’d been waiting to get back.
 
+## 100 of you have offered to volunteer
+
+**A special thank you to every one of you.** You bring expertise in electric vehicles, marketing, law and many other fields. And you’re willing to give up your own time to help other owners. That means a great deal to us.
+
+In 2026, we were a start-up. In 2027, with your help, we’ll scale up. We’ll build on our regional teams and form new ones so volunteers can take the lead on the work they know best.
+
 ## What we want in 2027
 
 We don’t believe it had to be this way. We want JLR to offer affected owners a suitable replacement battery so we can use the full range of the cars we paid for.
