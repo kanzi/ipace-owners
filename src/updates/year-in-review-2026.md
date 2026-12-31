@@ -65,7 +65,9 @@ We’re preparing new features to help us reach more owners on social media in t
 
 ## Let’s give JLR a data tsunami they can’t dismiss
 
-**First, register your I-PACE with its 17-character VIN.** You’ll find it in the Jaguar app, on your log book or at the bottom of the windscreen. The VIN helps us count each car once and link fault reports to the right vehicle. We don’t store the full VIN.
+**First, register your I-PACE with its 17-character VIN.** You’ll find it in the Jaguar app, on your log book or at the bottom of the windscreen. The VIN helps us count each car once and link fault reports to the right vehicle.
+
+We respect your privacy and don't even aggregate your data anonymously on our site without your explicit consent.
 
 If we registered 3,500 distinct I-PACEs, we’d have **roughly 5% of worldwide I-PACE sales** on our books. For comparison, [InsideEVs reported 66,750 sales worldwide by mid-2024](https://insideevs.com/news/727096/jaguar-ipace-ev-production-end/), with more sold since.
 
