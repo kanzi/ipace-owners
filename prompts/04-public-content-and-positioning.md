@@ -212,7 +212,7 @@ illustration. Keep this page separate from email campaigns.
 Write `src/updates/member-progress-december-2026.md` in Markdown with the shared update layout.
 Preserve the `#how-to-help` target for email links. Publish `/updates/member-progress-december-2026/` on 17 December 2026 alongside a short
 `member-progress-december-2026` Mass Mailing for the full eligible audience, respecting opt-outs.
-List the December update first after the blank option in the admin Prepared campaign selector.
+Retain the December update alongside newer prepared campaigns.
 Check desktop and mobile selection and preview with the same template ID and no send. Replace the sandboxed preview frame for each new preview so switching campaigns cannot leave it blank.
 Reuse November’s motorway hero and link the article from the email. Acknowledge the reply backlog,
 the time needed for personal replies and the group’s use of AI. Link the UK recall and describe
@@ -600,3 +600,15 @@ national follow-up examples; and the chronological NHTSA, Transport Canada, SAMR
 Japan, Taiwan and additional verified market filing register. Label unverified records and
 missing H572 entries without asserting absence of regulatory agreement. Link the Christmas
 open letter and the day-out example; invite voluntary private member evidence.
+
+## 2026 in review
+
+Publish `/updates/year-in-review-2026/` on 31 December using the shared Markdown update layout
+and the existing motorway convoy hero. Put `year-in-review-2026` first after the blank Mass
+mailings option for all eligible members. Use the same hero and link to the public review.
+Thank members for growing from five on 17 July to 3,500 in under six months. Keep the
+September meeting and survey figures (681 of 847 backed replacement), October priorities,
+member platform, individual stories, international coverage, regional teams and UK company.
+Distinguish temporary H570/H571 from permanent H572 and describe the calculator as early access.
+Look ahead to social media features, public pressure and possible legal action without implying
+authority to act. Invite records, stories and referrals. Close with “Stronger together.”

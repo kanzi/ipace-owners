@@ -288,10 +288,20 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(templates) != 13 {
-		t.Fatalf("template count = %d, want 13", len(templates))
+	if len(templates) != 14 {
+		t.Fatalf("template count = %d, want 14", len(templates))
 	}
-	impact := templates[1]
+	review := templates[0]
+	reviewPreview, err := previewMarketingMessage(context.Background(), marketingMessageRequest{TemplateID: review.ID, Name: review.Name, Subject: review.Subject, Markdown: review.Markdown})
+	if err != nil || review.ID != yearInReviewTemplateID || reviewPreview.Eligible != 1 || !strings.Contains(reviewPreview.Notice, "All registered members") || !strings.Contains(reviewPreview.HTML, "Unsubscribe") {
+		t.Fatalf("unexpected year-end campaign %s, %s, %v", review.ID, reviewPreview.Notice, err)
+	}
+	for _, detail := range []string{"3,500", "H570", "H572", "https://ipace-owners.org/updates/year-in-review-2026/", "/member/dashboard/", "/member/stories/", "/join/"} {
+		if !strings.Contains(reviewPreview.HTML, detail) || !strings.Contains(reviewPreview.Text, detail) {
+			t.Errorf("year-end preview missing %s", detail)
+		}
+	}
+	impact := templates[2]
 	impactPreview, err := previewMarketingMessage(context.Background(), marketingMessageRequest{TemplateID: impact.ID, Name: impact.Name, Subject: impact.Subject, Markdown: impact.Markdown})
 	if err != nil || impact.ID != journeyImpactMembersID || impactPreview.Eligible != 1 || !strings.Contains(impactPreview.Notice, "All registered members") || !strings.Contains(impactPreview.HTML, "/images/seaside-journey.jpg") || !strings.Contains(impactPreview.HTML, "Unsubscribe") {
 		t.Fatalf("unexpected impact campaign %s, %s, %v", impact.ID, impactPreview.Notice, err)
@@ -301,9 +311,9 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 			t.Errorf("impact preview missing %s", detail)
 		}
 	}
-	december := templates[0]
+	december := templates[1]
 	if december.ID != memberProgressDecemberTemplateID {
-		t.Fatalf("first template = %q", december.ID)
+		t.Fatalf("December template = %q", december.ID)
 	}
 	decemberPreview, err := previewMarketingMessage(context.Background(), marketingMessageRequest{TemplateID: december.ID, Name: december.Name, Subject: december.Subject, Markdown: december.Markdown})
 	if err != nil || decemberPreview.Eligible != 1 || !strings.Contains(decemberPreview.Notice, "All registered members") {

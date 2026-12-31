@@ -1,0 +1,53 @@
+---
+title: "Five of us in July. 3,500 of us by New Year."
+date: 2026-12-31
+summary: "In less than six months, you’ve taken the case for a replacement battery to JLR, made headlines around the world and shown what a permanent charge limit means on the journeys you make."
+description: "The I-PACE Owners’ Advocacy Group looks back at 2026, from our first five members to 3,500 owners pressing JLR for a better remedy in 2027."
+layout: update.njk
+eyebrow: 2026 in review
+seoType: article
+heroImage: /images/member-progress-motorway-v7.png
+heroImageAlt: "An I-PACE convoy approaches motorway signs for Europe and beyond, press and social media, and legal preparation."
+---
+
+On 17 July, there were five of us. Tonight, there are **3,500**.
+
+What a stonker of a year. And we haven’t even had six months of it.
+
+If you were one of the first five, the last to join or somewhere in between, thank you. Look what you’ve done.
+
+## You gave us a voice at JLR
+
+By September, enough of you had joined for Jaguar Land Rover to agree to [meet us on 24 September](/updates/after-our-first-jlr-meeting/). We went in knowing exactly what to ask for. Of the 847 members who answered [our first survey](/updates/september-survey-results/), 681 backed a full high-voltage battery replacement.
+
+In [October’s survey](/updates/october-2026-member-priorities/), you told us where to take the campaign next. Members have since set up regional teams, and [our story has made headlines around the world](/in-the-press/). In December we [formed a UK company](/updates/member-progress-december-2026/) so we can explore legal options. Any action on your behalf would need your separate agreement.
+
+## What a service record can’t tell you
+
+We launched the member platform this year. Every time you log a fault, a repair or a battery health reading, you help us build a credible record of what’s happening across the fleet.
+
+Two dates can tell us how long a car spent in the workshop. They can’t tell us how you got to work in the meantime, how many times you had to chase for an answer or what it felt like when the warning came back.
+
+That’s why [your stories](/member-stories/) matter so much. Across different countries and different cars, we keep hearing the same things about high-voltage faults, poor customer service and the impact of losing range for good.
+
+For anyone who used to get to family and back on one charge, the question is simple. **Will I now have to stop and charge on the way home?**
+
+We’ve released our [Journey Impact Calculator](/updates/90-percent-charge-limit/) in early access so you can use your own InControl journeys to find out which trips might need an extra stop. H570 and H571 introduced a temporary limit. H572 makes the restriction permanent for affected cars. For many of us, that means losing the range we’d been waiting to get back.
+
+## What we want in 2027
+
+We don’t believe it had to be this way. We want JLR to offer affected owners a suitable replacement battery so we can use the full range of the cars we paid for.
+
+We’re preparing new features to help us reach more owners on social media in the new year. In the meantime, please keep doing what got us here.
+
+- [Update your vehicle records](/member/dashboard/), including what happened after a repair.
+- [Tell us your story](/member/stories/) in your own words.
+- [Invite another I-PACE owner to join](/join/). Imagine what 3,500 of us can do.
+
+We’ll keep pressing JLR to do the right thing. They can choose to act now. If it takes more public pressure or a legal challenge, we’re preparing for both. The choice is theirs.
+
+Thank you for a remarkable first five and a half months. Have a great 2027.
+
+**Stronger together.**
+
+The I-PACE Owners team

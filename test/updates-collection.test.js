@@ -34,7 +34,12 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
     assert.equal(metadata.width, 828);
     assert.equal(metadata.format, 'webp');
   }
+  const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
+  assert.match(review.content, /3,500[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
+  assert.ok(feed.includes('<guid>https://ipace-owners.org' + review.url + '</guid>'));
+  const reviewPosition = listing.content.indexOf('href="' + review.url + '"');
   const letterPosition = listing.content.indexOf('href="' + letter.url + '"');
+  assert.ok(reviewPosition >= 0 && reviewPosition < letterPosition);
   assert.ok(letterPosition >= 0 && letterPosition < listing.content.indexOf(december));
   assert.ok(letter.content.includes('src="/images/christmas-journey-2026.jpg"'));
   assert.match(letter.content, /alt="[^"]*Warning Low Power Mode/);
