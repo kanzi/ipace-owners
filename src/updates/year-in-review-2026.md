@@ -11,7 +11,7 @@ heroAnimation: /images/new-year-2027.webp
 heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
 ---
 
-On 17 July, there were five of us. Tonight, there are **over 3,500 of us**.
+On 17 July 2026, five members launched the platform and the campaign. Tonight, there are **over 3,500 of us**.
 
 What a stonker of a year. And we haven’t even had six months of it.
 
@@ -37,7 +37,7 @@ We traced [the steps that led to H572 in our Christmas letter](/updates/xmas-wis
 
 ## What a service record can’t tell you
 
-We launched the member platform this year. Every time you log a fault, a repair or a battery health reading, you help us build a credible record of what’s happening across the fleet.
+Every time you log a fault, a repair or a battery health reading, you help us build a credible record of what’s happening across the fleet.
 
 Two dates can tell us how long a car spent in the workshop. They can’t tell us how you got to work in the meantime, how many times you had to chase for an answer or what it felt like when the warning came back.
 

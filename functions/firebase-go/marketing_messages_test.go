@@ -300,6 +300,7 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 		t.Error("expected the static New Year illustration for email")
 	}
 	for _, detail := range []string{
+		"On 17 July 2026, five members launched the platform and the campaign.",
 		"over 3,500 of us", "100+ members", "volunteer", "scale up", "H570", "H572", "Tonight", "to all members",
 		"The Telegraph", "https://ipace-owners.org/in-the-press/",
 		"data tsunami", "17-character VIN", "5%", "2,900", "10%", "other faults",

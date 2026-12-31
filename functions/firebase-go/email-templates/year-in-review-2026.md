@@ -8,7 +8,7 @@ heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching 
 ---
 Hi {{firstName}},
 
-There were five of us on 17 July. As we head into 2027, there are **over 3,500 of us**. What a stonker of a year, and we’ve only had five and a half months!
+On 17 July 2026, five members launched the platform and the campaign. As we head into 2027, there are **over 3,500 of us**. What a stonker of a year, and we’ve only had five and a half months!
 
 By September, you’d helped get us a meeting with JLR. Your survey answers told us what to ask for and where to take the campaign next. We’ve set up regional teams and formed a UK company to explore legal options.
 
@@ -16,7 +16,7 @@ The Fast Charge covered our work with JLR. The Telegraph reported on our questio
 
 [How did we get here?](https://ipace-owners.org/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572) We traced the journey from Jaguar’s 2019 range improvement to a permanent charge limit and asked why some owners have been offered a replacement battery or a buyback while others face losing range for good.
 
-Since we launched the member platform, your records have helped us document high-voltage battery faults and repairs. Your stories tell us what it’s like to spend weeks chasing answers or to lose the range you counted on to get home.
+Your records have helped us document high-voltage battery faults and repairs. Your stories tell us what it’s like to spend weeks chasing answers or to lose the range you counted on to get home.
 
 **Tonight we’re releasing the Journey Impact Calculator to all members.** The temporary charge limit under H570 and H571 becomes permanent under H572 for affected cars. Would you still get home on one charge? [Open the calculator](https://ipace-owners.org/member/dashboard/#journey-impact-calculator), choose your car, add your InControl journey exports and select **Analyse** to find out which trips might need an extra stop.
 
