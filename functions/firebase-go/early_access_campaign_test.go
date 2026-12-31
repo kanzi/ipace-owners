@@ -39,3 +39,15 @@ func TestEarlyAccessCampaignUsesLockedServerTemplateAndNarrowAudience(t *testing
 		t.Fatalf("unexpected preview: %+v %v", preview, err)
 	}
 }
+
+func TestCalculatorReleaseKeepsTesterAudience(t *testing.T) {
+	t.Setenv("MEMBER_FEATURE_ACCESS", `{"owners-stories":"public","incontrol-journeys":"all"}`)
+	member := &firebaseUser{UID: "member"}
+	if featureEnabledForUser(journeyFeature, nil) || !featureEnabledForUser(journeyFeature, member) || approvedJourneyTester(member) {
+		t.Fatal("calculator access must require sign-in and must not grant tester approval")
+	}
+	member.Claims = map[string]any{"roles": []any{memberExperiencesPreviewRole}}
+	if !approvedJourneyTester(member) {
+		t.Fatal("approved tester excluded")
+	}
+}

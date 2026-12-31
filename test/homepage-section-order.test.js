@@ -34,10 +34,12 @@ test('launch homepage leads with recruitment and constructive resolution', funct
   for (const mode of ['launch', 'full']) {
     const section = homepage.split('data-site-mode-only="' + mode + '"')[1].split('</section>')[0];
     assert.match(section, /<h1[^>]*>\s*{{ heroHeadline }}\s*<\/h1>/);
-    assert.ok(section.includes('{{ christmasHero | safe }}'));
+    assert.ok(section.includes('{{ newYearHero | safe }}'));
     assert.ok(section.includes('{{ h572Introduction | safe }}'));
   }
-  assert.ok(homepage.includes('/images/christmas-journey-2026.jpg'));
+  assert.ok(homepage.includes('/images/new-year-2027.jpg'));
+  const animation = homepage.indexOf('media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="/images/new-year-2027.webp"');
+  assert.ok(animation >= 0 && animation < homepage.indexOf('srcset="{{ sources }}"'));
   assertText(intro, /H572.*latest.*H441, H484, H570 and H571.*thermal runaway.*lithium-ion/i);
   assertText(intro, /H572.*90%.*permanent.*2019–2021.*10% less range under the same driving conditions/i);
   assertText(intro, /five simple questions.*open answers/i);

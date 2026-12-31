@@ -198,7 +198,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   over downgrading the direct tool. Regenerate `package-lock.json`, require a zero-result
   full npm audit where a compatible fix exists, and exercise the affected build or deployment CLI before pushing.
 - The December 2026 refresh cleared the advisory baseline, including picomatch. Keep
-  scoped overrides for glob in archiver-utils and exegesis, KaTeX in micromark-extension-math
+  scoped overrides for glob in firebase-tools, archiver-utils and exegesis, KaTeX in micromark-extension-math
   and image-size in pptxgenjs while those consumers require vulnerable versions.
   Pin domutils 4.1.0 under htmlparser2 7.2.0 for Eleventy’s PostHTML dependency.
   Remove this override once upstream resolves both December domutils advisories. Verify
@@ -456,12 +456,14 @@ saved archives and app CSV batches without depending on a live portal export.
 On 18 December 2026 the signed-in historical journey request returned HTTP 502.
 This does not establish permanent removal. Keep the importer independent of the portal.
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
-to `admin,early-adopter,member-experiences-preview`. The existing tester approval
-grants the last role. Volunteering alone grants no access. Refresh the sign-in token
-after approval or revocation. Public Stories access has no effect on the calculator.
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
 The environment writer supplies this default for legacy configurations without the key.
-Preserve explicit overrides including `off`. Verify ordinary members see no calculator
+Preserve explicit overrides including `off`. With `off`, verify ordinary members see no calculator
 and get 404 on the journey API. Only enabled admins can load totals.
+
+The public visual checks compare the year-end article heading to its Markdown title at both mobile and desktop widths.
 
 ## Smoke Tests
 
@@ -683,6 +685,11 @@ Apply the Telemetry and Cloud Trace API and runtime IAM changes before deploymen
 After Cloud DNS delegation, manage both Forge CNAMEs in the production public-dns module. Keep `resend_forge_labels` empty until Resend issues the exact return-path label for each domain. Enable staging first, verify DNS and sending, then add production. Map staging to LABEL.stage.ipace-owners.org and production to LABEL.ipace-owners.org with target send.forge.rmta.net. and TTL 300. Refuse inventory collisions. Require legacy send MX, SPF and DKIM records for both environments. Preserve inbound MX. Follow README for the separate Resend activation and verification steps.
 
 For local `make infra-config`, `infra-plan` and `infra-apply`, select `ENV=staging` or `ENV=production` explicitly. Read only the matching `_STAGING` or `_PRODUCTION` settings from the root `.env` as data. Scoped shell settings take precedence, then scoped file settings, then existing unsuffixed shell defaults for VIN_PEPPER, RESEND_API_KEY, IDEAL_POSTCODES_API_KEY and INSTAGRAM_ACCESS_TOKEN. RESEND_WEBHOOK_SECRET stays scoped. FIREBASE_ADMIN_USERS is a comma-separated authoritative email list plus the permanent admin. Avoid combining it with an explicit firebase_admin_users map. Check counts and input names with infra-config before applying. Never log secret values.
+
+For completed imports with failed rows, compare the actual segment against the fresh consented list. Only allow a nonempty subset when all missing addresses exactly account for failed rows and created plus updated matches the verified count. Block skipped rows, duplicates, unknown members, opt-outs, incomplete imports and eligibility changes. Return a private no-store review with `missing`, `mailCount`, `partialDigest` and `confirmation` to the authenticated admin. Show the missing addresses as text beside the send controls. Never log them or infer corrections. No send occurs at this step.
+Require a fresh `BROADCAST X OF N` confirmation for the smaller list. Under the segment lock recheck the import, exact omissions, content and full current audience. Bind the submitted digest to the prepared campaign, import and omissions via `emailCampaigns.partialDigest`. Clear it on preparation. Record `mailCount` and `importFailed` on reservation and retain the omitted count in `remaining` after submission. Keep uncertain submissions locked and never retry automatically. Show failures and support references beside the send button.
+
+On signed-in admin pages, load `admin-traces.js` before admin requests. Show the latest successful and failed same-origin admin API responses separately with HTTP status, OTel trace ID, Copy ID and Report a bug. Keep the error visible across background successes. Attach the selected trace to the existing support dialog. Never capture request or response bodies, query strings, contact addresses or mailing content in reports.
 
 Production reserves two existing app-only Resend segments in the production workflow. Use `RESEND_SMALL_SEGMENT_ID` for up to 100 recipients and `RESEND_MEMBER_SEGMENT_ID` otherwise. Never use General, create a segment per campaign, delete contacts or reset subscriptions. PREPARE removes at most 100 stale memberships per pass, then imports eligible addresses. Repeat preparation if prompted. A newer preparation supersedes earlier confirmations for that segment. Check exact membership and consent before BROADCAST. Keep staging test-only.
 

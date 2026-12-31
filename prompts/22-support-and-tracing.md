@@ -1,5 +1,7 @@
 # Support and tracing
 
+On signed-in admin pages, load `admin-traces.js` before admin requests. Show the latest successful and failed same-origin admin API responses separately with HTTP status, OTel trace ID, Copy ID and Report a bug. Keep the error visible across background successes. Attach the selected trace to the existing support dialog. Never capture request or response bodies, query strings, contact addresses or mailing content in reports.
+
 Use a shared Nunjucks error panel template and a single accessible report dialog on the base layout.
 Only sign-in problems may be submitted without authentication. Use a separate sign-in prompt
 with a required, editable replyEmail, prefilled from the gate when available. Accept only

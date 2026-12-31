@@ -898,6 +898,27 @@ a.site-context-nav__section:focus-visible {
   justify-content: center;
 }
 
+.fireworks {
+  position: relative;
+}
+
+.fireworks button {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid white;
+  border-radius: 50%;
+  color: white;
+  background: rgb(3 14 50 / 85%);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fireworks button { display: none; }
+}
+
 .hero__media {
   margin-inline: auto;
   width: min(100%, 42rem);
@@ -4034,6 +4055,10 @@ canvas.admin-timeline {
   width: 100%;
 }
 
+.update-article__hero--animated img {
+  aspect-ratio: 16 / 9;
+}
+
 .update-article__body.prose {
   --reading-start: minmax(0, 1fr);
   --article-padding: clamp(var(--space-6), 5vw, var(--space-10));
@@ -5581,6 +5606,25 @@ video.story-review-media {
   background: var(--color-surface);
 }
 .support-dialog::backdrop { background: rgb(18 50 74 / 60%); }
+.admin-traces:not(:empty) {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border-inline-start: 3px solid var(--color-accent);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-traces span, [data-mail-missing] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-mail-missing] {
+  max-height: 12rem;
+  overflow: auto;
+}
+
 .support-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .support-heading h2 { margin-bottom: 0; }
 .support-page { max-width: 48rem; margin-inline: auto; }

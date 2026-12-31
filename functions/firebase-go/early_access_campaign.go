@@ -12,6 +12,11 @@ const impactEarlyAccessTemplateID = "impact-early-access-boxing-day"
 
 var marketingEarlyAccessAudience = loadEarlyAccessMarketingAudience
 
+func approvedJourneyTester(user *firebaseUser) bool {
+	return featureEnabledForUser(journeyFeature, user) &&
+		(userHasRole(user, "admin") || userHasRole(user, "early-adopter") || userHasRole(user, memberExperiencesPreviewRole))
+}
+
 // The preference is taken from the newest Join record, as in the admin tester
 // queue. Tied timestamps fail closed if either record withdraws interest.
 type earlyAccessPreference struct {
@@ -92,7 +97,7 @@ func loadEarlyAccessMarketingAudience(ctx context.Context) ([]campaignRecipient,
 		if key == "" || !preferences[key].optedIn || user.Disabled || !user.EmailVerified {
 			continue
 		}
-		if !featureEnabledForUser(journeyFeature, &firebaseUser{UID: user.UID, Claims: user.CustomClaims}) {
+		if !approvedJourneyTester(&firebaseUser{UID: user.UID, Claims: user.CustomClaims}) {
 			continue
 		}
 		approved[key] = true

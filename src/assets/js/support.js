@@ -27,6 +27,8 @@
     }
   }
 
+  window.ipaceCopyReference = copy;
+
   // Render only the caller's public message. Never collect the page, exception or form.
   window.ipaceErrorPanel = function (target, message, traceId) {
     if (!target) return;

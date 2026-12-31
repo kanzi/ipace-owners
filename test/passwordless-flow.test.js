@@ -69,7 +69,7 @@ test('Join completion does not offer vehicle submission until signed in', functi
   var css = read('src/assets/css/site.css');
 
   assert.match(join, /data-registration-link-sent/);
-  assert.match(join, /Once signed in, you can add your vehicles and their data/);
+  assert.match(join, /Once signed in, check your preferences/);
   assert.doesNotMatch(join, /Add your first vehicle/);
   assert.doesNotMatch(join, /href="\/account\/" class="btn/);
   assert.doesNotMatch(join, /href="\/member\/submit-vehicle-data\/" class="btn/);

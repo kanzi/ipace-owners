@@ -124,8 +124,13 @@ func TestJourneyAccessAndReplacement(t *testing.T) {
 	}
 	member.Claims = map[string]any{"roles": []any{memberExperiencesPreviewRole}}
 	call("GET", path+query, "", 200)
+	t.Setenv("MEMBER_FEATURE_ACCESS", `{"owners-stories":"public","incontrol-journeys":"all"}`)
+	member.Claims = nil
+	signed = false
+	call("GET", path+query, "", 401)
+	signed = true
+	call("GET", path+query, "", 200)
 	calls = 0
-	member.Claims = map[string]any{"roles": []any{"early-adopter"}}
 	call("GET", admin, "", 403)
 	call("PATCH", path, "", 405)
 	orig := writeJourneyCounts
