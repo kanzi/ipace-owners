@@ -15,7 +15,7 @@ It started with a call to action from our founding member, on the [UK I-PACE For
 
 On 17 July 2026, five members launched the campaign and the owner advocacy platform. Tonight, there are **over 3,500 of us**.
 
-What a stonker of a year. And we haven’t even had six months of it.
+That's one heck of an achievement in less than six months!
 
 If you were one of the first five, the last to join or somewhere in between, thank you. Look what you’ve done.
 
