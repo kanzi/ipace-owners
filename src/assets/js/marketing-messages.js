@@ -74,6 +74,13 @@
   var confirm = root.querySelector('[data-marketing-message-confirm]');
   var status = root.querySelector('[data-marketing-message-status]');
   var preview = root.querySelector('[data-marketing-message-preview-panel]');
+  var feedback = root.querySelector('[data-mail-feedback]');
+  var missing = root.querySelector('[data-mail-missing]');
+  function clearReview() {
+    missing.replaceChildren();
+    missing.hidden = true;
+    feedback.replaceChildren();
+  }
   var sendButton = root.querySelector('[data-marketing-message-send-button]');
   var testButton = root.querySelector('[data-mail-test]');
   var deliveries = root.querySelector('[data-marketing-message-deliveries]');
@@ -124,6 +131,7 @@
           var error = new Error(data.error || 'Request failed.');
           error.status = response.status;
           error.data = data;
+          error.traceId = data.traceId || response.headers.get('X-Trace-Id');
           throw error;
         }
         return data;
@@ -143,6 +151,7 @@
       newYearHero: newYearHero,
       expectedEligible: current ? current.eligible : 0,
       previewDigest: current && current.previewDigest || '',
+      partialDigest: current && current.partialDigest || '',
       importId: current && current.importId || '',
       confirmation: confirm.value
     };
@@ -187,6 +196,7 @@
   }
 
   function invalidate() {
+    clearReview();
     current = null;
     campaignID.value = newCampaignID();
     confirm.value = '';
@@ -194,6 +204,8 @@
     sendForm.hidden = true;
     deliveries.hidden = true;
   }
+
+  document.addEventListener('identity:logout', invalidate);
 
   function editedMessage() {
     if (!loadingTemplate && templateID.value) {
@@ -252,6 +264,7 @@
     event.preventDefault();
     status.textContent = 'Calculating the current consented audience…';
     request('/api/admin/marketing-message-preview', payload()).then(function (data) {
+      clearReview();
       current = data;
       campaignID.value = data.campaignId || campaignID.value;
       preview.hidden = false;
@@ -305,12 +318,14 @@
     sending = true;
     testButton.disabled = true;
     sendButton.disabled = true;
+    feedback.replaceChildren();
     var body = payload();
     body.confirmation = 'TEST';
     request('/api/admin/marketing-message-send', body).then(function () {
-      status.textContent = 'Test sent to your account only. The test unsubscribe link opens the privacy page.';
+      status.textContent = feedback.textContent = 'Test sent to your account only. The test unsubscribe link opens the privacy page.';
     }).catch(function (error) {
       status.textContent = error.message;
+      window.ipaceErrorPanel(feedback, error.message, error.traceId);
     }).finally(function () {
       sending = false;
       testButton.disabled = false;
@@ -322,13 +337,34 @@
     event.preventDefault();
     if (!current || current.previewOnly || current.testOnly || !current.eligible || sending) return;
     if (current.previewDigest && confirm.value !== current.confirmation) {
-      status.textContent = 'Type the confirmation exactly as shown.';
+      feedback.textContent = 'Type the confirmation exactly as shown.';
       return;
     }
     sending = true;
     sendButton.disabled = true;
-    status.textContent = current.previewDigest ? 'Checking the list with Resend…' : 'Sending the next batch of up to 100 consented members…';
+    feedback.textContent = current.previewDigest ? 'Checking the list with Resend…' : 'Sending the next batch of up to 100 consented members…';
+    var submitted = current;
     request('/api/admin/marketing-message-send', payload()).then(function (data) {
+      if (current !== submitted) return;
+      feedback.replaceChildren();
+      if (data.partialDigest) {
+        current.partialDigest = data.partialDigest;
+        current.confirmation = data.confirmation;
+        confirm.value = '';
+        var summary = 'Only ' + data.mailCount + ' members can be mailed. ' + data.missing.length + ' failed to import. No email has been sent.';
+        root.querySelector('[data-mail-action]').textContent = 'Review the smaller recipient list';
+        root.querySelector('[data-mail-description]').textContent = summary + ' These eligible addresses are missing from Resend.';
+        missing.replaceChildren();
+        data.missing.forEach(function (address) { line(missing, 'li', address); });
+        missing.hidden = false;
+        root.querySelector('[data-marketing-message-confirm-hint]').textContent = 'Type “' + data.confirmation + '” to send only to the verified list.';
+        sendButton.textContent = 'Send to ' + data.mailCount + ' members';
+        status.textContent = summary;
+        root.querySelector('[data-marketing-message-audience]').textContent = summary;
+        confirm.focus({ preventScroll: true });
+        sendForm.scrollIntoView({ block: 'center' });
+        return;
+      }
       if (data.prepared) {
         current.importId = data.importId;
         current.confirmation = data.confirmation;
@@ -336,10 +372,12 @@
         root.querySelector('[data-mail-action]').textContent = 'Send to the whole list';
         root.querySelector('[data-marketing-message-confirm-hint]').textContent = 'Type “' + data.confirmation + '” to send to all eligible members once the import finishes.';
         sendButton.textContent = 'Send broadcast';
-        status.textContent = 'Resend is importing addresses. No email has been sent.';
+        confirm.focus();
+        status.textContent = feedback.textContent = 'Resend is importing addresses. No email has been sent.';
         return;
       }
       if (data.broadcastId) {
+        clearReview();
         sendForm.hidden = true;
         root.querySelector('[data-marketing-message-audience]').textContent = 'Submitted to Resend. Check delivery statistics in Broadcasts.';
         status.textContent = 'Broadcast ID ' + data.broadcastId;
@@ -365,6 +403,7 @@
         loadDeliveries();
       }
       status.textContent = error.message;
+      window.ipaceErrorPanel(feedback, error.message, error.traceId);
     }).finally(function () {
       sending = false;
       sendButton.disabled = false;

@@ -41,6 +41,7 @@ const (
 var marketingMessagePlaceholderRegexp = regexp.MustCompile(`\{\{[^}]+\}\}`)
 
 type marketingMessageRequest struct {
+	PartialDigest    string `json:"partialDigest,omitempty"`
 	NewYearHero      bool   `json:"newYearHero,omitempty"`
 	PreviewDigest    string `json:"previewDigest,omitempty"`
 	ImportID         string `json:"importId,omitempty"`
@@ -103,25 +104,26 @@ type marketingMessageDelivery struct {
 }
 
 type marketingMessageRecord struct {
-	Broadcast  bool      `firestore:"broadcast,omitempty"`
-	Segment    string    `firestore:"segment,omitempty"`
-	ImportID   string    `firestore:"importId,omitempty"`
-	Digest     string    `firestore:"digest,omitempty"`
-	CampaignID string    `firestore:"campaignId"`
-	Kind       string    `firestore:"kind"`
-	TemplateID string    `firestore:"templateId,omitempty"`
-	Name       string    `firestore:"name"`
-	Subject    string    `firestore:"subject"`
-	Markdown   string    `firestore:"markdown"`
-	Eligible   int       `firestore:"eligible"`
-	Sent       int       `firestore:"sent"`
-	Failed     int       `firestore:"failed"`
-	Remaining  int       `firestore:"remaining"`
-	BatchCount int       `firestore:"batchCount"`
-	Status     string    `firestore:"status"`
-	CreatedAt  time.Time `firestore:"createdAt"`
-	UpdatedAt  time.Time `firestore:"updatedAt"`
-	LastSentAt time.Time `firestore:"lastSentAt,omitempty"`
+	PartialDigest string    `firestore:"partialDigest,omitempty"`
+	Broadcast     bool      `firestore:"broadcast,omitempty"`
+	Segment       string    `firestore:"segment,omitempty"`
+	ImportID      string    `firestore:"importId,omitempty"`
+	Digest        string    `firestore:"digest,omitempty"`
+	CampaignID    string    `firestore:"campaignId"`
+	Kind          string    `firestore:"kind"`
+	TemplateID    string    `firestore:"templateId,omitempty"`
+	Name          string    `firestore:"name"`
+	Subject       string    `firestore:"subject"`
+	Markdown      string    `firestore:"markdown"`
+	Eligible      int       `firestore:"eligible"`
+	Sent          int       `firestore:"sent"`
+	Failed        int       `firestore:"failed"`
+	Remaining     int       `firestore:"remaining"`
+	BatchCount    int       `firestore:"batchCount"`
+	Status        string    `firestore:"status"`
+	CreatedAt     time.Time `firestore:"createdAt"`
+	UpdatedAt     time.Time `firestore:"updatedAt"`
+	LastSentAt    time.Time `firestore:"lastSentAt,omitempty"`
 }
 
 type marketingJoinConsent struct {
