@@ -250,7 +250,7 @@ publish controls. Run `make test` and `make build`.
 
 ## Instagram drafts
 
-The authenticated Instagram history includes **New Year 2027 — Together stronger** as a
+The authenticated Instagram history includes **New Year 2027 — Stronger Together** as a
 prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
 `public/i-pace-new-year-2027-laurels.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
 History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
@@ -262,13 +262,13 @@ must never start generation or approve charges. Dashboard totals count persisted
 Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
 the launch Reel default. The public player must never show the launch Reel for a different selection.
 
-The final portrait export shows an illustrated lakeside gathering and distant fireworks.
+The portrait export frames the full lakeside hero between the cards and group name. Keep the semicircle of five photo-matched I-PACEs, flags, families and friends watching “Happy 2027” in fireworks.
 Use the gold racing branches from `src/_includes/partials/racing-wreath.njk` around the three
 milestones and closing greeting. Keep the Join address below the leaves and the VIN card clear.
 Open with “One post” and the UK I-PACE Forum call to action. Keep the founding member anonymous in all frames, descriptions and copy. The second card credits
 five members with launching the campaign and owner advocacy platform on 17 July 2026.
 Repeat both milestones in the caption. The Reel celebrates over 3,500 members (show “3,500+” inside the laurels) and 100+ volunteer offers, asks for VIN registration
-and fault reports, then closes with “Wishing everyone a safe and joyful 2027!”, “Together stronger.”
+and fault reports, then closes with “Wishing everyone a safe and joyful 2027!”, “Stronger Together.”
 and `ipace-owners.org/join/`. No generation or Meta request is needed to open the draft.
 Review the entire Reel before validating. Publishing remains a separate confirmed action.
 
@@ -281,3 +281,15 @@ publication confirmation. Only a fresh reviewed preview clears this gate. Never 
 billing or publication approvals. To replace an expired link for a completed master, use
 `restoreOnly: true` on the admin generation status route, then save again. Renewal
 invalidates the previous link and cannot start or advance generation.
+
+## Media prompt archive
+
+Preserve `assets/image-prompts/archive.json`, the source notes and attribution in
+`assets/image-prompts/README.md`, and the separately embedded New Year video brief.
+Record hero and Reel prompts with stable IDs, asset paths and provenance. Distinguish
+recovered prompts from proposed briefs. Exclude private photos, logs and local paths.
+Run `node scripts/sync-media-prompts.mjs staging` and the corresponding `production`
+command using application default credentials to create and verify versioned
+`mediaPrompts/{id}-{sha256}` records (id, assets, source, prompts) in the named project
+databases. Include this collection in Firestore backups. Preserve old versions, keep
+admin access restricted and never change campaign history or publish as part of a sync.

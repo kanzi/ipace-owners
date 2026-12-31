@@ -8,7 +8,7 @@ eyebrow: 2026 in review
 seoType: article
 heroImage: /images/new-year-2027.jpg
 heroAnimation: /images/new-year-2027.webp
-heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
+heroImageAlt: "Beyond five parked I-PACEs, families and friends under flags and festive lights watch fireworks spell “Happy 2027” across the lake."
 ---
 
 It started with a call to action from our founding member, on the [UK I-PACE Forum](https://www.ipaceforums.co.uk/posts/152399/).

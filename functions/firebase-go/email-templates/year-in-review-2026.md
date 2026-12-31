@@ -4,7 +4,7 @@ name: 2026 in review — all eligible members
 subject: Five of us in July. Over 3,500 by New Year. Thank you!
 audience: all-members
 heroImage: /images/new-year-2027.jpg
-heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
+heroImageAlt: "Beyond five parked I-PACEs, families and friends under flags and festive lights watch fireworks spell “Happy 2027” across the lake."
 ---
 Hi {{firstName}},
 

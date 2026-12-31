@@ -1025,7 +1025,7 @@ Check both paths before JavaScript in deployment smoke tests.
 
 ## Instagram drafts
 
-The authenticated Instagram history includes **New Year 2027 — Together stronger** as a
+The authenticated Instagram history includes **New Year 2027 — Stronger Together** as a
 prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
 `public/i-pace-new-year-2027-laurels.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
 History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
@@ -1095,3 +1095,15 @@ Serialise operations in Firestore `broadcastSegments/{segmentId}` using busy, im
 Run `make test-visual` without filters locally for full coverage. Staging splits the same checks across four `VISUAL_SHARD` values (workspace, mail, admin, public), with separate screenshot artifacts. Keep Go-rendered email fixtures and their previews together. The stable `visual-check` gate requires every shard to pass unless the complete merge diff contains only explicitly allowlisted nonvisual paths in `scripts/visual-scope.mjs`. Include deletions and both sides of renames. Unknown changes run all checks. Source validation, responsive browsers and security still run.
 
 Cancel superseded read-only checks per PR and shard. Keep shared staging deployments, live member testing and cleanup globally serialised. ZAP runs alongside the live member job. Sign-in and the optional private story upload share one Chromium installation and run sequentially with the same staging inbox. Never pass staging credentials to visual shards.
+
+## Media prompt archive
+
+Preserve `assets/image-prompts/archive.json`, the source notes and attribution in
+`assets/image-prompts/README.md`, and the separately embedded New Year video brief.
+Record hero and Reel prompts with stable IDs, asset paths and provenance. Distinguish
+recovered prompts from proposed briefs. Exclude private photos, logs and local paths.
+Run `node scripts/sync-media-prompts.mjs staging` and the corresponding `production`
+command using application default credentials to create and verify versioned
+`mediaPrompts/{id}-{sha256}` records (id, assets, source, prompts) in the named project
+databases. Include this collection in Firestore backups. Preserve old versions, keep
+admin access restricted and never change campaign history or publish as part of a sync.

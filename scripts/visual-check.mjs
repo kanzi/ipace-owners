@@ -717,7 +717,7 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
         },
         {
           campaignId: 'instagram-new-year-2027',
-          name: 'New Year 2027 — Together stronger',
+          name: 'New Year 2027 — Stronger Together',
           status: 'draft',
           durationSeconds: 15,
           mediaPath: '/i-pace-new-year-2027-laurels.mp4',
@@ -753,7 +753,7 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   await expect(duration).toHaveValue('8');
   await expect(prompt).toHaveValue('');
   await page.getByRole('button', { name: 'Edit draft' }).click();
-  await expect(prompt).toHaveValue(/gold racing laurels[\s\S]*Together stronger/);
+  await expect(prompt).toHaveValue(/gold racing laurels[\s\S]*Stronger Together/);
   await expect(confirmation).toHaveValue('');
   await page.locator('[data-veo-generate]').screenshot({
     path: path.join(outputDir, 'new-year-prompt-' + viewport.width + '.png'),

@@ -354,7 +354,7 @@ func withNewYearDraft(records []instagramCampaignRecord) []instagramCampaignReco
 	}
 	date := time.Date(2026, time.December, 31, 0, 0, 0, 0, time.UTC)
 	draft := instagramCampaignRecord{
-		CampaignID: id, Name: "New Year 2027 — Together stronger",
+		CampaignID: id, Name: "New Year 2027 — Stronger Together",
 		Status: "draft", NeedsPreview: true, DurationSeconds: 15,
 		MediaPath: "/i-pace-new-year-2027-laurels.mp4", Caption: caption, Prompt: prompt,
 		CreatedAt: date, UpdatedAt: date,
