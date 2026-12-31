@@ -315,10 +315,10 @@ Service-history records include an optional JLR Client Care case reference whene
 ## InControl and the H572 range comparison
 
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
-to `admin,early-adopter,member-experiences-preview`. The existing tester approval
-grants the last role. Volunteering alone grants no access. Refresh the sign-in token
-after approval or revocation. Public Stories access has no effect on the calculator.
-Keep the dashboard widget and admin report hidden until the feature response permits access. Label the calculator Early access. Link the worked example and sample CSV article. Show the contextual “Report a bug” button only when the shared Support dialog is installed; report only the fixed calculator area and the reporter’s own message, never journey files, measurements, account or vehicle identifiers. Vehicle edit and delete forms use POST actions to the existing authenticated JSON endpoints even if JS fails, not default GET submissions that could place private fields in a URL; the JS handlers continue to require bearer-authenticated JSON.
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
+Keep the dashboard widget and admin report hidden until the feature response permits access. Link the worked example and sample CSV article. Show the contextual “Report a bug” button only when the shared Support dialog is installed; report only the fixed calculator area and the reporter’s own message, never journey files, measurements, account or vehicle identifiers. Vehicle edit and delete forms use POST actions to the existing authenticated JSON endpoints even if JS fails, not default GET submissions that could place private fields in a URL; the JS handlers continue to require bearer-authenticated JSON.
 
 - Offer a collapsible comparison for the selected car on My I-PACE Data. Read up to 30 CSV or JSON
   files (20 MB combined and 100,000 journeys) in browser memory. Handle quoted separators,
@@ -522,7 +522,7 @@ Open the selected vehicle’s calculator by default once access is confirmed. Us
 the question on a separate line. Keep it collapsible and preserve a manual collapse on
 access refresh. Only the `#journey-impact-calculator` shortcut should move focus and scroll to the calculator.
 
-Show the H572 Journey Calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
+Show the H572 Journey Calculator link next to Vehicles on Account for all signed-in members. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
 
 Reopen private journeys for the selected car with “View saved results” using current assumptions. “Add journeys” merges new exports and counts overlaps once before analysis and explicit resaving. Shared aggregates alone cannot restore individual trips. Keep private saving and sharing independent.
 

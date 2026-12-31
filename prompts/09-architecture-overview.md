@@ -523,9 +523,9 @@ redaction and analysis contract. No extra infrastructure or stored export object
 ## InControl summary boundary
 
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
-to `admin,early-adopter,member-experiences-preview`. The existing tester approval
-grants the last role. Volunteering alone grants no access. Refresh the sign-in token
-after approval or revocation. Public Stories access has no effect on the calculator.
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
 
 For matched returns needing a top-up at 90%, simulate the gaps between recorded trips locally.
 Compare 2.3, 7, 11, 50 and 100 kW (including a 150 kW post limited to 100 kW), assuming

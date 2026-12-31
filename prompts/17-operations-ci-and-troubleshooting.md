@@ -456,9 +456,9 @@ saved archives and app CSV batches without depending on a live portal export.
 On 18 December 2026 the signed-in historical journey request returned HTTP 502.
 This does not establish permanent removal. Keep the importer independent of the portal.
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
-to `admin,early-adopter,member-experiences-preview`. The existing tester approval
-grants the last role. Volunteering alone grants no access. Refresh the sign-in token
-after approval or revocation. Public Stories access has no effect on the calculator.
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
 The environment writer supplies this default for legacy configurations without the key.
 Preserve explicit overrides including `off`. Verify ordinary members see no calculator
 and get 404 on the journey API. Only enabled admins can load totals.

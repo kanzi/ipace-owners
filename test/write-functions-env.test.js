@@ -122,7 +122,7 @@ test("derives the database ID while leaving the preview link domain unset", () =
   assert.equal(written.INSTAGRAM_GRAPH_API_VERSION, "");
   assert.equal(written.INSTAGRAM_MEDIA_BASE_URL, "");
   assert.equal(written.CAMPAIGN_MEDIA_BUCKET, "");
-  assert.equal(written.MEMBER_FEATURE_ACCESS, '{"owners-stories":"public","incontrol-journeys":"admin,early-adopter,member-experiences-preview"}');
+  assert.equal(written.MEMBER_FEATURE_ACCESS, '{"owners-stories":"public","incontrol-journeys":"all"}');
   assert.equal(written.VEO_LOCATION, "");
   assert.equal(written.VEO_MODEL_ID, "");
   assert.equal(written.SEED_NEXT_STEPS_SURVEY, "");

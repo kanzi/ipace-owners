@@ -798,9 +798,9 @@ reconstruction, not production disaster recovery.
 ## InControl summary boundary
 
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
-to `admin,early-adopter,member-experiences-preview`. The existing tester approval
-grants the last role. Volunteering alone grants no access. Refresh the sign-in token
-after approval or revocation. Public Stories access has no effect on the calculator.
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
 
 Load `journey-analysis.js` and `journey-widget.js` on the vehicle and admin dashboards.
 Keep optional `journeySummaries` and their `privateJourneys` pages keyed by vehicle ID
@@ -913,7 +913,7 @@ Open the selected vehicle’s calculator by default once access is confirmed. Us
 the question on a separate line. Keep it collapsible and preserve a manual collapse on
 access refresh. Only the `#journey-impact-calculator` shortcut should move focus and scroll to the calculator.
 
-Show the H572 Journey Calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
+Show the H572 Journey Calculator link next to Vehicles on Account for all signed-in members. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
 
 ## Public RSS feeds
 

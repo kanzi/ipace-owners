@@ -1352,11 +1352,11 @@ shows a survey notice unless a survey is open or upcoming.
 ## InControl journey impact
 
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
-to `admin,early-adopter,member-experiences-preview`. The existing tester approval
-grants the last role. Volunteering alone grants no access. Refresh the sign-in token
-after approval or revocation. Public Stories access has no effect on the calculator.
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
 
-Under My I-PACE Data, choose a vehicle. The 90% comparison opens automatically for approved members. `journey-analysis.js`
+Under My I-PACE Data, choose a vehicle. The 90% comparison opens automatically for signed-in members. `journey-analysis.js`
 combines app CSV batches (up to 300 records each), previously downloaded InControl
 JSON arrays and the seven-column InControl format (ID, start date/time, end date/time, two addresses)
 locally. That format has no distance or energy measurements.
@@ -1520,7 +1520,7 @@ source. Individual leg fallback, custom reserve, prices and arrival bands stay l
 Group recurring returns by distance rounded to the nearest 10 miles or km.
 Cost uses additional kWh times public minus home price. Charging time is a lower bound.
 
-Show the H572 Journey Calculator link next to Vehicles on Account for approved members only. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
+Show the H572 Journey Calculator link next to Vehicles on Account for all signed-in members. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
 
 ## Public RSS feeds
 
