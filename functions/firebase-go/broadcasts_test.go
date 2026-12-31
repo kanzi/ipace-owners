@@ -2,6 +2,7 @@ package ipace
 
 import (
 	"context"
+	"github.com/resend/resend-go/v4"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -78,8 +79,8 @@ func TestResendSegmentRequiresExactActiveAudience(t *testing.T) {
 				return map[string]any{"data": []any{map[string]any{"email": address, "unsubscribed": scenario == "withdrawn"}}}
 			})
 			withdrawn := ""
-			err := verifySegment(context.Background(), newResendEmailClient("test-key"), "seg", []campaignRecipient{{Email: "a@example.org"}}, func(email string) error { withdrawn = email; return nil })
-			if (err == nil) != (scenario == "match") || (withdrawn == "a@example.org") != (scenario == "withdrawn") {
+			missing, err := segmentMissing(context.Background(), newResendEmailClient("test-key"), "seg", []campaignRecipient{{Email: "a@example.org"}}, func(email string) error { withdrawn = email; return nil })
+			if (err == nil && len(missing) == 0) != (scenario == "match") || (scenario == "missing" && len(missing) != 1) || (withdrawn == "a@example.org") != (scenario == "withdrawn") {
 				t.Fatalf("error=%v withdrawn=%q", err, withdrawn)
 			}
 		})
@@ -205,5 +206,41 @@ func TestPruneRecordsWithdrawalBeforeImport(t *testing.T) {
 	err := pruneSegment(context.Background(), newResendEmailClient("test-key"), "seg", []campaignRecipient{{Email: "old@example.org"}})
 	if err == nil || withdrawn != "old@example.org" {
 		t.Fatal("unsubscribe missed")
+	}
+}
+
+func TestPartialImportReview(t *testing.T) {
+	r := marketingMessageRecord{ImportID: "job", Digest: "full"}
+	input := marketingMessageRequest{ExpectedEligible: 3, Confirmation: "BROADCAST 3"}
+	counts := &resend.ContactImportCounts{Total: 3, Created: 1, Updated: 1, Failed: 1}
+	missing := []string{"missing@example.org"}
+	review, err := partialReview(r, input, counts, missing)
+	if err != nil || review == nil || review["confirmation"] != "BROADCAST 2 OF 3" || review["mailCount"] != 2 {
+		t.Fatal(review, err)
+	}
+	input.PartialDigest = review["partialDigest"].(string)
+	input.Confirmation = review["confirmation"].(string)
+	if _, err := partialReview(r, input, counts, missing); err == nil {
+		t.Fatal("unreviewed subset")
+	}
+	r.PartialDigest = input.PartialDigest
+	if again, err := partialReview(r, input, counts, missing); err != nil || again != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range [][]string{nil, {"other@example.org"}, {"a", "b"}} {
+		if _, err := partialReview(r, input, counts, bad); err == nil {
+			t.Fatal("changed subset")
+		}
+	}
+	input.Confirmation = "BROADCAST 3"
+	if _, err := partialReview(r, input, counts, missing); err == nil {
+		t.Fatal("wrong confirmation")
+	}
+	input.PartialDigest = ""
+	if _, err := partialReview(r, input, &resend.ContactImportCounts{Total: 3, Failed: 3}, []string{"a", "b", "c"}); err == nil {
+		t.Fatal("empty subset")
+	}
+	if review, err := partialReview(r, input, &resend.ContactImportCounts{Total: 3, Updated: 3}, nil); err != nil || review != nil {
+		t.Fatal("complete import blocked")
 	}
 }

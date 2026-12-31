@@ -56,9 +56,11 @@ date: Last Modified
       </section>
       <form data-marketing-message-send class="stack email-campaign-step" hidden>
         <div><h3 data-mail-action>Review delivery</h3><p data-mail-description></p></div>
+        <ul data-mail-missing hidden aria-label="Eligible addresses missing from Resend"></ul>
         <div class="form-group email-campaign-confirmation"><label for="marketing-message-confirm">Type the exact confirmation shown below</label><input id="marketing-message-confirm" data-marketing-message-confirm autocomplete="off"><p class="form-hint" data-marketing-message-confirm-hint></p></div>
         <button type="button" class="btn btn--secondary" data-mail-test hidden>Send a test to myself</button>
         <button type="submit" class="btn btn--danger" data-marketing-message-send-button>Confirm</button>
+        <div role="status" aria-live="polite" data-mail-feedback></div>
       </form>
       <details data-marketing-message-deliveries hidden><summary>Campaign delivery history</summary><p data-marketing-message-delivery-summary></p><ul data-marketing-message-delivery-list></ul></details>
     </section>

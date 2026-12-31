@@ -1840,6 +1840,39 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
     await page.locator('[data-marketing-message-send-button]').click();
     await expect(page.locator('[data-marketing-message-confirm-hint]')).toContainText('BROADCAST 412');
     await page.locator('[data-marketing-message-send]').screenshot({path:path.join(outputDir, 'prepared-' + screenshotName)});
+    const trace = '0123456789abcdef0123456789abcdef';
+    await page.evaluate(() => { window.ipaceIdentityUser = {uid:'test-admin'}; });
+    await page.route('**/api/admin/marketing-message-send', route => {
+      const body = route.request().postDataJSON();
+      if (body.confirmation === 'BROADCAST 412') {
+        return route.fulfill({ json:{ partialDigest:'subset', confirmation:'BROADCAST 410 OF 412',
+          mailCount:410, missing:['example@invalid.c','missing@example.nl9'] } });
+      }
+      assert.equal(body.confirmation, 'BROADCAST 410 OF 412');
+      assert.equal(body.partialDigest, 'subset');
+      return route.fulfill({status:409, headers:{'X-Trace-Id':trace}, json:{error:'Eligibility changed. Preview again.'}});
+    });
+    const send = page.locator('[data-marketing-message-send]');
+    const confirm = send.locator('[data-marketing-message-confirm]');
+    await confirm.fill('BROADCAST 412');
+    await send.locator('[type=submit]').click();
+    await expect(send).toContainText('Only 410 members can be mailed. 2 failed to import.');
+    await expect(confirm).toHaveValue('');
+    await expect(send.locator('[data-mail-missing] li')).toHaveCount(2);
+    await expect(send.locator('[data-mail-missing]')).toContainText('example@invalid.c');
+    await page.screenshot({path:path.join(outputDir,'partial-' + screenshotName)});
+    await confirm.fill('BROADCAST 410 OF 412');
+    await send.locator('[type=submit]').click();
+    await expect(send.locator('[data-mail-feedback]')).toContainText(trace);
+    const traces = page.locator('.admin-traces');
+    await expect(traces).toContainText('HTTP 409');
+    await expect(traces).toContainText(trace);
+    await traces.screenshot({path:path.join(outputDir,'trace-' + screenshotName)});
+    await send.locator('[data-report-bug]').click();
+    const details = page.locator('[data-support-details]');
+    await expect(details).toContainText(trace);
+    await expect(details).not.toContainText('invalid.c');
+    await page.locator('[data-support-close]').click();
     await page.route('**/api/admin/marketing-message-preview', route => route.fulfill({json:{
       testOnly:true,eligible:0,previewDigest:'test-digest',subject:survey.subject,html:'<p>Preview</p>',text:'Preview',
       notice:'No eligible recipients. You can still send a test to your verified admin address.'
@@ -2701,6 +2734,9 @@ try {
       await checkServiceExport({ width: 390, height: 844 }, 'mobile');
     }
     if (includesGroup('mail')) {
+      for (const width of [390, 1440]) {
+        await checkMarketingMessages({width, height: width === 390 ? 844 : 1000}, 'mail-' + width + '.png', false, false, true);
+      }
       await checkCampaignControls({ width: 1440, height: 1100 }, 'admin-email-campaigns-desktop.png');
       await checkCampaignControls({ width: 390, height: 844 }, 'admin-email-campaigns-mobile.png');
       await checkMarketingMessages({ width: 1440, height: 1100 }, 'admin-marketing-messages-desktop.png');
