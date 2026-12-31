@@ -8,7 +8,7 @@ heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching 
 ---
 Hi {{firstName}},
 
-It started with a call to action from Joel, our founding member, on the UK I-PACE Forum.
+It started with a call to action from our founding member, on the [UK I-PACE Forum](https://www.ipaceforums.co.uk/posts/152399/).
 
 On 17 July 2026, five members launched the campaign and the owner advocacy platform. As we head into 2027, there are **over 3,500 of us**. That's one heck of an achievement just over five months!
 
