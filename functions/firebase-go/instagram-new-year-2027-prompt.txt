@@ -19,4 +19,6 @@ On the final card keep the greeting, “Together Stronger.”, “Join us at” 
 9.7–12s  Register your VIN. Log every fault and repair.
 12–15s  Wishing everyone a safe and joyful 2027! Together Stronger. Join us at ipace-owners.org/join/
 
+Below “I-PACE OWNERS’ ADVOCACY GROUP”, keep “JOIN US” and “ipace-owners.org/join/” beside a static black-on-white QR code for https://ipace-owners.org/join/ throughout all 15 seconds. Composite a real code with a four-module white border and verify it after export.
+
 Hold the final invitation steady with the URL on its own line. Use gentle lakeside ambience, distant fireworks and a crowd cheering at the end. No music or narration.

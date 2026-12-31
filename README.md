@@ -612,7 +612,7 @@ History reads do not persist this draft. **Save draft** or a reviewed preview sa
 the same ID. Embed `functions/firebase-go/instagram-new-year-2027-prompt.txt` for the
 editable Step 1 video and sound prompt. For this draft only, supply the prepared prompt and
 Step 2 caption independently when blank or matching a shipped default from 4680b89,
-7d22b60 or 952a22a after trimming. Correct those exact default campaign names to Together Stronger.
+7d22b60, 952a22a or 94992cb after trimming. Correct those exact default campaign names to Together Stronger.
 Keep manual edits, other fields and non-draft records unchanged. Opening the draft
 must never start generation or approve charges. Dashboard totals count persisted records only.
 Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain

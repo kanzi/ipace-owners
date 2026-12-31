@@ -333,7 +333,7 @@ var instagramNewYearCaption string
 //go:embed instagram-new-year-2027-prompt.txt
 var instagramNewYearPrompt string
 
-// Recognise only shipped templates (4680b89, 7d22b60, 952a22a). A single
+// Recognise only shipped templates (4680b89, 7d22b60, 952a22a, 94992cb). A single
 // editor change keeps the saved field intact. History reads never write back.
 func newYearDraftText(saved, current string, previous ...string) string {
 	text := strings.TrimSpace(saved)
@@ -361,11 +361,13 @@ func withNewYearDraft(records []instagramCampaignRecord) []instagramCampaignReco
 			records[i].Prompt = newYearDraftText(record.Prompt, prompt,
 				"a51f8a374a9ac355bdf773eab1e564552869fe77c2d944eac61afb5439419829",
 				"2d093bf63a5d52112abaad3071da97878072c08b3ceeee13fd3928dcf978dd63",
-				"431952c4c78083bbf48c2f8f35b1a9f578bbe9b5ab843512c2980a3b747d4def")
+				"431952c4c78083bbf48c2f8f35b1a9f578bbe9b5ab843512c2980a3b747d4def",
+				"0a4d6bf44d51934845b85c3f9e63e4d5832e0d10b946cb62d40785374cbdbc32")
 			records[i].Caption = newYearDraftText(record.Caption, caption,
 				"ea1f3ba60343ef91ac3bca554b9ffc2c741948a3bd1567d7272684a23e69af1e",
 				"6b143eaac6e68ceab62b57e75371db4814db410c8437dc929ec9c1be28292728",
-				"e59cb1b15a793976e60c31cb5c6ae64074ef7bed16264654291522237a0df2b8")
+				"e59cb1b15a793976e60c31cb5c6ae64074ef7bed16264654291522237a0df2b8",
+				"a7f2f5e98340943287b0951beb5684177b40448e7045b80f240b9debbdb29a44")
 			if record.Name == "New Year 2027 — Stronger Together" || record.Name == "New Year 2027 — Together stronger" {
 				records[i].Name = "New Year 2027 — Together Stronger"
 			}

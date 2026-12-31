@@ -297,7 +297,7 @@ func TestPreparedNewYearInstagramDraft(t *testing.T) {
 			t.Errorf("missing %q", detail)
 		}
 	}
-	for _, detail := range []string{"facing straight at the camera", "HAPPY", "We’ve come a long way", "fixed circular wreath of gold racing laurels", "100% opacity", "Only the words inside the wreath change", "entire URL inside the wreath", "Together Stronger.", "ipace-owners.org/join/"} {
+	for _, detail := range []string{"facing straight at the camera", "HAPPY", "We’ve come a long way", "fixed circular wreath of gold racing laurels", "100% opacity", "QR code for https://ipace-owners.org/join/", "Only the words inside the wreath change", "entire URL inside the wreath", "Together Stronger.", "ipace-owners.org/join/"} {
 		if !strings.Contains(draft.Prompt, detail) {
 			t.Errorf("missing generation direction %q", detail)
 		}
