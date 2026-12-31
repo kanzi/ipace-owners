@@ -2532,7 +2532,7 @@ async function checkMemberProgressArticle() {
 async function assertReadingWidth(paragraph) {
   const {actual, expected} = await paragraph.evaluate(element => {
     const probe = element.cloneNode(false);
-    probe.style.cssText = 'width:70ch;max-width:none;position:absolute;visibility:hidden';
+    probe.style.cssText = 'width:80ch;max-width:none;position:absolute;visibility:hidden';
     element.after(probe);
     const limit = probe.getBoundingClientRect().width;
     probe.remove();
@@ -2541,7 +2541,7 @@ async function assertReadingWidth(paragraph) {
     const available = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     return {actual:element.getBoundingClientRect().width, expected:Math.min(available, limit)};
   });
-  assert.ok(Math.abs(actual - expected) < 1, 'Prose uses up to 70ch within the gutters');
+  assert.ok(Math.abs(actual - expected) < 1, 'Prose uses up to 80ch within the gutters');
 }
 
 async function checkPageSpacing(width) {
