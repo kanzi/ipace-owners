@@ -621,6 +621,14 @@ expertise in electric vehicles, marketing, law and other fields. Describe the mo
 start-up in 2026 to scaling up in 2027 with new volunteer-led teams.
 Look ahead to social media features, public pressure and possible legal action without implying
 authority to act. In both versions, call for a data tsunami JLR can’t dismiss. Include buttons
-to register each I-PACE at `/member/submit-vehicle-data/` (including fault-free cars) and check
+to register each I-PACE at `/member/submit-vehicle-data/` and check
 member preferences at `/member/account/`. Explain that Edit preferences lets members choose
-whether to contribute anonymised data and offer to volunteer. Invite records, stories and referrals. Close with “Stronger together.”
+whether to contribute anonymised data and offer to volunteer. Lead with the 17-character VIN
+for distinct vehicle counts (full VINs are not stored, ownership is not verified by VIN).
+Ask for each HV battery and other fault, repair outcome and recurrence via the dashboard.
+Frame 3,500 distinct cars as roughly 5% of global sales (InsideEVs reported 66,750 by mid-2024,
+with further sales since). Most members drive MY2019–21. Compare 2,900 qualifying cars with
+the just over 29,000 worldwide in the interim charge-limit recall reported by JLR Germany to
+kfz-betrieb. Link both sources in the article. Keep 10% conditional on recall coverage, not
+model year alone. Neither target is a current count or an estimate of fault prevalence.
+Invite stories and referrals. Close with “Stronger together.”

@@ -62,7 +62,13 @@ We’re preparing new features to help us reach more owners on social media in t
 
 ## Let’s give JLR a data tsunami they can’t dismiss
 
-Register each I-PACE you own, even if you’ve never had a battery fault. Knowing how many cars have been trouble-free helps us put the fault reports in context.
+**First, register your I-PACE with its 17-character VIN.** You’ll find it in the Jaguar app, on your log book or at the bottom of the windscreen. The VIN helps us count each car once and link fault reports to the right vehicle. We don’t store the full VIN.
+
+If each of our 3,500 members registered a different car, we’d have **roughly 5% of worldwide I-PACE sales** on our books. For comparison, [InsideEVs reported 66,750 sales worldwide by mid-2024](https://insideevs.com/news/727096/jaguar-ipace-ev-production-end/), with more sold since.
+
+Most of our cars are 2019, 2020 or 2021 models. [JLR Germany told *kfz-betrieb*](https://www.kfz-betrieb.vogel.de/ladestandsbegrenzung-fuer-den-i-pace-a-9d167d6b80045bc616cb2007c81e5473/) that the interim charge-limit recall covered just over 29,000 cars worldwide from those years. If we registered 2,900 cars covered by that recall, we’d represent **about 10% of the affected cars**.
+
+Imagine taking JLR a record of what went wrong, how long repairs took and how often the same fault came back. That’s the evidence we can build together.
 
 In My Account, choose **Edit preferences** to check whether you’d like us to include your anonymised data in group statistics. You can also tell us how you’d like to volunteer.
 
@@ -71,9 +77,8 @@ In My Account, choose **Edit preferences** to check whether you’d like us to i
   <a class="btn btn--secondary" href="/member/account/">Check your preferences</a>
 </p>
 
-Already registered your car? Please keep the evidence coming.
+**Already registered? [Log high-voltage battery faults and other faults](/member/dashboard/).** Add a record for each incident, including the date, mileage, what the workshop found and whether the repair worked.
 
-- [Update your vehicle records](/member/dashboard/), including what happened after a repair.
 - [Tell us your story](/member/stories/) in your own words.
 - [Invite another I-PACE owner to join](/join/). Imagine what 3,500 of us can do.
 

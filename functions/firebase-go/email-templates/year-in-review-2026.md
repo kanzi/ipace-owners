@@ -30,15 +30,19 @@ In 2026, we were a start-up. In 2027, with your help, we’ll scale up and form 
 
 **Let’s give JLR a data tsunami they can’t dismiss.**
 
-Please register each I-PACE you own. Even if you’ve never had a battery fault, your car helps put other owners’ reports in context.
+**First, register your I-PACE with its 17-character VIN.** It helps us count each car once. We don’t store the full VIN.
+
+If all 3,500 of us registered a different car, that would be roughly **5% of worldwide I-PACE sales**. Most of our cars are 2019, 2020 or 2021 models. If 2,900 of our cars were among the 29,000 or so covered by the interim charge-limit recall, we’d represent **about 10% of the affected cars**.
 
 [Register your I-PACE](https://ipace-owners.org/member/submit-vehicle-data/){.button}
+
+Already registered? [Log high-voltage battery faults and other faults](https://ipace-owners.org/member/dashboard/). Tell us when each fault happened, how long the repair took and whether the fault came back.
 
 In My Account, choose **Edit preferences** to decide whether to include your anonymised data in group statistics and tell us if you’d like to volunteer.
 
 [Check your preferences](https://ipace-owners.org/member/account/){.button}
 
-Please keep [adding your data](https://ipace-owners.org/member/dashboard/), [sharing your stories](https://ipace-owners.org/member/stories/) and [inviting other owners to join](https://ipace-owners.org/join/).
+Please keep [sharing your stories](https://ipace-owners.org/member/stories/) and [inviting other owners to join](https://ipace-owners.org/join/).
 
 Thank you for everything you’ve done. Have a great 2027!
 

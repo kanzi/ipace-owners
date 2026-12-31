@@ -36,7 +36,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   }
   const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
   assert.match(review.content, /3,500[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
-  assert.match(review.content, /data tsunami/);
+  assert.match(review.content, /data tsunami[\s\S]*17-character VIN[\s\S]*5%[\s\S]*2,900[\s\S]*10%/);
+  assert.match(review.content, /href="\/member\/dashboard\/">Log high-voltage battery faults and other faults/);
   for (const target of ['/member/submit-vehicle-data/', '/member/account/']) {
     assert.match(review.content, new RegExp('<a class="btn btn--(?:primary|secondary)" href="' + target + '">'));
     assert.ok(pages.some(page => page.url === target));
