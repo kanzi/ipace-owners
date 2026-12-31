@@ -1510,6 +1510,14 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
       const expected = reducedMotion === 'reduce' ? '/images/responsive/new-year-2027.jpg-' : '/images/new-year-2027.webp';
       await expect.poll(() => hero.evaluate(image => image.currentSrc)).toContain(expected);
       await hero.evaluate(image => image.decode());
+      if (reducedMotion === 'no-preference') {
+        await page.getByRole('button', { name: 'Pause fireworks' }).click();
+        await expect.poll(() => hero.evaluate(image => image.currentSrc)).toContain('/images/responsive/new-year-2027.jpg-');
+        await page.getByRole('button', { name: 'Play fireworks' }).click();
+        await expect.poll(() => hero.evaluate(image => image.currentSrc)).toContain(expected);
+      } else {
+        await expect(page.locator('.fireworks button')).toBeHidden();
+      }
       const box = await hero.boundingBox();
       assert.ok(Math.abs(box.width / box.height - 16 / 9) < 0.01);
     }

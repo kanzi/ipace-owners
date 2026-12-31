@@ -47,7 +47,7 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(review.content.includes('src="/images/new-year-2027.jpg"'));
   const hero = await require('sharp')('public/images/new-year-2027.webp', { animated: true }).metadata();
   assert.ok(hero.pages > 1);
-  assert.equal(hero.loop, 1);
+  assert.equal(hero.loop, 0);
   assert.ok(hero.delay.reduce((sum, duration) => sum + duration, 0) <= 5000);
   assert.match(review.content, /data tsunami[\s\S]*17-character VIN[\s\S]*5%[\s\S]*2,900[\s\S]*10%/);
   assert.match(review.content, /href="\/member\/dashboard\/">Log high-voltage battery faults and other faults/);

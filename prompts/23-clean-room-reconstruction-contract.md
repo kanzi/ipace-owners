@@ -964,7 +964,7 @@ representative, starting proceedings or incurring costs, which require separate 
 
 ## H572 homepage
 
-Both homepage heroes use the single-play `/images/new-year-2027.webp` for motion-friendly visitors and responsive `/images/new-year-2027.jpg` otherwise. Keep the link to
+Add a pause/play control on the homepage and article that switches between the animation and still. Hide it for reduced motion. Both homepage heroes use the looping `/images/new-year-2027.webp` for motion-friendly visitors and responsive `/images/new-year-2027.jpg` otherwise. Keep the link to
 `/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
 Keep the homepage short. Present H572 as the latest in a series including H441, H484, H570
 and H571 addressing lithium-ion thermal runaway. Link to `#battery-recalls` in the Christmas
@@ -1075,7 +1075,7 @@ Pair the 31 December 2026 update at `/updates/year-in-review-2026/` with the pre
 `year-in-review-2026` Mass mailing for all members who accept group emails. Keep the
 dated milestone of over 3,500 members in both versions and link the email to the review.
 Preserve `public/images/new-year-2027.jpg` for the email fallback and responsive still, and
-`public/images/new-year-2027.webp` as a separate five-second, single-play animation.
+`public/images/new-year-2027.webp` as a separate five-second animation that loops continuously.
 Set the subject to “2026 - Look how far we came, and where we are heading in 2027”.
 Keep the approved artwork on custom edits via `newYearHero`, independent of the delivery ledger and audience. Include the artwork choice in broadcast preview verification.
 Use the validated staging PR origin for the year-end preview and admin test images only. Keep live mail on production assets.

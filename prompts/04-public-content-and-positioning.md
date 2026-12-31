@@ -322,7 +322,7 @@ Create or maintain:
 
 ## Launch Homepage Detail
 
-Both homepage heroes use the single-play `/images/new-year-2027.webp` for motion-friendly visitors and responsive `/images/new-year-2027.jpg` otherwise. Keep the link to
+Add a pause/play control on the homepage and article that switches between the animation and still. Hide it for reduced motion. Both homepage heroes use the looping `/images/new-year-2027.webp` for motion-friendly visitors and responsive `/images/new-year-2027.jpg` otherwise. Keep the link to
 `/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
 Keep the homepage short. Present H572 as the latest in a series including H441, H484, H570
 and H571 addressing lithium-ion thermal runaway. Link to `#battery-recalls` in the Christmas
