@@ -296,11 +296,13 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 	if err != nil || review.ID != yearInReviewTemplateID || reviewPreview.Eligible != 1 || !strings.Contains(reviewPreview.Notice, "All registered members") || !strings.Contains(reviewPreview.HTML, "Unsubscribe") {
 		t.Fatalf("unexpected year-end campaign %s, %s, %v", review.ID, reviewPreview.Notice, err)
 	}
-	if !strings.Contains(reviewPreview.HTML, "/images/new-year-2027.jpg") || strings.Contains(reviewPreview.HTML, "/images/new-year-2027.webp") {
-		t.Error("expected the static New Year illustration for email")
+	if !strings.Contains(reviewPreview.HTML, `<picture><source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="https://`) ||
+		!strings.Contains(reviewPreview.HTML, `/images/new-year-2027.webp"><img src="https://`) ||
+		!strings.Contains(reviewPreview.HTML, `/images/new-year-2027.jpg" width="640"`) {
+		t.Error("expected a motion-aware WebP source and JPEG fallback in the year-end email")
 	}
 	for _, detail := range []string{
-		"Joel, our founding member", "UK I-PACE Forum", "On 17 July 2026, five members launched the campaign and the owner advocacy platform.",
+		"our founding member", "UK I-PACE Forum", "On 17 July 2026, five members launched the campaign and the owner advocacy platform.",
 		"over 3,500 of us", "100+ members", "volunteer", "scale up", "H570", "H572", "Tonight", "to all members",
 		"The Telegraph", "https://ipace-owners.org/in-the-press/",
 		"data tsunami", "17-character VIN", "5%", "2,900", "10%", "other faults",
@@ -422,5 +424,41 @@ func TestValidateMarketingMessageRestrictsPersonalisation(t *testing.T) {
 	invalid.Markdown = "Hello {{firstName}} {{vehicleRegistration}}"
 	if err := validateMarketingMessage(invalid); err == nil {
 		t.Fatal("mixed placeholders were accepted")
+	}
+}
+
+func TestNewYearPreviewAndTestArtwork(t *testing.T) {
+	t.Setenv("GOOGLE_CLOUD_PROJECT", "ipace-owners-staging")
+	t.Setenv("RESEND_ASSET_BASE_URL", "https://ipace-owners.org")
+	const origin = "https://ipace-owners-staging--pr-268-jpfmreh2.web.app"
+	template, ok := marketingMessageTemplateSource(yearInReviewTemplateID)
+	if !ok || template.Subject != "2026 - Look how far we came, and where we are heading in 2027" {
+		t.Fatal(template.Subject)
+	}
+	for _, input := range []marketingMessageRequest{{TemplateID: template.ID, Subject: template.Subject, Markdown: template.Markdown}, {NewYearHero: true, Subject: "Edited", Markdown: "Edited body"}} {
+		payload := broadcastPayload(input, "")
+		if payload.Subject != input.Subject || strings.Contains(payload.Html, origin) {
+			t.Fatal("unexpected broadcast content")
+		}
+		for _, body := range []string{testBroadcastPreview(input, 1).HTML, marketingMessageHTML(input.Markdown, input.artworkID(), "https://ipace-owners.org/privacy/")} {
+			preview := previewHeroHTML(body, origin)
+			for _, ext := range []string{"webp", "jpg"} {
+				if !strings.Contains(preview, origin+"/images/new-year-2027."+ext) || !strings.Contains(payload.Html, "https://ipace-owners.org/images/new-year-2027."+ext) {
+					t.Fatal("wrong hero host", ext)
+				}
+			}
+			if previewHeroHTML(body, origin+".example.com") != body {
+				t.Fatal("untrusted preview host")
+			}
+		}
+	}
+	edited := marketingMessageRequest{NewYearHero: true}
+	if broadcastDigest(edited, "") == broadcastDigest(marketingMessageRequest{}, "") {
+		t.Fatal("artwork changed without a fresh preview")
+	}
+	t.Setenv("GOOGLE_CLOUD_PROJECT", "ipace-owners-production")
+	const img = `<img src="https://ipace-owners.org/images/new-year-2027.jpg">`
+	if previewHeroHTML(img, origin) != img {
+		t.Fatal("production used staging assets")
 	}
 }

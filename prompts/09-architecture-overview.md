@@ -523,9 +523,9 @@ redaction and analysis contract. No extra infrastructure or stored export object
 ## InControl summary boundary
 
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
-to `admin,early-adopter,member-experiences-preview`. The existing tester approval
-grants the last role. Volunteering alone grants no access. Refresh the sign-in token
-after approval or revocation. Public Stories access has no effect on the calculator.
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
 
 For matched returns needing a top-up at 90%, simulate the gaps between recorded trips locally.
 Compare 2.3, 7, 11, 50 and 100 kW (including a 150 kW post limited to 100 kW), assuming
@@ -687,6 +687,19 @@ Check both paths before JavaScript in deployment smoke tests.
 
 ## Instagram drafts
 
+The authenticated Instagram history includes **New Year 2027 — Together Stronger** as a
+prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
+`public/i-pace-new-year-2027-laurels.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
+History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
+the same ID. Embed `functions/firebase-go/instagram-new-year-2027-prompt.txt` for the
+editable Step 1 video and sound prompt. For this draft only, supply the prepared prompt and
+Step 2 caption independently when blank or matching a shipped default from 4680b89,
+7d22b60, 952a22a or 94992cb after trimming. Correct those exact default campaign names to Together Stronger.
+Keep manual edits, other fields and non-draft records unchanged. Opening the draft
+must never start generation or approve charges. Dashboard totals count persisted records only.
+Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
+the launch Reel default. The public player must never show the launch Reel for a different selection.
+
 Save unfinished work using **Save draft** in either step. The admin-only
 `POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
 Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
@@ -720,8 +733,13 @@ Keep the existing impact-early-access-boxing-day template ID and approved audien
 Pair the 31 December 2026 update at `/updates/year-in-review-2026/` with the prepared
 `year-in-review-2026` Mass mailing for all members who accept group emails. Keep the
 dated milestone of over 3,500 members in both versions and link the email to the review.
-Preserve `public/images/new-year-2027.jpg` for email and the responsive still, and
-`public/images/new-year-2027.webp` as a separate five-second, single-play animation.
+Preserve `public/images/new-year-2027.jpg` for the email fallback and responsive still, and
+`public/images/new-year-2027.webp` as a separate five-second animation that loops continuously.
+Set the subject to “2026 - Look how far we came, and where we are heading in 2027”.
+Keep the approved artwork on custom edits via `newYearHero`, independent of the delivery ledger and audience. Include the artwork choice in broadcast preview verification.
+Use the validated staging PR origin for the year-end preview and admin test images only. Keep live mail on production assets.
+The admin preview disables the animated source when the parent requests reduced motion, even if the sandbox misses that preference. Test both the standalone email and the iframe with motion preferences set before navigation.
+In year-end HTML email only, offer the WebP via a motion-aware picture source with an absolute HTTPS URL and keep the JPEG img fallback with alt text.
 The optional update `heroAnimation` source precedes static candidates only for
 `prefers-reduced-motion: no-preference`. Keep animated heroes at 16:9. Do not resize the
 animation through the static hero pipeline or replace the earlier convoy assets.
@@ -742,3 +760,25 @@ Serialise operations in Firestore `broadcastSegments/{segmentId}` using busy, im
 Run `make test-visual` without filters locally for full coverage. Staging splits the same checks across four `VISUAL_SHARD` values (workspace, mail, admin, public), with separate screenshot artifacts. Keep Go-rendered email fixtures and their previews together. The stable `visual-check` gate requires every shard to pass unless the complete merge diff contains only explicitly allowlisted nonvisual paths in `scripts/visual-scope.mjs`. Include deletions and both sides of renames. Unknown changes run all checks. Source validation, responsive browsers and security still run.
 
 Cancel superseded read-only checks per PR and shard. Keep shared staging deployments, live member testing and cleanup globally serialised. ZAP runs alongside the live member job. Sign-in and the optional private story upload share one Chromium installation and run sequentially with the same staging inbox. Never pass staging credentials to visual shards.
+
+## Media prompt archive
+
+Preserve `assets/image-prompts/archive.json`, the source notes and attribution in
+`assets/image-prompts/README.md`, and the separately embedded New Year video brief.
+Record hero and Reel prompts with stable IDs, asset paths and provenance. Distinguish
+recovered prompts from proposed briefs. Exclude private photos, logs and local paths.
+Reject symlinked inputs, unsafe document IDs and private references before uploading any records.
+Run `node scripts/sync-media-prompts.mjs staging` and the corresponding `production`
+command using application default credentials to create and verify versioned
+`mediaPrompts/{id}-{sha256}` records (id, assets, source, prompts) in the named project
+databases. Include this collection in Firestore backups. Preserve old versions, keep
+admin access restricted and never change campaign history or publish as part of a sync.
+
+## Reusable I-PACE appearance
+
+Keep the owner-photo-derived exterior reference in `assets/image-prompts/ipace-ev400.json`.
+Use the core for stills and video, adding the relevant front, side, rear, owner finish or
+motion text as needed. Keep paint and trim optional. Eleventy exposes the core through
+`src/_data/ipaceAppearance.js` for the editable **Add I-PACE details** button. Insert it
+once on request and leave existing drafts alone. Include all six sections in the
+`ipace-ev400-reference` media prompt record. Never include the private source photographs.

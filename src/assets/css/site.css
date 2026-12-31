@@ -893,6 +893,27 @@ a.site-context-nav__section:focus-visible {
   justify-content: center;
 }
 
+.fireworks {
+  position: relative;
+}
+
+.fireworks button {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid white;
+  border-radius: 50%;
+  color: white;
+  background: rgb(3 14 50 / 85%);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fireworks button { display: none; }
+}
+
 .hero__media {
   margin-inline: auto;
   width: min(100%, 42rem);

@@ -716,12 +716,14 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
           insights: { available: true, views: 3200, reach: 2400, totalInteractions: 186 }
         },
         {
-          campaignId: 'instagram-draft-example',
-          name: 'August owner update',
+          campaignId: 'instagram-new-year-2027',
+          name: 'New Year 2027 — Together Stronger',
           status: 'draft',
-          mediaPath: '/ipace-owners-instagram-launch-reel.mp4',
-          caption: 'An editable Instagram draft.',
-          updatedAt: '2026-07-27T08:00:00Z',
+          durationSeconds: 15,
+          mediaPath: '/i-pace-new-year-2027-laurels.mp4',
+          prompt: fs.readFileSync('functions/firebase-go/instagram-new-year-2027-prompt.txt', 'utf8').trim(),
+          caption: fs.readFileSync('functions/firebase-go/instagram-new-year-2027.txt', 'utf8').trim(),
+          updatedAt: '2026-12-31T00:00:00Z',
           insights: { available: false }
         }
       ]
@@ -750,13 +752,49 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   const duration = page.locator('[data-veo-duration]');
   await expect(duration).toHaveValue('8');
   await expect(prompt).toHaveValue('');
+  await page.getByRole('button', { name: 'Edit draft' }).click();
+  await expect(prompt).toHaveValue(/fixed circular wreath of gold racing laurels[\s\S]*Only the words inside the wreath change[\s\S]*Together Stronger/);
+  await expect(confirmation).toHaveValue('');
+  await page.locator('[data-veo-generate]').screenshot({
+    path: path.join(outputDir, 'new-year-prompt-' + viewport.width + '.png'),
+    style: '.site-header { position: static !important; }'
+  });
+  const selected = page.locator('[data-instagram-approved-reel]');
+  await expect(selected).toHaveAttribute('src', '/i-pace-new-year-2027-laurels.mp4');
+  await expect.poll(() => selected.evaluate(video => video.duration)).toBeCloseTo(15, 1);
+  await expect(page.locator('[data-instagram-caption]')).toHaveValue(/safe and joyful 2027[\s\S]*ipace-owners.org\/join\//);
+  await expect(page.locator('[data-instagram-media-reviewed]')).not.toBeChecked();
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+  await expect(duration).toHaveValue('15');
+  await selected.evaluate(async video => {
+    video.muted = true;
+    await video.play();
+  });
+  await expect.poll(() => selected.evaluate(video => video.currentTime)).toBeGreaterThan(0.35);
+  await selected.evaluate(video => { video.pause(); video.muted = false; });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.locator('[data-instagram-draft]').screenshot({
+    path: path.join(outputDir, 'new-year-' + viewport.width + '.png'),
+    style: '.site-header { position: static !important; }'
+  });
+  for (const invalid of ['https://example.com/reel.mp4', '/<test>.mp4', '//example.com/reel.mp4']) {
+    await page.locator('[data-instagram-media-path]').fill(invalid);
+    await expect(selected).toBeHidden();
+    await expect(selected).not.toHaveAttribute('src', /.+/);
+  }
+  await page.locator('[data-instagram-new]').click();
+  await expect(selected).toHaveAttribute('src', '/i-pace-owners-insta-launch-with-text.mp4');
+  await expect(duration).toHaveValue('8');
   const brief = 'An adult driver speaks as snow falls.';
   await prompt.fill(brief);
   await confirmation.fill('GENERATE VIDEO');
   await page.getByRole('button', { name: /Add I[-‑]PACE details/ }).click();
   await expect(confirmation).toHaveValue('');
   const carOnly = await prompt.inputValue();
-  assert.ok(carOnly.startsWith(brief) && carOnly.includes('short bonnet') && !carOnly.includes('UK roads'));
+  const appearance = JSON.parse(fs.readFileSync('assets/image-prompts/ipace-ev400.json', 'utf8'));
+  assert.equal(carOnly, brief + '\n\n' + appearance.core);
+  await page.getByRole('button', { name: /Add I[-‑]PACE details/ }).click();
+  await expect(prompt).toHaveValue(carOnly);
   const roads = page.getByRole('button', { name: 'Add UK road details' });
   await roads.click();
   await roads.click();
@@ -1472,6 +1510,14 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
       const expected = reducedMotion === 'reduce' ? '/images/responsive/new-year-2027.jpg-' : '/images/new-year-2027.webp';
       await expect.poll(() => hero.evaluate(image => image.currentSrc)).toContain(expected);
       await hero.evaluate(image => image.decode());
+      if (reducedMotion === 'no-preference') {
+        await page.getByRole('button', { name: 'Pause fireworks' }).click();
+        await expect.poll(() => hero.evaluate(image => image.currentSrc)).toContain('/images/responsive/new-year-2027.jpg-');
+        await page.getByRole('button', { name: 'Play fireworks' }).click();
+        await expect.poll(() => hero.evaluate(image => image.currentSrc)).toContain(expected);
+      } else {
+        await expect(page.locator('.fireworks button')).toBeHidden();
+      }
       const box = await hero.boundingBox();
       assert.ok(Math.abs(box.width / box.height - 16 / 9) < 0.01);
     }
@@ -1705,9 +1751,16 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
 }
 
 let decemberEmailHTML;
+let yearEndHTML;
+const yearEnd = {
+  id: 'year-in-review-2026', name: '2026 in review', description: 'Year-end review',
+  subject: '2026 - Look how far we came, and where we are heading in 2027',
+  markdown: fs.readFileSync('functions/firebase-go/email-templates/year-in-review-2026.md', 'utf8').split('\n---\n')[1].trim()
+};
 
 async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false, broadcast = false) {
-  const page = await browser.newPage({ viewport });
+  const reduced = viewport.width === 390;
+  const page = await browser.newPage({ viewport, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const december = {
     id: 'member-progress-december-2026',
     name: 'December 2026 — five months on',
@@ -1731,7 +1784,7 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
   };
   await page.route('**/api/admin/marketing-message-templates', (route) => route.fulfill({
     contentType: 'application/json',
-    body: JSON.stringify({ templates: [december, response, survey] })
+    body: JSON.stringify({ templates: [yearEnd, december, response, survey] })
   }));
   await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
     contentType: 'application/json',
@@ -1854,6 +1907,23 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
     assert.equal(sends, 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await page.screenshot({ path: path.join(outputDir, screenshotName.replace('marketing-messages', 'december-update')), fullPage: true });
+    await page.route('**/api/admin/marketing-message-preview', route => route.fulfill({
+      json: { eligible: 412, subject: yearEnd.subject, testOnly: true, html: yearEndHTML, text: yearEnd.markdown }
+    }));
+    await page.locator('[data-marketing-message-template]').selectOption(yearEnd.id);
+    await expect(page.locator('[data-marketing-message-subject]')).toHaveValue(yearEnd.subject);
+    await page.locator('[data-marketing-message-markdown]').fill(yearEnd.markdown + '\nThanks!');
+    const edited = page.waitForRequest('**/api/admin/marketing-message-preview');
+    await page.getByRole('button', { name: 'Preview consented audience' }).click();
+    const draft = (await edited).postDataJSON();
+    assert.equal(draft.templateId, '');
+    assert.equal(draft.newYearHero, true);
+    const hero = page.frameLocator('[data-marketing-message-html]').locator('picture img');
+    await expect(hero).toBeVisible();
+    await expect.poll(() => hero.evaluate(img => img.currentSrc)).toBe(baseURL + '/images/new-year-2027.' + (reduced ? 'jpg' : 'webp'));
+    await expect.poll(() => hero.evaluate(img => img.naturalWidth)).toBe(reduced ? 1672 : 1080);
+    await page.screenshot({path: path.join(outputDir, 'year-end-admin-' + viewport.width + '.png'), fullPage:true});
+    assert.equal(sends, 0);
   }
   await page.close();
 }
@@ -1978,14 +2048,18 @@ async function checkCampaignEmail(testName, envKey, imageName, imageWidth, prefi
     });
     const html = fs.readFileSync(fixturePath, 'utf8');
     for (const width of [800, 390]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const reduced = prefix === 'year-end-email' && width === 390;
+      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
       await page.route('https://ipace-owners.org/images/**', (route) => route.fulfill({
         path: path.join('public/images', path.basename(new URL(route.request().url()).pathname))
       }));
       await page.setContent(html, { waitUntil: 'load' });
       const hero = page.locator(`img[src*="${imageName}"]`);
       assert.equal(await hero.count(), 1);
-      assert.equal(await hero.evaluate((img) => img.naturalWidth), imageWidth);
+      if (prefix === 'year-end-email') {
+        assert.equal(await hero.evaluate(img => img.currentSrc), 'https://ipace-owners.org/images/new-year-2027.' + (reduced ? 'jpg' : 'webp'));
+      }
+      assert.equal(await hero.evaluate((img) => img.naturalWidth), reduced ? 1672 : imageWidth);
       if (prefix === 'december-progress-email') {
         await expect(page.getByText('Read the five-month update')).toBeVisible();
         await expect(page.locator('a[href*="email-unsubscribe"]')).toBeVisible();
@@ -2409,8 +2483,11 @@ async function checkSupport(viewport) {
 }
 
 async function checkMemberProgressArticle() {
+  const article = fs.readFileSync(new URL('../src/updates/year-in-review-2026.md', import.meta.url), 'utf8');
+  const title = article.match(/^title: "(.+)"$/m)?.[1];
+  assert.ok(title, 'Missing year-in-review headline');
   for (const width of [390, 1440]) {
-    await checkPublicContentPage('/updates/year-in-review-2026/', 'Five of us in July. Over 3,500 by New Year.', { width, height: 900 }, 'year-in-review-' + width + '.png');
+    await checkPublicContentPage('/updates/year-in-review-2026/', title, { width, height: 900 }, 'year-in-review-' + width + '.png');
   }
   await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
   await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 390, height: 844 }, 'member-progress-update-mobile.png');
@@ -2586,6 +2663,7 @@ try {
       await checkSurveyReminder();
       await checkPostMeetingNextSteps();
       await checkCampaignEmail('TestRenderOctoberResponseEmailFixture', 'OCTOBER_RESPONSE_EMAIL_PREVIEW', 'jlr-response-october-2026-email.jpg', 1120, 'jlr-response-email');
+      yearEndHTML = await checkCampaignEmail('TestRenderYearInReviewEmailFixture', 'YEAR_IN_REVIEW_EMAIL_PREVIEW', 'new-year-2027.jpg', 1080, 'year-end-email');
       decemberEmailHTML = await checkCampaignEmail('TestRenderDecemberProgressEmailFixture', 'DECEMBER_PROGRESS_EMAIL_PREVIEW', 'member-progress-motorway-v7.png', 1738, 'december-progress-email');
     }
     if (includesGroup('public')) {

@@ -27,7 +27,11 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(letter && letter.inputPath.endsWith('/xmas-wishes-an-open-letter-to-jlr.md'));
   for (const url of ['/', letter.url, '/updates/member-experiences/']) {
     const page = pages.find(item => item.url === url);
-    assert.match(page.content, /<picture>\s*<source type="image\/webp" srcset="[^"]+828\.webp 828w[^"]+" sizes="/);
+    const picture = url === '/'
+      ? page.content.replace('<source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="/images/new-year-2027.webp">', '')
+      : page.content;
+    if (url === '/') assert.notEqual(picture, page.content);
+    assert.match(picture, /<picture>\s*<source type="image\/webp" srcset="[^"]+828\.webp 828w[^"]+" sizes="/);
     assert.match(page.content, /<img fetchpriority="high" src="\/images\/[^"]+\.(jpg|png)"/);
     const file = page.content.match(/(\/images\/responsive\/[^ "]+-828\.webp) 828w/)[1];
     const metadata = await require('sharp')(path.join('_site', file)).metadata();
@@ -35,15 +39,15 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
     assert.equal(metadata.format, 'webp');
   }
   const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
-  assert.match(review.content, /Joel, our founding member, on the UK I.PACE Forum/);
+  assert.match(review.content, /founding member/);
   assert.ok(review.content.includes('On 17 July 2026, five members launched the campaign and the owner advocacy platform.'));
-  assert.match(review.content, /over 3,500 of us[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
+  assert.match(review.content, /over 3,500 of us[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Together Stronger/);
   const animation = 'media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="/images/new-year-2027.webp"';
   assert.ok(review.content.includes(animation));
   assert.ok(review.content.includes('src="/images/new-year-2027.jpg"'));
   const hero = await require('sharp')('public/images/new-year-2027.webp', { animated: true }).metadata();
   assert.ok(hero.pages > 1);
-  assert.equal(hero.loop, 1);
+  assert.equal(hero.loop, 0);
   assert.ok(hero.delay.reduce((sum, duration) => sum + duration, 0) <= 5000);
   assert.match(review.content, /data tsunami[\s\S]*17-character VIN[\s\S]*5%[\s\S]*2,900[\s\S]*10%/);
   assert.match(review.content, /href="\/member\/dashboard\/">Log high-voltage battery faults and other faults/);

@@ -38,7 +38,7 @@ Page OAuth and Insights implementation exists.
 ## Generator behaviour
 
 Start with a blank required prompt. Only offer optional, visible, editable context for the
-I-PACE (electric SUV, short bonnet, cab-forward shape, sloping roof and flush handles) and
+original production I-PACE EV400 and
 country-specific roads. For the UK describe a right-hand-drive car keeping left, overtaking
 on the right, white lane markings and single/double yellow kerbside waiting restrictions.
 Insert each chosen description into the prompt once. Clear billable confirmation on edits.
@@ -250,6 +250,29 @@ publish controls. Run `make test` and `make build`.
 
 ## Instagram drafts
 
+The authenticated Instagram history includes **New Year 2027 — Together Stronger** as a
+prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
+`public/i-pace-new-year-2027-laurels.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
+History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
+the same ID. Embed `functions/firebase-go/instagram-new-year-2027-prompt.txt` for the
+editable Step 1 video and sound prompt. For this draft only, supply the prepared prompt and
+Step 2 caption independently when blank or matching a shipped default from 4680b89,
+7d22b60, 952a22a or 94992cb after trimming. Correct those exact default campaign names to Together Stronger.
+Keep manual edits, other fields and non-draft records unchanged. Opening the draft
+must never start generation or approve charges. Dashboard totals count persisted records only.
+Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
+the launch Reel default. The public player must never show the launch Reel for a different selection.
+
+Below “I-PACE OWNERS’ ADVOCACY GROUP”, keep “JOIN US” and “ipace-owners.org/join/” beside a static black-on-white QR code for `https://ipace-owners.org/join/` throughout all 15 seconds. Composite a real code with a four-module white border and verify it after export. Blend the lakeside scene into one continuous night sky. Carry firework trails past the lower leaves on both sides of HAPPY 2027, keeping the lettering clear. Let six spectators wave at different times with gentle shoulder, elbow and wrist movement while facing the display.
+The portrait export frames the full lakeside hero between the cards and group name. Keep the semicircle of five photo-matched I-PACEs, flags, families and friends watching “HAPPY 2027” in upright fireworks lettering with “We’ve come a long way” below. Fill the sky with fireworks while protecting all lettering with a dark margin. Face the centre red I-PACE directly towards the camera.
+Use the gold racing branches from `src/_includes/partials/racing-wreath.njk` in an equal-height and equal-width circular wreath around all six cards. Surround the wreath with fireworks on all sides and mask the centre behind the statistics. Render one fixed, fully opaque wreath for the entire 15 seconds. Fade only the text out and in over 0.16 seconds each, keeping size, shape and placement of the wreath constant. Keep both CTAs, including the complete Join address, inside the leaves. Stack the two words of the motto above the invitation.
+Open with “One post” and the UK I-PACE Forum call to action. Keep the founding member anonymous in all frames, descriptions and copy. The second card credits
+five members with launching the campaign and owner advocacy platform on 17 July 2026.
+Repeat both milestones in the caption. The Reel celebrates over 3,500 members (show “3,500+” inside the laurels) and 100+ volunteer offers, asks for VIN registration
+and fault reports, then closes with “Wishing everyone a safe and joyful 2027!”, “Together Stronger.”
+and `ipace-owners.org/join/`. No generation or Meta request is needed to open the draft.
+Review the entire Reel before validating. Publishing remains a separate confirmed action.
+
 Save unfinished work using **Save draft** in either step. The admin-only
 `POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
 Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
@@ -259,3 +282,25 @@ publication confirmation. Only a fresh reviewed preview clears this gate. Never 
 billing or publication approvals. To replace an expired link for a completed master, use
 `restoreOnly: true` on the admin generation status route, then save again. Renewal
 invalidates the previous link and cannot start or advance generation.
+
+## Media prompt archive
+
+Preserve `assets/image-prompts/archive.json`, the source notes and attribution in
+`assets/image-prompts/README.md`, and the separately embedded New Year video brief.
+Record hero and Reel prompts with stable IDs, asset paths and provenance. Distinguish
+recovered prompts from proposed briefs. Exclude private photos, logs and local paths.
+Reject symlinked inputs, unsafe document IDs and private references before uploading any records.
+Run `node scripts/sync-media-prompts.mjs staging` and the corresponding `production`
+command using application default credentials to create and verify versioned
+`mediaPrompts/{id}-{sha256}` records (id, assets, source, prompts) in the named project
+databases. Include this collection in Firestore backups. Preserve old versions, keep
+admin access restricted and never change campaign history or publish as part of a sync.
+
+## Reusable I-PACE appearance
+
+Keep the owner-photo-derived exterior reference in `assets/image-prompts/ipace-ev400.json`.
+Use the core for stills and video, adding the relevant front, side, rear, owner finish or
+motion text as needed. Keep paint and trim optional. Eleventy exposes the core through
+`src/_data/ipaceAppearance.js` for the editable **Add I-PACE details** button. Insert it
+once on request and leave existing drafts alone. Include all six sections in the
+`ipace-ev400-reference` media prompt record. Never include the private source photographs.

@@ -1,5 +1,5 @@
 ---
-title: "Five of us in July. Over 3,500 by New Year."
+title: "Five at the start of July 2026. Over 3,500 by New Year!"
 date: 2026-12-31
 summary: "In less than six months, you’ve taken the case for a replacement battery to JLR, made headlines around the world and shown what a permanent charge limit means on the journeys you make."
 description: "The I-PACE Owners’ Advocacy Group looks back at 2026, from our first five members to over 3,500 owners pressing JLR for a better remedy in 2027."
@@ -8,7 +8,7 @@ eyebrow: 2026 in review
 seoType: article
 heroImage: /images/new-year-2027.jpg
 heroAnimation: /images/new-year-2027.webp
-heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
+heroImageAlt: "A red I-PACE faces the camera in an arc of five cars. Families and friends watch fireworks spell “HAPPY 2027” and “We’ve come a long way” across the lake."
 ---
 
 It started with a call to action from our founding member, on the [UK I-PACE Forum](https://www.ipaceforums.co.uk/posts/152399/).
@@ -91,6 +91,6 @@ We’ll keep pressing JLR to do the right thing. They can choose to act now. If 
 
 Thank you for a remarkable first five and a half months. Have a great 2027.
 
-**Stronger together.**
+**Together Stronger.**
 
 The I-PACE Owners team

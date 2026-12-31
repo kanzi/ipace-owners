@@ -96,16 +96,16 @@ contract:
   country/region, contact consent, the not-a-legal-claim acknowledgement, optional anonymised
   aggregate-publication consent, and Privacy/Participation links. Relationship and skills are
   omitted and retain their optional/empty backend defaults.
-- During launch, the public registration ask is intentionally limited to name, email, country,
-  and consent preferences. Do not describe vehicle data submission as the current public task;
-  say that vehicle details may be requested separately in the coming weeks if needed.
+- Both modes share the below-form “What happens next” callout. Explain the email sign-in link,
+  account preferences and optional Vehicles → Add vehicle step using a VIN or registration number.
+  Invite fault-free cars for comparison and encourage battery health, repair and fault records.
 - `full` mode retains the complete four-step form described below. It is available through the
   session-persisted `?site-mode=full` presentation flag.
 
 Both variants must retain the honeypot, accessible validation, disabled-until-consented submit
 button, one browser POST, automatic server-side magic-link handoff, and shared completion state.
-Completion copy must not imply that vehicle data is required or expected immediately; any later
-request for vehicle details should be explained separately.
+After successful link delivery, explain how to check preferences and optionally add cars after
+sign-in. Never require a vehicle to join or offer direct submission before authentication.
 Render completion as a compact, centred confirmation card rather than stretching it across the
 form workspace. Keep emphasis inline within sentences and hide the pre-submit informational
 callout once the result is shown so it does not repeat the next-step guidance.

@@ -41,6 +41,7 @@ const (
 var marketingMessagePlaceholderRegexp = regexp.MustCompile(`\{\{[^}]+\}\}`)
 
 type marketingMessageRequest struct {
+	NewYearHero      bool   `json:"newYearHero,omitempty"`
 	PreviewDigest    string `json:"previewDigest,omitempty"`
 	ImportID         string `json:"importId,omitempty"`
 	CampaignID       string `json:"campaignId"`
@@ -172,6 +173,7 @@ func AdminMarketingMessagePreview(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		return
 	}
+	preview.HTML = previewHeroHTML(preview.HTML, r.Header.Get("Origin"))
 	writeJSON(w, http.StatusOK, preview)
 }
 
@@ -352,7 +354,7 @@ func previewMarketingMessage(ctx context.Context, input marketingMessageRequest)
 	} else if input.TemplateID == postMeetingNextStepsTemplateID || input.TemplateID == jlrResponseOctoberTemplateID || input.TemplateID == memberProgressNovemberTemplateID {
 		notice = fmt.Sprintf("Only communication-consented members with a verified account are included. Verification and opt-outs are checked again before each batch. Emails are sent in resumable batches of %d; previewing never sends email.", marketingMessageBatchSize)
 	}
-	return marketingMessagePreview{CampaignID: marketingMessageCampaignID(input), Eligible: len(audience), Subject: strings.TrimSpace(input.Subject), HTML: marketingMessageHTML(markdown, input.TemplateID, previewUnsubscribeURL), Text: marketingMessageText(markdown, previewUnsubscribeURL), Confirmation: fmt.Sprintf("SEND %d", len(audience)), Notice: notice}, nil
+	return marketingMessagePreview{CampaignID: marketingMessageCampaignID(input), Eligible: len(audience), Subject: strings.TrimSpace(input.Subject), HTML: marketingMessageHTML(markdown, input.artworkID(), previewUnsubscribeURL), Text: marketingMessageText(markdown, previewUnsubscribeURL), Confirmation: fmt.Sprintf("SEND %d", len(audience)), Notice: notice}, nil
 }
 
 func validateMarketingMessage(input marketingMessageRequest) error {
@@ -572,6 +574,31 @@ func renderMarketingMessageMarkdown(markdown string, person campaignRecipient) s
 	}
 	return strings.ReplaceAll(markdown, "{{firstName}}", first)
 }
+
+// Custom edits leave the prepared campaign and retain only its approved artwork.
+// This choice never changes audience selection or resets the delivery ledger.
+func (input marketingMessageRequest) artworkID() string {
+	if input.TemplateID == "" && input.NewYearHero {
+		return yearInReviewTemplateID
+	}
+	return input.TemplateID
+}
+
+var stagingMailOrigin = regexp.MustCompile(`^https://ipace-owners-staging--pr-[0-9]+-[a-z0-9]+[.]web[.]app$`)
+
+// Only layout previews and verified-admin tests may use PR-hosted assets.
+func previewHeroHTML(body, origin string) string {
+	if !stagingMailOrigin.MatchString(origin) || !firebasePreviewOriginAllowed(origin) {
+		return body
+	}
+	for _, attr := range []string{`src="`, `srcset="`} {
+		for _, base := range []string{"https://ipace-owners.org", emailAssetBaseURL("https://ipace-owners.org")} {
+			body = strings.ReplaceAll(body, attr+base+"/images/new-year-2027.", attr+origin+"/images/new-year-2027.")
+		}
+	}
+	return body
+}
+
 func marketingMessageHTML(markdown, templateID, unsubscribeURL string) string {
 	body := markdownToEmailHTML(markdown)
 	if isSurveyReminderTemplate(templateID) {
@@ -579,7 +606,11 @@ func marketingMessageHTML(markdown, templateID, unsubscribeURL string) string {
 	}
 	hero := ""
 	if template, ok := marketingMessageTemplateSource(templateID); ok && template.HeroImage != "" {
-		hero = `<img src="` + emailAssetBaseURL(unsubscribeURL) + template.HeroImage + `" width="640" alt="` + htmlEscape(template.HeroImageAlt) + `" style="display:block;width:100%;max-width:640px;height:auto;border:0;border-radius:10px;margin:0 0 24px;">`
+		base := emailAssetBaseURL(unsubscribeURL)
+		hero = `<img src="` + base + template.HeroImage + `" width="640" alt="` + htmlEscape(template.HeroImageAlt) + `" style="display:block;width:100%;max-width:640px;height:auto;border:0;border-radius:10px;margin:0 0 24px;">`
+		if template.ID == yearInReviewTemplateID {
+			hero = `<picture><source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="` + base + `/images/new-year-2027.webp">` + hero + `</picture>`
+		}
 	}
 	return `<!doctype html><html><body style="margin:0;padding:24px;background:#f7f8fb;font-family:Arial,sans-serif;"><main style="max-width:640px;margin:auto;background:#fff;padding:32px;border-radius:12px;">` + hero + body + `<hr style="border:0;border-top:1px solid #dbe3ec;margin:28px 0 16px;"><p style="font-size:13px;color:#4b5563;">You are receiving this because you chose to receive group communications. <a href="` + htmlEscape(unsubscribeURL) + `">Unsubscribe</a>.</p></main></body></html>`
 }
@@ -651,7 +682,7 @@ func sendMarketingMessageBatch(ctx context.Context, input marketingMessageReques
 		}
 		deliveries[fingerprint] = "attempting"
 		markdown := renderMarketingMessageMarkdown(record.Markdown, person)
-		htmlBody := marketingMessageHTML(markdown, record.TemplateID, unsubscribeURL)
+		htmlBody := marketingMessageHTML(markdown, input.artworkID(), unsubscribeURL)
 		textBody := marketingMessageText(markdown, unsubscribeURL)
 		resendID, err := sendMarketingMessagePayload(ctx, person.Email, record.Subject, htmlBody, textBody, record.CampaignID, unsubscribeURL)
 		if err != nil {

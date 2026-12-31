@@ -198,7 +198,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   over downgrading the direct tool. Regenerate `package-lock.json`, require a zero-result
   full npm audit where a compatible fix exists, and exercise the affected build or deployment CLI before pushing.
 - The December 2026 refresh cleared the advisory baseline, including picomatch. Keep
-  scoped overrides for glob in archiver-utils and exegesis, KaTeX in micromark-extension-math
+  scoped overrides for glob in firebase-tools, archiver-utils and exegesis, KaTeX in micromark-extension-math
   and image-size in pptxgenjs while those consumers require vulnerable versions.
   Pin domutils 4.1.0 under htmlparser2 7.2.0 for Eleventy’s PostHTML dependency.
   Remove this override once upstream resolves both December domutils advisories. Verify
@@ -456,12 +456,14 @@ saved archives and app CSV batches without depending on a live portal export.
 On 18 December 2026 the signed-in historical journey request returned HTTP 502.
 This does not establish permanent removal. Keep the importer independent of the portal.
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
-to `admin,early-adopter,member-experiences-preview`. The existing tester approval
-grants the last role. Volunteering alone grants no access. Refresh the sign-in token
-after approval or revocation. Public Stories access has no effect on the calculator.
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
 The environment writer supplies this default for legacy configurations without the key.
-Preserve explicit overrides including `off`. Verify ordinary members see no calculator
+Preserve explicit overrides including `off`. With `off`, verify ordinary members see no calculator
 and get 404 on the journey API. Only enabled admins can load totals.
+
+The public visual checks compare the year-end article heading to its Markdown title at both mobile and desktop widths.
 
 ## Smoke Tests
 

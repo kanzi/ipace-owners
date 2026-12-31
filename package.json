@@ -45,11 +45,14 @@
     "stylelint-config-recommended": "^19.1.0"
   },
   "overrides": {
+    "firebase-tools": {
+      "glob": "15.0.20"
+    },
     "archiver-utils": {
-      "glob": "14.0.9"
+      "glob": "15.0.20"
     },
     "exegesis": {
-      "glob": "14.0.9"
+      "glob": "15.0.20"
     },
     "htmlparser2@7.2.0": {
       "domutils": "4.1.0"

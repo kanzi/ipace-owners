@@ -1,10 +1,10 @@
 ---
 id: year-in-review-2026
 name: 2026 in review — all eligible members
-subject: Five of us in July. Over 3,500 by New Year. Thank you!
+subject: 2026 - Look how far we came, and where we are heading in 2027
 audience: all-members
 heroImage: /images/new-year-2027.jpg
-heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
+heroImageAlt: "A red I-PACE faces the camera in an arc of five cars. Families and friends watch fireworks spell “HAPPY 2027” and “We’ve come a long way” across the lake."
 ---
 Hi {{firstName}},
 
@@ -48,6 +48,6 @@ Please keep [sharing your stories](https://ipace-owners.org/member/stories/) and
 
 Thank you for everything you’ve done. Have a great 2027!
 
-**Stronger together.**
+**Together Stronger.**
 
 The I-PACE Owners team

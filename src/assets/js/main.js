@@ -5,6 +5,24 @@
 (function () {
   'use strict';
 
+  document.querySelectorAll('picture source[srcset="/images/new-year-2027.webp"]').forEach(function (source) {
+    const picture = source.parentElement;
+    const container = document.createElement('div');
+    container.className = 'fireworks';
+    picture.before(container);
+    const button = document.createElement('button');
+    button.type = 'button';
+    container.append(picture, button);
+    const motion = source.media;
+    function setPaused(paused) {
+      source.media = paused ? 'not all' : motion;
+      button.textContent = paused ? '▶' : 'Ⅱ';
+      button.setAttribute('aria-label', paused ? 'Play fireworks' : 'Pause fireworks');
+    }
+    setPaused(false);
+    button.addEventListener('click', function () { setPaused(source.media === motion); });
+  });
+
   // ── Mobile menu toggle ──────────────────────────────────────────────────────
   const toggle = document.getElementById('mobile-menu-toggle');
   const mobileNav = document.getElementById('mobile-nav');

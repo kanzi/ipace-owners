@@ -10,7 +10,7 @@ instagram_publishing_enabled = false
 
 member_feature_access = {
   owners-stories     = "public"
-  incontrol-journeys = "admin,early-adopter,member-experiences-preview"
+  incontrol-journeys = "all"
 }
 # instagram_user_id          = "17841400000000000"
 # instagram_graph_api_version = "vNN.0"
