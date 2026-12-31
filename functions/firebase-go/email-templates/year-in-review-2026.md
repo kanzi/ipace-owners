@@ -40,7 +40,7 @@ If we registered 3,500 distinct I-PACEs, that would be roughly **5% of worldwide
 
 Already registered? [Log high-voltage battery faults and other faults](https://ipace-owners.org/member/dashboard/). Tell us when each fault happened, how long the repair took and whether the fault came back.
 
-In My Account, choose **Edit preferences** to decide whether to include your anonymised data in group statistics and tell us if you’d like to volunteer.
+In My Account, choose **Edit preferences** to decide whether to include your anonymised data in group statistics and tell us if you’d like to volunteer. Also check your legal details are registered,  it doesn't opt you into any future legal action.
 
 [Check your preferences](https://ipace-owners.org/member/account/){.button}
 
