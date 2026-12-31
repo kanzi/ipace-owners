@@ -131,6 +131,8 @@
     });
   }
 
+  var newYearHero = false;
+
   function payload() {
     return {
       campaignId: campaignID.value,
@@ -138,6 +140,7 @@
       name: name.value,
       subject: subject.value,
       markdown: markdown.value,
+      newYearHero: newYearHero,
       expectedEligible: current ? current.eligible : 0,
       previewDigest: current && current.previewDigest || '',
       importId: current && current.importId || '',
@@ -209,6 +212,7 @@
   }
 
   function applyTemplate(id) {
+    newYearHero = false;
     if (!id) {
       [name, subject, markdown].forEach(function (field) { field.readOnly = false; });
       templateID.value = '';
@@ -221,6 +225,7 @@
       if (!selected) throw new Error('That prepared campaign is unavailable.');
       loadingTemplate = true;
       templateID.value = selected.id;
+      newYearHero = selected.id === 'year-in-review-2026';
       [name, subject, markdown].forEach(function (field) { field.readOnly = isLockedPreparedCampaign(selected.id); });
       name.value = selected.name;
       subject.value = selected.subject;

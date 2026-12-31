@@ -735,6 +735,9 @@ Pair the 31 December 2026 update at `/updates/year-in-review-2026/` with the pre
 dated milestone of over 3,500 members in both versions and link the email to the review.
 Preserve `public/images/new-year-2027.jpg` for the email fallback and responsive still, and
 `public/images/new-year-2027.webp` as a separate five-second, single-play animation.
+Set the subject to “2026 - Look how far we came, and where we are heading in 2027”.
+Keep the approved artwork on custom edits via `newYearHero`, independent of the delivery ledger and audience. Include the artwork choice in broadcast preview verification.
+Use the validated staging PR origin for the year-end preview and admin test images only. Keep live mail on production assets.
 In year-end HTML email only, offer the WebP via a motion-aware picture source with an absolute HTTPS URL and keep the JPEG img fallback with alt text.
 The optional update `heroAnimation` source precedes static candidates only for
 `prefers-reduced-motion: no-preference`. Keep animated heroes at 16:9. Do not resize the

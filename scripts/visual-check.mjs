@@ -1743,6 +1743,12 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
 }
 
 let decemberEmailHTML;
+let yearEndHTML;
+const yearEnd = {
+  id: 'year-in-review-2026', name: '2026 in review', description: 'Year-end review',
+  subject: '2026 - Look how far we came, and where we are heading in 2027',
+  markdown: fs.readFileSync('functions/firebase-go/email-templates/year-in-review-2026.md', 'utf8').split('\n---\n')[1].trim()
+};
 
 async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false, broadcast = false) {
   const page = await browser.newPage({ viewport });
@@ -1769,7 +1775,7 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
   };
   await page.route('**/api/admin/marketing-message-templates', (route) => route.fulfill({
     contentType: 'application/json',
-    body: JSON.stringify({ templates: [december, response, survey] })
+    body: JSON.stringify({ templates: [yearEnd, december, response, survey] })
   }));
   await page.route('**/api/admin/marketing-message-preview', (route) => route.fulfill({
     contentType: 'application/json',
@@ -1892,6 +1898,25 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
     assert.equal(sends, 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await page.screenshot({ path: path.join(outputDir, screenshotName.replace('marketing-messages', 'december-update')), fullPage: true });
+    await page.route('**/api/admin/marketing-message-preview', route => route.fulfill({
+      json: { eligible: 412, subject: yearEnd.subject, testOnly: true, html: yearEndHTML, text: yearEnd.markdown }
+    }));
+    await page.locator('[data-marketing-message-template]').selectOption(yearEnd.id);
+    await expect(page.locator('[data-marketing-message-subject]')).toHaveValue(yearEnd.subject);
+    await page.locator('[data-marketing-message-markdown]').fill(yearEnd.markdown + '\nThanks!');
+    const reduced = viewport.width === 390;
+    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+    const edited = page.waitForRequest('**/api/admin/marketing-message-preview');
+    await page.getByRole('button', { name: 'Preview consented audience' }).click();
+    const draft = (await edited).postDataJSON();
+    assert.equal(draft.templateId, '');
+    assert.equal(draft.newYearHero, true);
+    const hero = page.frameLocator('[data-marketing-message-html]').locator('picture img');
+    await expect(hero).toBeVisible();
+    await expect.poll(() => hero.evaluate(img => img.currentSrc)).toBe(baseURL + '/images/new-year-2027.' + (reduced ? 'jpg' : 'webp'));
+    await expect.poll(() => hero.evaluate(img => img.naturalWidth)).toBe(reduced ? 1672 : 1080);
+    await page.screenshot({path: path.join(outputDir, 'year-end-admin-' + viewport.width + '.png'), fullPage:true});
+    assert.equal(sends, 0);
   }
   await page.close();
 }
@@ -2627,6 +2652,7 @@ try {
       await checkSurveyReminder();
       await checkPostMeetingNextSteps();
       await checkCampaignEmail('TestRenderOctoberResponseEmailFixture', 'OCTOBER_RESPONSE_EMAIL_PREVIEW', 'jlr-response-october-2026-email.jpg', 1120, 'jlr-response-email');
+      yearEndHTML = await checkCampaignEmail('TestRenderYearInReviewEmailFixture', 'YEAR_IN_REVIEW_EMAIL_PREVIEW', 'new-year-2027.jpg', 1080, 'year-end-email');
       decemberEmailHTML = await checkCampaignEmail('TestRenderDecemberProgressEmailFixture', 'DECEMBER_PROGRESS_EMAIL_PREVIEW', 'member-progress-motorway-v7.png', 1738, 'december-progress-email');
     }
     if (includesGroup('public')) {

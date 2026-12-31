@@ -426,3 +426,39 @@ func TestValidateMarketingMessageRestrictsPersonalisation(t *testing.T) {
 		t.Fatal("mixed placeholders were accepted")
 	}
 }
+
+func TestNewYearPreviewAndTestArtwork(t *testing.T) {
+	t.Setenv("GOOGLE_CLOUD_PROJECT", "ipace-owners-staging")
+	t.Setenv("RESEND_ASSET_BASE_URL", "https://ipace-owners.org")
+	const origin = "https://ipace-owners-staging--pr-268-jpfmreh2.web.app"
+	template, ok := marketingMessageTemplateSource(yearInReviewTemplateID)
+	if !ok || template.Subject != "2026 - Look how far we came, and where we are heading in 2027" {
+		t.Fatal(template.Subject)
+	}
+	for _, input := range []marketingMessageRequest{{TemplateID: template.ID, Subject: template.Subject, Markdown: template.Markdown}, {NewYearHero: true, Subject: "Edited", Markdown: "Edited body"}} {
+		payload := broadcastPayload(input, "")
+		if payload.Subject != input.Subject || strings.Contains(payload.Html, origin) {
+			t.Fatal("unexpected broadcast content")
+		}
+		for _, body := range []string{testBroadcastPreview(input, 1).HTML, marketingMessageHTML(input.Markdown, input.artworkID(), "https://ipace-owners.org/privacy/")} {
+			preview := previewHeroHTML(body, origin)
+			for _, ext := range []string{"webp", "jpg"} {
+				if !strings.Contains(preview, origin+"/images/new-year-2027."+ext) || !strings.Contains(payload.Html, "https://ipace-owners.org/images/new-year-2027."+ext) {
+					t.Fatal("wrong hero host", ext)
+				}
+			}
+			if previewHeroHTML(body, origin+".example.com") != body {
+				t.Fatal("untrusted preview host")
+			}
+		}
+	}
+	edited := marketingMessageRequest{NewYearHero: true}
+	if broadcastDigest(edited, "") == broadcastDigest(marketingMessageRequest{}, "") {
+		t.Fatal("artwork changed without a fresh preview")
+	}
+	t.Setenv("GOOGLE_CLOUD_PROJECT", "ipace-owners-production")
+	const img = `<img src="https://ipace-owners.org/images/new-year-2027.jpg">`
+	if previewHeroHTML(img, origin) != img {
+		t.Fatal("production used staging assets")
+	}
+}

@@ -69,12 +69,15 @@ func broadcastCSV(audience []campaignRecipient) (string, error) {
 }
 
 func broadcastDigest(input marketingMessageRequest, csv string) string {
+	if input.artworkID() == yearInReviewTemplateID {
+		csv += "\x00" + yearInReviewTemplateID
+	}
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(input.Subject+"\x00"+input.Markdown+"\x00"+csv)))
 }
 
 func broadcastPayload(input marketingMessageRequest, segment string) *resend.CreateBroadcastRequest {
 	body := renderMarketingMessageMarkdown(input.Markdown, campaignRecipient{})
-	return &resend.CreateBroadcastRequest{SegmentId: segment, Name: input.Name, From: mailroute.Automated(), Subject: input.Subject, Html: marketingMessageHTML(body, input.TemplateID, broadcastUnsubscribe), Text: marketingMessageText(body, broadcastUnsubscribe), Send: true}
+	return &resend.CreateBroadcastRequest{SegmentId: segment, Name: input.Name, From: mailroute.Automated(), Subject: input.Subject, Html: marketingMessageHTML(body, input.artworkID(), broadcastUnsubscribe), Text: marketingMessageText(body, broadcastUnsubscribe), Send: true}
 }
 
 var importRejected = errors.New("Resend rejected the import. Check the API logs before preparing again.")
@@ -198,7 +201,7 @@ func handleBroadcast(w http.ResponseWriter, r *http.Request, input marketingMess
 		}
 		body := renderMarketingMessageMarkdown(input.Markdown, campaignRecipient{})
 		const link = "https://ipace-owners.org/privacy/"
-		_, err = newResendEmailClient(strings.TrimSpace(os.Getenv("RESEND_API_KEY"))).Emails.SendWithContext(ctx, &resend.SendEmailRequest{To: []string{user.Email}, From: mailroute.Automated(), Subject: "[Test] " + input.Subject, Html: marketingMessageHTML(body, input.TemplateID, link), Text: marketingMessageText(body, link)})
+		_, err = newResendEmailClient(strings.TrimSpace(os.Getenv("RESEND_API_KEY"))).Emails.SendWithContext(ctx, &resend.SendEmailRequest{To: []string{user.Email}, From: mailroute.Automated(), Subject: "[Test] " + input.Subject, Html: previewHeroHTML(marketingMessageHTML(body, input.artworkID(), link), r.Header.Get("Origin")), Text: marketingMessageText(body, link)})
 		if err != nil {
 			fail("Test email could not be confirmed.")
 			return

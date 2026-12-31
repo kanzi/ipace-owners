@@ -607,6 +607,9 @@ open letter and the day-out example; invite voluntary private member evidence.
 Publish `/updates/year-in-review-2026/` on 31 December using the shared Markdown update layout
 and an illustrated lakeside gathering of I-PACE owners with fireworks across the water. Put `year-in-review-2026` first after the blank Mass
 mailings option for all eligible members. Link to the public review from the email.
+Set the subject to “2026 - Look how far we came, and where we are heading in 2027”.
+Keep the approved artwork on custom edits via `newYearHero`, independent of the delivery ledger and audience. Include the artwork choice in broadcast preview verification.
+Use the validated staging PR origin for the year-end preview and admin test images only. Keep live mail on production assets.
 Offer the same WebP in year-end email for no-preference motion settings with the matching JPEG fallback for reduced motion and clients without picture support. Keep the 16:9 composition at all widths.
 Show owners of different ages and backgrounds and children watching distant fireworks spell “HAPPY 2027” in upright capitals above “We’ve come a long way”. Keep the centre red I-PACE head-on. Frame the family gathering with country flags, bunting, warm lights and photorealistic parked I-PACEs matched to owner reference photos. Show a friend embracing the wheelchair user. Place five complete I-PACEs in a semicircle in front of the smaller crowd with the lake and distant fireworks behind them.
 Start the article, email and Reel with the founding member's call to action on the UK I-PACE Forum.
