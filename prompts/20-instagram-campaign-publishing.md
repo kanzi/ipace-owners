@@ -261,7 +261,7 @@ the launch Reel default. The public player must never show the launch Reel for a
 The final portrait export shows an illustrated lakeside gathering and distant fireworks.
 Use the gold racing branches from `src/_includes/partials/racing-wreath.njk` around the three
 milestones and closing greeting. Keep the Join address below the leaves and the VIN card clear.
-Open with our founding member’s call to action on the UK I-PACE Forum. The second card credits
+Open with “One post” and the UK I-PACE Forum call to action. Keep the founding member anonymous in all frames, descriptions and copy. The second card credits
 five members with launching the campaign and owner advocacy platform on 17 July 2026.
 Repeat both milestones in the caption. The Reel celebrates over 3,500 members (show “3,500+” inside the laurels) and 100+ volunteer offers, asks for VIN registration
 and fault reports, then closes with “Wishing everyone a safe and joyful 2027!”, “Together stronger.”
