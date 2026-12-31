@@ -10,7 +10,7 @@ Hi {{firstName}},
 
 It started with a call to action from Joel, our founding member, on the UK I-PACE Forum.
 
-On 17 July 2026, five members launched the campaign and the owner advocacy platform. As we head into 2027, there are **over 3,500 of us**. What a stonker of a year, and we’ve only had five and a half months!
+On 17 July 2026, five members launched the campaign and the owner advocacy platform. As we head into 2027, there are **over 3,500 of us**. That's one heck of an achievement just over five months!
 
 By September, you’d helped get us a meeting with JLR. Your survey answers told us what to ask for and where to take the campaign next. We’ve set up regional teams and formed a UK company to explore legal options.
 
