@@ -579,7 +579,11 @@ func marketingMessageHTML(markdown, templateID, unsubscribeURL string) string {
 	}
 	hero := ""
 	if template, ok := marketingMessageTemplateSource(templateID); ok && template.HeroImage != "" {
-		hero = `<img src="` + emailAssetBaseURL(unsubscribeURL) + template.HeroImage + `" width="640" alt="` + htmlEscape(template.HeroImageAlt) + `" style="display:block;width:100%;max-width:640px;height:auto;border:0;border-radius:10px;margin:0 0 24px;">`
+		base := emailAssetBaseURL(unsubscribeURL)
+		hero = `<img src="` + base + template.HeroImage + `" width="640" alt="` + htmlEscape(template.HeroImageAlt) + `" style="display:block;width:100%;max-width:640px;height:auto;border:0;border-radius:10px;margin:0 0 24px;">`
+		if template.ID == yearInReviewTemplateID {
+			hero = `<picture><source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="` + base + `/images/new-year-2027.webp">` + hero + `</picture>`
+		}
 	}
 	return `<!doctype html><html><body style="margin:0;padding:24px;background:#f7f8fb;font-family:Arial,sans-serif;"><main style="max-width:640px;margin:auto;background:#fff;padding:32px;border-radius:12px;">` + hero + body + `<hr style="border:0;border-top:1px solid #dbe3ec;margin:28px 0 16px;"><p style="font-size:13px;color:#4b5563;">You are receiving this because you chose to receive group communications. <a href="` + htmlEscape(unsubscribeURL) + `">Unsubscribe</a>.</p></main></body></html>`
 }

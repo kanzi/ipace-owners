@@ -296,8 +296,10 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 	if err != nil || review.ID != yearInReviewTemplateID || reviewPreview.Eligible != 1 || !strings.Contains(reviewPreview.Notice, "All registered members") || !strings.Contains(reviewPreview.HTML, "Unsubscribe") {
 		t.Fatalf("unexpected year-end campaign %s, %s, %v", review.ID, reviewPreview.Notice, err)
 	}
-	if !strings.Contains(reviewPreview.HTML, "/images/new-year-2027.jpg") || strings.Contains(reviewPreview.HTML, "/images/new-year-2027.webp") {
-		t.Error("expected the static New Year illustration for email")
+	if !strings.Contains(reviewPreview.HTML, `<picture><source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="https://`) ||
+		!strings.Contains(reviewPreview.HTML, `/images/new-year-2027.webp"><img src="https://`) ||
+		!strings.Contains(reviewPreview.HTML, `/images/new-year-2027.jpg" width="640"`) {
+		t.Error("expected a motion-aware WebP source and JPEG fallback in the year-end email")
 	}
 	for _, detail := range []string{
 		"our founding member", "UK I-PACE Forum", "On 17 July 2026, five members launched the campaign and the owner advocacy platform.",

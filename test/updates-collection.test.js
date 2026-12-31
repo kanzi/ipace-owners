@@ -27,7 +27,11 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   assert.ok(letter && letter.inputPath.endsWith('/xmas-wishes-an-open-letter-to-jlr.md'));
   for (const url of ['/', letter.url, '/updates/member-experiences/']) {
     const page = pages.find(item => item.url === url);
-    assert.match(page.content, /<picture>\s*<source type="image\/webp" srcset="[^"]+828\.webp 828w[^"]+" sizes="/);
+    const picture = url === '/'
+      ? page.content.replace('<source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="/images/new-year-2027.webp">', '')
+      : page.content;
+    if (url === '/') assert.notEqual(picture, page.content);
+    assert.match(picture, /<picture>\s*<source type="image\/webp" srcset="[^"]+828\.webp 828w[^"]+" sizes="/);
     assert.match(page.content, /<img fetchpriority="high" src="\/images\/[^"]+\.(jpg|png)"/);
     const file = page.content.match(/(\/images\/responsive\/[^ "]+-828\.webp) 828w/)[1];
     const metadata = await require('sharp')(path.join('_site', file)).metadata();

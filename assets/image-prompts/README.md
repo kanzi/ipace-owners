@@ -22,7 +22,7 @@ See [EV400 S](https://commons.wikimedia.org/wiki/File:2018_Jaguar_I-Pace_EV400_S
 and [EV400 AWD S](https://commons.wikimedia.org/wiki/File:2018_Jaguar_I-Pace_EV400_AWD_S_Front.jpg).
 The generated gathering places five cars in an arc in front of the families. Gold sparks form
 “HAPPY 2027” in upright Avenir Next above “We’ve come a long way”. The centre red car faces straight towards the camera. Fireworks fill the sky with a dark margin around the text. Keep the complete scene visible in
-the portrait edit. Use one fixed circular gold wreath with only the text fading. Keep the motto and complete call to action inside the leaves and preserve the original review and publishing gates.
+the portrait edit. Blend the lakeside scene into one continuous night sky. Carry firework trails past the lower leaves on both sides of HAPPY 2027, keeping the lettering clear. Let six spectators wave at different times with gentle shoulder, elbow and wrist movement while facing the display. Use one fixed circular gold wreath with only the text fading. Keep the motto and complete call to action inside the leaves and preserve the original review and publishing gates.
 
 ## Sync
 

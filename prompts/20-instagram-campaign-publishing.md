@@ -256,13 +256,14 @@ prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public 
 History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
 the same ID. Embed `functions/firebase-go/instagram-new-year-2027-prompt.txt` for the
 editable Step 1 video and sound prompt. For this draft only, supply the prepared prompt and
-Step 2 caption independently when blank or matching either shipped default from 4680b89
-or 7d22b60 after trimming. Correct those exact default campaign names to Together Stronger.
+Step 2 caption independently when blank or matching a shipped default from 4680b89,
+7d22b60 or 952a22a after trimming. Correct those exact default campaign names to Together Stronger.
 Keep manual edits, other fields and non-draft records unchanged. Opening the draft
 must never start generation or approve charges. Dashboard totals count persisted records only.
 Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
 the launch Reel default. The public player must never show the launch Reel for a different selection.
 
+Blend the lakeside scene into one continuous night sky. Carry firework trails past the lower leaves on both sides of HAPPY 2027, keeping the lettering clear. Let six spectators wave at different times with gentle shoulder, elbow and wrist movement while facing the display.
 The portrait export frames the full lakeside hero between the cards and group name. Keep the semicircle of five photo-matched I-PACEs, flags, families and friends watching “HAPPY 2027” in upright fireworks lettering with “We’ve come a long way” below. Fill the sky with fireworks while protecting all lettering with a dark margin. Face the centre red I-PACE directly towards the camera.
 Use the gold racing branches from `src/_includes/partials/racing-wreath.njk` in an equal-height and equal-width circular wreath around all six cards. Surround the wreath with fireworks on all sides and mask the centre behind the statistics. Render one fixed, fully opaque wreath for the entire 15 seconds. Fade only the text out and in over 0.16 seconds each, keeping size, shape and placement of the wreath constant. Keep both CTAs, including the complete Join address, inside the leaves. Stack the two words of the motto above the invitation.
 Open with “One post” and the UK I-PACE Forum call to action. Keep the founding member anonymous in all frames, descriptions and copy. The second card credits

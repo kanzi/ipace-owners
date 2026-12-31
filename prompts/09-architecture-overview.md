@@ -693,8 +693,8 @@ prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public 
 History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
 the same ID. Embed `functions/firebase-go/instagram-new-year-2027-prompt.txt` for the
 editable Step 1 video and sound prompt. For this draft only, supply the prepared prompt and
-Step 2 caption independently when blank or matching either shipped default from 4680b89
-or 7d22b60 after trimming. Correct those exact default campaign names to Together Stronger.
+Step 2 caption independently when blank or matching a shipped default from 4680b89,
+7d22b60 or 952a22a after trimming. Correct those exact default campaign names to Together Stronger.
 Keep manual edits, other fields and non-draft records unchanged. Opening the draft
 must never start generation or approve charges. Dashboard totals count persisted records only.
 Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
@@ -733,8 +733,9 @@ Keep the existing impact-early-access-boxing-day template ID and approved audien
 Pair the 31 December 2026 update at `/updates/year-in-review-2026/` with the prepared
 `year-in-review-2026` Mass mailing for all members who accept group emails. Keep the
 dated milestone of over 3,500 members in both versions and link the email to the review.
-Preserve `public/images/new-year-2027.jpg` for email and the responsive still, and
+Preserve `public/images/new-year-2027.jpg` for the email fallback and responsive still, and
 `public/images/new-year-2027.webp` as a separate five-second, single-play animation.
+In year-end HTML email only, offer the WebP via a motion-aware picture source with an absolute HTTPS URL and keep the JPEG img fallback with alt text.
 The optional update `heroAnimation` source precedes static candidates only for
 `prefers-reduced-motion: no-preference`. Keep animated heroes at 16:9. Do not resize the
 animation through the static hero pipeline or replace the earlier convoy assets.

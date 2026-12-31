@@ -272,7 +272,7 @@ func TestNewYearTemplateRefreshPreservesEdits(t *testing.T) {
 	for _, test := range []struct{ saved, want string }{
 		{previous, "current"}, {previous + "!", previous + "!"}, {"   ", "current"},
 	} {
-		if got := newYearDraftText(test.saved, "current", digest, ""); got != test.want {
+		if got := newYearDraftText(test.saved, "current", "", "", digest); got != test.want {
 			t.Errorf("got %q, want %q", got, test.want)
 		}
 	}
