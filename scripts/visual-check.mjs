@@ -611,6 +611,7 @@ async function checkPublicStoryCards(viewport, screenshotName) {
   await expect(menu.getByRole('link', { name: 'Owners’ stories' })).toBeVisible();
   if (mobile) await page.locator('#mobile-menu-toggle').click();
   await page.locator('.story-grid .card').first().waitFor({ state: 'visible' });
+  await expect(page.getByRole('link', {name:'Owners’ stories RSS feed'})).toHaveAttribute('href', '/api/stories.xml');
   await page.evaluate(() => document.querySelectorAll('.cookie-notice').forEach((element) => { element.hidden = true; }));
   assert.equal(await page.locator('.story-grid .card').first().innerText().then(text => text.includes('story-media:')), false);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
@@ -1534,6 +1535,9 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
   if (url === '/updates/') {
     const reminderLink = page.locator('.dashboard-panel__title a[href="/updates/survey-final-straight/"]');
     assert.equal(await reminderLink.isVisible(), true);
+    for (const slug of ['group-launched', 'data-collection-planned', 'methodology-published', 'dashboard-prototype']) {
+      await expect(page.locator('.dashboard-panel__title a[href="/updates/' + slug + '/"]')).toBeVisible();
+    }
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
@@ -1659,6 +1663,16 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
     assert.equal(await page.getByRole('link', { name: 'Add Your Vehicle Data' }).isVisible(), false);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
     await page.screenshot({ path: path.join(outputDir, screenshotName), fullPage: true });
+    await page.close();
+    return;
+  }
+  if (url.startsWith('/updates/dashboard-prototype/')) {
+    await expect(page.getByRole('heading', { level: 1, name: 'Evidence dashboard prototype published' })).toBeVisible();
+    await expect(page.locator('[data-public-stat="vehiclesWithSoh"]')).toHaveText('196');
+    await expect(page.locator('[data-public-stat="medianReportedSoh"]')).toHaveText('89.5%');
+    await expect(page.locator('[data-public-stat="modalReportedSoh"]')).toHaveText('90%, 92%');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+    await page.screenshot({path: path.join(outputDir, screenshotName), fullPage: true});
     await page.close();
     return;
   }
@@ -2635,6 +2649,15 @@ try {
   }
   if (['signin', 'support', 'press', 'journeys', 'early-access', 'spacing'].includes(process.env.VISUAL_FOCUS)) {
     console.log('Focused checks passed for ' + process.env.VISUAL_FOCUS);
+  } else if (process.env.VISUAL_FOCUS === 'historical-updates') {
+    for (const width of [390, 1440]) {
+      const viewport = {width, height: 900};
+      await checkPublicContentPage('/updates/', 'Updates', viewport, 'all-updates-' + width + '.png');
+      await checkPublicEvidenceCounters('/updates/dashboard-prototype/', viewport, 'evidence-history-' + width + '.png');
+      await checkPublicContentPage('/methodology/', 'Evidence Methodology', viewport, 'methodology-' + width + '.png');
+      await checkPublicStoryCards(viewport, 'stories-rss-' + width + '.png');
+      await checkPublicEvidenceCounters('/evidence-dashboard/', viewport, 'admin-evidence-' + width + '.png');
+    }
   } else if (process.env.VISUAL_FOCUS === 'evidence') {
     await checkAdminDashboard();
     await checkPublicEvidenceCounters('/evidence-dashboard/', {width:1440,height:1000}, 'evidence-dashboard-desktop.png');
@@ -2758,6 +2781,12 @@ try {
       await checkServiceRecordForm({ width: 360, height: 800 }, 'member-service-record-galaxy-s25.png');
       await checkPublicContentPage('/updates/member-data-export/', 'Export your member and vehicle data', { width: 1440, height: 1000 }, 'member-export-update-desktop.png');
       await checkPublicContentPage('/updates/member-data-export/', 'Export your member and vehicle data', { width: 390, height: 844 }, 'member-export-update-mobile.png');
+      for (const width of [390, 1440]) {
+        const viewport = {width, height: 900};
+        await checkPublicEvidenceCounters('/updates/dashboard-prototype/', viewport, 'evidence-history-' + width + '.png');
+        await checkPublicContentPage('/methodology/', 'Evidence Methodology', viewport, 'methodology-' + width + '.png');
+        await checkPublicStoryCards(viewport, 'stories-rss-' + width + '.png');
+      }
       await checkPublicContentPage('/privacy/', 'Privacy Policy', { width: 1440, height: 1000 }, 'privacy-desktop.png');
       await checkPublicContentPage('/privacy/', 'Privacy Policy', { width: 390, height: 844 }, 'privacy-mobile.png');
       await checkPublicEvidenceCounters('/', { width: 1440, height: 1000 }, 'public-evidence-counters-desktop.png');

@@ -13,7 +13,8 @@ bodyClass: updates-index
 {% if collections.updates.length %}
   <div class="stack">
     {% for post in collections.updates %}
-      <article class="dashboard-panel"{% if post.data.fullModeOnly %} data-site-mode-only="full"{% endif %}>
+      {% if post.url and not post.data.draft and not post.data.noindex %}
+      <article class="dashboard-panel">
         <div class="dashboard-panel__header">
           <h2 class="dashboard-panel__title" style="font-size: var(--text-xl);">
             <a href="{{ post.url }}">{{ post.data.title }}</a>
@@ -26,6 +27,7 @@ bodyClass: updates-index
           <p style="color: var(--color-text-muted); margin-bottom: 0;">{{ post.data.summary }}</p>
         {% endif %}
       </article>
+      {% endif %}
     {% endfor %}
   </div>
 {% else %}

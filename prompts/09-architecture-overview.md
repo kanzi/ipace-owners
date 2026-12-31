@@ -178,6 +178,7 @@ shows a survey notice unless a survey is open or upcoming.
 | `GET /api/admin/members` | `AdminMemberSearch` | Admin | Search member identity, vehicle, preference and story records. |
 | `GET/POST /api/admin/stories` | `AdminStories` | Admin | Paginated, filterable and sortable member-story review; inspect/edit/analyse/approve/publish, archive records, soft-delete individual records with typed confirmation, filter deleted stories, and archive selected records in bulk. |
 | `GET /api/stories` | `PublicStories` | Allowed `owners-stories` role | Return publication-safe fields and signed media URLs under the owners-stories access rule; both environments use public for anonymous viewing. Sign only owner-free story/media keys. Authoring always requires authentication. Use private no-store. |
+| `GET /api/stories.xml` | `PublicStories` | Anonymous public feature only | RSS 2.0 catalogue metadata; story excerpt only with third-party consent, no signed media or private fields. |
 | `POST /api/story-event` | `StoryEvent` | Public | Record a consent-gated pseudonymous story impact event. |
 | `GET /api/admin/stats` | `AdminStats` | Admin | Return public consent-filtered homepage counters alongside private all-record member, vehicle, SoH, and service-event statistics with `Cache-Control: private, no-store`; canonical emails are deduplicated at the first Join before the daily Join trend and country rows are calculated. Include an admin-only model-year service-record breakdown: registered cars, cars with records, all records, faults, repairs, recalls and records tagged H570–H572. It joins service records only to an owned, non-deleted vehicle; it is self-selected evidence, not a fleet fault rate. Derive country from the Join, one unambiguous vehicle country, or a strict UK registration, otherwise use `Unknown` (including conflicting vehicle countries). Magic-link-verified accounts have a separate daily line chart, and no per-vehicle evidence is returned. |
 | `POST /api/admin/reengagement-preview` | `AdminReengagementPreview` | Admin | Return aggregate counts for the consented, unsigned-in Join audience. |
@@ -636,14 +637,23 @@ App CSVs and portal JSON are local inputs only. Keep speed bands and recovered e
 
 ## Public RSS feeds
 
-Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Offer RSS 2.0 links and HTML autodiscovery on Updates, In the press and Owners’ stories.
 Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
-Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+Exclude drafts and noindex posts, and include all published historical updates in both presentation modes. Firebase serves
 the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
 published articles as the public press API and links directly to publishers.
 Link this public feed from the admin press toolbar. Never include drafts, contacts,
 notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
 and UTC publication dates. No additional storage or sign-in is needed.
+
+GET `/api/stories.xml` shares the public catalogue’s published-story, website-consent and media-safety
+selection. It is available only under the anonymous `owners-stories: public` rule and never serves
+member-only previews. List published titles, canonical slug links, stable ID-based GUIDs and actual
+publication dates. Provide a plain, HTML-escaped first meaningful paragraph (at most 220 characters
+before an ellipsis) only where separate third-party publishing consent is recorded; otherwise use
+a generic invitation to read on-site. Never include a separate byline, media, signed URLs, private
+identifiers, evidence metadata or review notes. Use private no-store; withdrawal removes the item
+from future requests, although readers may retain copies.
 
 ## In the press
 
@@ -718,7 +728,7 @@ Its content is locked so changing text cannot silently broaden the audience.
 
 Keep Home and My Account as direct links with separate accessible disclosure buttons.
 Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus to the
-button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
+button and leaves the mobile drawer open. Group About, FAQ and Methodology links
 under Home. Place Support (/support/) and the add/edit contact button with the other
 Account actions. Keep support messages and replies as literal text, including URLs.
 

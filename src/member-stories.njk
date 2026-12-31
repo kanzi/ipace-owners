@@ -1,5 +1,6 @@
 ---
 layout: base.njk
+rssFeed: /api/stories.xml
 title: Owners’ stories
 description: "Read Jaguar I-PACE owners’ experiences of driving, battery recalls, repairs and support."
 bodyClass: member-stories-page
@@ -9,4 +10,4 @@ date: Last Modified
 ---
 
 <div class="page-header"><div class="container"><h1 class="page-header__title">Owners’ stories</h1><p class="page-header__subtitle">Personal stories from I-PACE owners, in their own words.</p></div></div>
-  <div class="section"><div class="container"><div class="prose"><div data-public-stories><p>Loading owners’ stories…</p></div></div></div></div>
+  <div class="section"><div class="container"><div class="prose"><p><a href="{{ rssFeed }}">Owners’ stories RSS feed</a> · Read newly published experiences in your feed reader.</p><div data-public-stories><p>Loading owners’ stories…</p></div></div></div></div>

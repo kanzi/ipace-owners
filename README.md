@@ -104,7 +104,8 @@ Do not commit `.env` files containing real values.
 The public site defaults to the recruitment-focused `launch` presentation configured by
 `site.defaultMode`. Append `?site-mode=full` to any page to enable the complete evidence and
 data-oriented presentation for the current browser session. Append `?site-mode=launch` to
-return to launch mode. This flag controls public discoverability only; Firebase authentication
+return to launch mode. Public methodology and all published updates are available in either mode;
+the legacy page/post visibility gate has been retired. The remaining flag controls public presentation only; Firebase authentication
 and server-side authorization continue to protect member and admin data.
 
 ### Version policy
@@ -1340,7 +1341,7 @@ The mocked story upload browser test runs with `npm run test:e2e:stories` after 
 Members can soft-delete an experience after typing DELETE. Deleted experiences are hidden from member lists, exports and public output; administrators can inspect them with the deleted status filter and can soft-delete stories after confirmation.
 
 Home and My Account remain direct links. Use their adjacent controls to open submenus,
-or hover on desktop. Home groups About, FAQ and full-mode evidence pages. My Account
+or hover on desktop. Home groups About, FAQ and Methodology. My Account
 groups Vehicles, Surveys, My story (when enabled) and Sign out. Account actions include
 Support (`/support/`) and Add or Edit contact details.
 
@@ -1525,14 +1526,23 @@ Show the H572 Journey Calculator link next to Vehicles on Account for all signed
 
 ## Public RSS feeds
 
-Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Offer RSS 2.0 links and HTML autodiscovery on Updates, In the press and Owners’ stories.
 Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
-Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+Exclude drafts and noindex posts, and include all published historical updates in both presentation modes. Firebase serves
 the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
 published articles as the public press API and links directly to publishers.
 Link this public feed from the admin press toolbar. Never include drafts, contacts,
 notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
 and UTC publication dates. No additional storage or sign-in is needed.
+
+GET `/api/stories.xml` shares the public catalogue’s published-story, website-consent and media-safety
+selection. It is available only under the anonymous `owners-stories: public` rule and never serves
+member-only previews. List published titles, canonical slug links, stable ID-based GUIDs and actual
+publication dates. Provide a plain, HTML-escaped first meaningful paragraph (at most 220 characters
+before an ellipsis) only where separate third-party publishing consent is recorded; otherwise use
+a generic invitation to read on-site. Never include a separate byline, media, signed URLs, private
+identifiers, evidence metadata or review notes. Use private no-store; withdrawal removes the item
+from future requests, although readers may retain copies.
 
 ## In the press
 

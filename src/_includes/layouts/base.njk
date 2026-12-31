@@ -53,25 +53,7 @@
 
   <!-- Main content -->
   <main id="main-content" tabindex="-1">
-    {% if fullModeOnly %}
-    <section class="section" data-site-mode-only="launch">
-      <div class="container container--narrow">
-        <div class="callout callout--info launch-unavailable" role="status">
-          <span class="callout__icon" aria-hidden="true">ℹ️</span>
-          <div class="callout__content">
-            <p class="callout__title">This section is not part of the public launch</p>
-            <p>We are keeping the launch site focused on bringing owners together. Existing members can still sign in and use their private account tools.</p>
-            <p><a class="btn btn--primary" href="/">Return to the homepage</a></p>
-          </div>
-        </div>
-      </div>
-    </section>
-    <div data-site-mode-only="full">
-      {{ content | safe }}
-    </div>
-    {% else %}
-      {{ content | safe }}
-    {% endif %}
+    {{ content | safe }}
   </main>
 
   <!-- Site footer -->

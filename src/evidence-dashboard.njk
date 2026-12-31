@@ -13,6 +13,7 @@ date: Last Modified
 
 <div class="page-header page-header--compact"><div class="container">
   <h1 class="page-header__title">Evidence Dashboard</h1>
+  <p class="page-header__subtitle">Live, consent-filtered owner evidence for review.</p>
 </div></div>
 <div class="section section--sm"><div class="container" data-admin-container data-admin-evidence>
   {{ authLoginGate("evidence-email", "Sign in required", "Sign in with your administrator account to review the evidence.", "admin", false) }}
@@ -27,7 +28,7 @@ date: Last Modified
       <span class="text-muted" data-public-generated-at></span>
     </div>
     <h2>Owner evidence</h2>
-    <p>Only owners who consent to anonymised analysis are included. Their data may differ from the wider I-PACE fleet.</p>
+    <p>Only owners who consent to anonymised analysis are included. Their self-reported data may differ from the wider I-PACE fleet. Detailed distributions and cohorts are visible to administrators only; selected public summaries appear on the homepage.</p>
     <div class="grid grid--3" style="margin-bottom: var(--space-10);">
       <div class="stat-card">
         <span class="stat-card__value" data-public-stat="ownersContributed">Loading</span>
@@ -67,7 +68,7 @@ date: Last Modified
       <div class="stat-card">
         <span class="stat-card__value" data-public-stat="serviceEventsLogged">Loading</span>
         <span class="stat-card__label">Service &amp; fault records logged</span>
-        <span class="stat-card__note">All eligible records</span>
+        <span class="stat-card__note">Count of eligible private service and fault records</span>
       </div>
       <div class="stat-card">
         <span class="stat-card__value" data-public-stat="vehiclesWithRepeatSoh">Loading</span>

@@ -12,11 +12,26 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   const feed = pages.find(page => page.url === '/updates/rss.xml').content;
   assert.match(feed, /^<\?xml/);
   assert.ok(feed.includes('<guid>https://ipace-owners.org/updates/xmas-wishes-an-open-letter-to-jlr/</guid>'));
-  assert.ok(!feed.includes('/updates/group-launched/'));
+  for (const slug of ['group-launched', 'data-collection-planned', 'methodology-published', 'dashboard-prototype']) {
+    const route = '/updates/' + slug + '/';
+    assert.ok(feed.includes('<guid>https://ipace-owners.org' + route + '</guid>'), slug);
+    assert.ok(listing.content.includes('href="' + route + '"'), slug);
+    const post = pages.find(page => page.url === route);
+    assert.ok(post);
+    assert.doesNotMatch(post.content, /This section is not part of the public launch/);
+  }
+  const historicalDashboard = pages.find(page => page.url === '/updates/dashboard-prototype/');
+  assert.match(historicalDashboard.content, /illustrative/);
+  assert.match(historicalDashboard.content, /data-public-stat="vehiclesWithSoh"/);
+  assert.doesNotMatch(historicalDashboard.content, /href="\/evidence-dashboard\/"/);
+  assert.doesNotMatch(pages.find(page => page.url === '/methodology/').content, /This section is not part of the public launch/);
+  const listingURLs = [...listing.content.matchAll(/<a href="(\/updates\/[^"]+)">/g)].map(m => m[1]);
+  const feedURLs = [...feed.matchAll(/<guid>https:\/\/ipace-owners.org(\/updates\/[^<]+)<\/guid>/g)].map(m => m[1]);
+  assert.deepEqual(new Set(feedURLs), new Set(listingURLs.filter(url => url.endsWith('/'))));
   const dates = [...feed.matchAll(/<pubDate>([^<]+)<\/pubDate>/g)].map(m => Date.parse(m[1]));
   assert.ok(dates.length > 1 && dates.every((d,i) => Number.isFinite(d) && (!i || dates[i-1] >= d)));
-  for (const route of ['/updates/','/in-the-press/','/admin/press/']) {
-    const url = route === '/updates/' ? '/updates/rss.xml' : '/api/press.xml';
+  for (const route of ['/updates/','/in-the-press/','/admin/press/','/member-stories/']) {
+    const url = route === '/updates/' ? '/updates/rss.xml' : route === '/member-stories/' ? '/api/stories.xml' : '/api/press.xml';
     const content = pages.find(page => page.url === route).content;
     assert.ok(content.includes('rel="alternate" type="application/rss+xml"'));
     assert.ok(content.includes('href="' + url + '"'));
