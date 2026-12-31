@@ -263,3 +263,63 @@ func TestInstagramDraftRenewCannotAdvanceGeneration(t *testing.T) {
 		t.Fatal(res.Code, res.Body.String())
 	}
 }
+
+func TestPreparedNewYearInstagramDraft(t *testing.T) {
+	records := withNewYearDraft(nil)
+	if len(records) != 1 {
+		t.Fatalf("want one prepared campaign, got %d", len(records))
+	}
+	draft := records[0]
+	if draft.Status != "draft" || !draft.NeedsPreview || draft.MediaID != "" || !instagramCampaignIDRegexp.MatchString(draft.CampaignID) || draft.DurationSeconds != 15 || draft.MediaPath != "/i-pace-new-year-2027.mp4" {
+		t.Fatal("expected a reviewable, unpublished New Year Reel")
+	}
+	for _, detail := range []string{"3,500", "100 members", "safe and joyful 2027", "Together stronger.", "https://ipace-owners.org/join/"} {
+		if !strings.Contains(draft.Caption, detail) {
+			t.Errorf("missing %q", detail)
+		}
+	}
+	input := instagramDraftRequest{CampaignID: draft.CampaignID, Name: draft.Name, MediaPath: draft.MediaPath, Caption: draft.Caption, DurationSeconds: draft.DurationSeconds}
+	if _, err := previewInstagramCampaign(input); err == nil {
+		t.Fatal("unreviewed Reel accepted")
+	}
+	input.SaveOnly = true
+	if preview, err := previewInstagramCampaign(input); err != nil || preview.Confirmation != "" {
+		t.Fatalf("save-only draft should not authorise publishing: %v", err)
+	}
+	for _, state := range []string{"draft", "publishing", "failed", "published"} {
+		saved := instagramCampaignRecord{CampaignID: draft.CampaignID, Status: state, Caption: "Edited"}
+		merged := withNewYearDraft([]instagramCampaignRecord{{CampaignID: "instagram-other-record"}, saved})
+		if len(merged) != 2 || merged[1] != saved {
+			t.Errorf("saved %s campaign was duplicated or changed", state)
+		}
+	}
+}
+
+func TestInstagramHistoryIncludesPreparedDraftOnlyForAdmins(t *testing.T) {
+	auth, load := campaignAuthorize, instagramCampaignHistoryLoad
+	t.Cleanup(func() {
+		campaignAuthorize, instagramCampaignHistoryLoad = auth, load
+	})
+	allowed := false
+	campaignAuthorize = func(context.Context, *http.Request) error {
+		if !allowed {
+			return context.Canceled
+		}
+		return nil
+	}
+	instagramCampaignHistoryLoad = func(context.Context) (instagramCampaignHistory, error) {
+		if !allowed {
+			t.Fatal("loaded Instagram history without authorisation")
+		}
+		return instagramCampaignHistory{}, nil
+	}
+	for _, permitted := range []bool{false, true} {
+		allowed = permitted
+		req := httptest.NewRequest(http.MethodPost, "/api/admin/instagram-campaign-history", nil)
+		res := httptest.NewRecorder()
+		AdminInstagramCampaignHistory(res, req)
+		if (res.Code == http.StatusOK) != allowed || strings.Contains(res.Body.String(), "instagram-new-year-2027") != allowed {
+			t.Fatalf("admin=%v status=%d body=%s", allowed, res.Code, res.Body.String())
+		}
+	}
+}

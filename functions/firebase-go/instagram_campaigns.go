@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -162,6 +163,8 @@ func AdminInstagramCampaignHistory(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not load Instagram campaign history"})
 		return
 	}
+	// Prepared content belongs in the editor, not in persisted campaign totals.
+	history.Campaigns = withNewYearDraft(history.Campaigns)
 	writeJSON(w, http.StatusOK, history)
 }
 
@@ -322,6 +325,30 @@ func loadInstagramCampaign(ctx context.Context, campaignID string) (instagramCam
 		record.Name = instagramCampaignNameFromCaption(record.Caption)
 	}
 	return record, nil
+}
+
+//go:embed instagram-new-year-2027.txt
+var instagramNewYearCaption string
+
+// Offer the prepared draft until the first save or reviewed preview. Firestore
+// always wins, including after edits, failed publishing or publication.
+func withNewYearDraft(records []instagramCampaignRecord) []instagramCampaignRecord {
+	const id = "instagram-new-year-2027"
+	for _, record := range records {
+		if record.CampaignID == id {
+			return records
+		}
+	}
+	date := time.Date(2026, time.December, 31, 0, 0, 0, 0, time.UTC)
+	draft := instagramCampaignRecord{
+		CampaignID: id, Name: "New Year 2027 — Together stronger",
+		Status: "draft", NeedsPreview: true, DurationSeconds: 15,
+		MediaPath: "/i-pace-new-year-2027.mp4", Caption: strings.TrimSpace(instagramNewYearCaption),
+		CreatedAt: date, UpdatedAt: date,
+	}
+	records = append(records, draft)
+	sort.SliceStable(records, func(i, j int) bool { return records[i].UpdatedAt.After(records[j].UpdatedAt) })
+	return records
 }
 
 func loadInstagramCampaignHistory(ctx context.Context) (instagramCampaignHistory, error) {

@@ -28,7 +28,7 @@ date: Last Modified
 
     <section class="dashboard-panel" id="instagram-workspace">
       <div class="dashboard-panel__header"><div><p class="dashboard-panel__eyebrow">Campaign workspace</p><h2 class="dashboard-panel__title" data-instagram-workspace-title>Create an Instagram campaign</h2><p>Save a draft at any stage. Previewing never posts. You’ll confirm the final Reel separately.</p></div></div>
-        <div class="form-group"><label for="instagram-campaign-name">Campaign name</label><input id="instagram-campaign-name" data-instagram-name maxlength="100" placeholder="Christmas letter" required form="instagram-draft-form"><p class="form-hint">Used only in campaign history.</p></div>
+        <div class="form-group"><label for="instagram-campaign-name">Campaign name</label><input type="text" id="instagram-campaign-name" data-instagram-name maxlength="100" placeholder="Christmas letter" required form="instagram-draft-form"><p class="form-hint">Used only in campaign history.</p></div>
       <form class="stack email-campaign-step" data-veo-generate>
         <div>
           <p class="dashboard-panel__eyebrow">Step 1 · Generate</p>
@@ -75,9 +75,9 @@ date: Last Modified
 
       <div><p class="dashboard-panel__eyebrow">Step 2 · Review and publish</p><h3>Review the generated master and prepare the post</h3></div>
       <form class="stack" id="instagram-draft-form" data-instagram-draft>
-        <div class="form-group"><label for="instagram-media-path">Public video path</label><input id="instagram-media-path" data-instagram-media-path value="/i-pace-owners-insta-launch-with-text.mp4" placeholder="Generate a Veo master or enter an approved site-relative MP4/MOV path" required><p class="form-hint">The approved launch Reel is selected by default. A completed Veo job replaces it with an expiring, unguessable delivery path backed by the private master.</p></div>
+        <div class="form-group"><label for="instagram-media-path">Public video path</label><input type="text" id="instagram-media-path" data-instagram-media-path value="/i-pace-owners-insta-launch-with-text.mp4" placeholder="Generate a Veo master or enter an approved site-relative MP4/MOV path" required><p class="form-hint">The approved launch Reel is selected by default. A completed Veo job replaces it with an expiring, unguessable delivery path backed by the private master.</p></div>
         <button type="button" class="btn btn--secondary" data-instagram-renew hidden>Replace expired video link</button>
-        <figure class="instagram-approved-reel"><figcaption><strong>Approved launch Reel</strong><span>This is the default video. Check the selected path before previewing.</span></figcaption><video controls playsinline preload="metadata" src="/i-pace-owners-insta-launch-with-text.mp4" data-instagram-approved-reel>Approved launch Reel</video></figure>
+        <figure class="instagram-approved-reel"><figcaption><strong>Approved launch Reel</strong><span>Watch the selected video before confirming your review.</span></figcaption><video controls playsinline preload="metadata" src="/i-pace-owners-insta-launch-with-text.mp4" data-instagram-approved-reel>Selected campaign video</video></figure>
         <div class="form-group"><label for="instagram-caption">Caption</label><textarea id="instagram-caption" data-instagram-caption rows="18" maxlength="2200" required>I-PACE owners are stronger when we speak together.
 
 Recalls, traction battery faults and inconsistent owner experiences need an organised response.

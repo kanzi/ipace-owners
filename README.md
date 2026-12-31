@@ -605,6 +605,14 @@ output. Watch the result and scan the code. The editor does not replace the priv
 in the admin form. To publish the edit, use the approved site-relative export workflow
 below and preview the finished file.
 
+The authenticated Instagram history includes **New Year 2027 — Together stronger** as a
+prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
+`public/i-pace-new-year-2027.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
+History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
+the same ID. Any existing ledger entry takes precedence. Dashboard totals count persisted records only.
+Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
+the launch Reel default. The public player must never show the launch Reel for a different selection.
+
 Save unfinished work using **Save draft** in either step. The admin-only
 `POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
 Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore

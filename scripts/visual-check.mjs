@@ -716,12 +716,13 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
           insights: { available: true, views: 3200, reach: 2400, totalInteractions: 186 }
         },
         {
-          campaignId: 'instagram-draft-example',
-          name: 'August owner update',
+          campaignId: 'instagram-new-year-2027',
+          name: 'New Year 2027 — Together stronger',
           status: 'draft',
-          mediaPath: '/ipace-owners-instagram-launch-reel.mp4',
-          caption: 'An editable Instagram draft.',
-          updatedAt: '2026-07-27T08:00:00Z',
+          durationSeconds: 15,
+          mediaPath: '/i-pace-new-year-2027.mp4',
+          caption: fs.readFileSync('functions/firebase-go/instagram-new-year-2027.txt', 'utf8').trim(),
+          updatedAt: '2026-12-31T00:00:00Z',
           insights: { available: false }
         }
       ]
@@ -750,6 +751,30 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   const duration = page.locator('[data-veo-duration]');
   await expect(duration).toHaveValue('8');
   await expect(prompt).toHaveValue('');
+  await page.getByRole('button', { name: 'Edit draft' }).click();
+  const selected = page.locator('[data-instagram-approved-reel]');
+  await expect(selected).toHaveAttribute('src', '/i-pace-new-year-2027.mp4');
+  await expect.poll(() => selected.evaluate(video => video.duration)).toBeCloseTo(15, 1);
+  await expect(page.locator('[data-instagram-caption]')).toHaveValue(/safe and joyful 2027[\s\S]*ipace-owners.org\/join\//);
+  await expect(page.locator('[data-instagram-media-reviewed]')).not.toBeChecked();
+  await expect(page.locator('[data-instagram-publish-button]')).toBeDisabled();
+  await expect(duration).toHaveValue('15');
+  await selected.evaluate(async video => {
+    video.muted = true;
+    await video.play();
+  });
+  await expect.poll(() => selected.evaluate(video => video.currentTime)).toBeGreaterThan(0.35);
+  await selected.evaluate(video => { video.pause(); video.muted = false; });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  await page.locator('[data-instagram-draft]').screenshot({
+    path: path.join(outputDir, 'new-year-' + viewport.width + '.png'),
+    style: '.site-header { position: static !important; }'
+  });
+  await page.locator('[data-instagram-media-path]').fill('https://example.com/reel.mp4');
+  await expect(selected).toBeHidden();
+  await page.locator('[data-instagram-new]').click();
+  await expect(selected).toHaveAttribute('src', '/i-pace-owners-insta-launch-with-text.mp4');
+  await expect(duration).toHaveValue('8');
   const brief = 'An adult driver speaks as snow falls.';
   await prompt.fill(brief);
   await confirmation.fill('GENERATE VIDEO');
