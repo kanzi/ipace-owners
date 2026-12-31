@@ -36,6 +36,12 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   }
   const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
   assert.match(review.content, /3,500[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
+  for (const target of ['/in-the-press/', '/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572', '/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls']) {
+    assert.ok(review.content.includes('href="' + target + '"'));
+    const [url, anchor] = target.split('#');
+    const page = pages.find(item => item.url === url);
+    assert.ok(page && (!anchor || page.content.includes('id="' + anchor + '"')));
+  }
   assert.match(review.content, /100 of you have offered to volunteer[\s\S]*scale up/);
   assert.ok(review.content.includes('href="/member/dashboard/#journey-impact-calculator"'));
   assert.match(review.content, /Tonight[\s\S]*Journey Impact Calculator[\s\S]*to all members/);

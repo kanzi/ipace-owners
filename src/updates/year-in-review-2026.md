@@ -20,7 +20,19 @@ If you were one of the first five, the last to join or somewhere in between, tha
 
 By September, enough of you had joined for Jaguar Land Rover to agree to [meet us on 24 September](/updates/after-our-first-jlr-meeting/). We went in knowing exactly what to ask for. Of the 847 members who answered [our first survey](/updates/september-survey-results/), 681 backed a full high-voltage battery replacement.
 
-In [October’s survey](/updates/october-2026-member-priorities/), you told us where to take the campaign next. Members have since set up regional teams, and [our story has made headlines around the world](/in-the-press/). In December we [formed a UK company](/updates/member-progress-december-2026/) so we can explore legal options. Any action on your behalf would need your separate agreement.
+In [October’s survey](/updates/october-2026-member-priorities/), you told us where to take the campaign next. Members have since set up regional teams. In December we [formed a UK company](/updates/member-progress-december-2026/) so we can explore legal options. Any action on your behalf would need your separate agreement.
+
+## You made headlines
+
+In December, *The Fast Charge* reported on how we brought owners together and took our concerns to JLR. *The Telegraph* reported on our questions about who pays for repairs and featured our calculator, which shows what losing that last 10% can mean for the journeys we make.
+
+*The Guardian* also covered the permanent charge limit. In the space of a few days, the story reached readers in Germany, Norway, Sweden and Australia. [See the press coverage from around the world](/in-the-press/).
+
+## How did we get here?
+
+In 2019, Jaguar offered a software update to give the I-PACE more range. Seven years later, we’re asking why owners have to accept less.
+
+We traced [the steps that led to H572 in our Christmas letter](/updates/xmas-wishes-an-open-letter-to-jlr/#battery-recalls). Then we compared [JLR’s filings around the world, from H264 to H572](/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572). Some owners have been offered replacement batteries or buybacks. Why should the remedy depend on where you live?
 
 ## What a service record can’t tell you
 

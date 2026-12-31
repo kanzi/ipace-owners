@@ -10,7 +10,11 @@ Hi {{firstName}},
 
 There were five of us on 17 July. As we head into 2027, there are **3,500 of us**. What a stonker of a year, and we’ve only had five and a half months!
 
-By September, you’d helped get us a meeting with JLR. Your survey answers told us what to ask for and where to take the campaign next. We’ve set up regional teams, formed a UK company to explore legal options and seen our story published around the world.
+By September, you’d helped get us a meeting with JLR. Your survey answers told us what to ask for and where to take the campaign next. We’ve set up regional teams and formed a UK company to explore legal options.
+
+The Fast Charge covered our work with JLR. The Telegraph reported on our questions about repair costs and featured our calculator. [Coverage of the charge limit](https://ipace-owners.org/in-the-press/) reached readers as far afield as Norway and Australia.
+
+[How did we get here?](https://ipace-owners.org/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572) We traced the journey from Jaguar’s 2019 range improvement to a permanent charge limit and asked why some owners have been offered a replacement battery or a buyback while others face losing range for good.
 
 Since we launched the member platform, your records have helped us document high-voltage battery faults and repairs. Your stories tell us what it’s like to spend weeks chasing answers or to lose the range you counted on to get home.
 

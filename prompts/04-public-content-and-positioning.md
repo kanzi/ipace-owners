@@ -611,6 +611,11 @@ September meeting and survey figures (681 of 847 backed replacement), October pr
 member platform, individual stories, international coverage, regional teams and UK company.
 Distinguish temporary H570/H571 from permanent H572 and announce the 31 December evening
 release to all members. Link both versions directly to `/member/dashboard/#journey-impact-calculator`.
+In both versions, link the press archive and the 26 December “How did we get here?” timeline
+at `/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572`. Distinguish The Fast Charge
+and The Telegraph covering the group from international reporting on the restriction.
+Contrast the 2019 range improvement with H572 and explain differences in remedies across markets.
+Link the article to the Christmas letter’s `#battery-recalls` section too.
 In both versions, thank the 100 members who offered to volunteer. Recognise their time and
 expertise in electric vehicles, marketing, law and other fields. Describe the move from a
 start-up in 2026 to scaling up in 2027 with new volunteer-led teams.

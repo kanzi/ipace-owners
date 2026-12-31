@@ -296,7 +296,13 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 	if err != nil || review.ID != yearInReviewTemplateID || reviewPreview.Eligible != 1 || !strings.Contains(reviewPreview.Notice, "All registered members") || !strings.Contains(reviewPreview.HTML, "Unsubscribe") {
 		t.Fatalf("unexpected year-end campaign %s, %s, %v", review.ID, reviewPreview.Notice, err)
 	}
-	for _, detail := range []string{"3,500", "100 members", "volunteer", "scale up", "H570", "H572", "Tonight", "to all members", "https://ipace-owners.org/updates/year-in-review-2026/", "https://ipace-owners.org/member/dashboard/#journey-impact-calculator", "/member/stories/", "/join/"} {
+	for _, detail := range []string{
+		"3,500", "100 members", "volunteer", "scale up", "H570", "H572", "Tonight", "to all members",
+		"The Telegraph", "https://ipace-owners.org/in-the-press/",
+		"https://ipace-owners.org/updates/jlr-hv-filings-around-the-globe/#from-h264-to-h572",
+		"https://ipace-owners.org/updates/year-in-review-2026/",
+		"https://ipace-owners.org/member/dashboard/#journey-impact-calculator", "/member/stories/", "/join/",
+	} {
 		if !strings.Contains(reviewPreview.HTML, detail) || !strings.Contains(reviewPreview.Text, detail) {
 			t.Errorf("year-end preview missing %s", detail)
 		}
