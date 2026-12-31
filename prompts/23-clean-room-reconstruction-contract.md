@@ -1060,7 +1060,7 @@ Keep the existing impact-early-access-boxing-day template ID and approved audien
 
 Pair the 31 December 2026 update at `/updates/year-in-review-2026/` with the prepared
 `year-in-review-2026` Mass mailing for all members who accept group emails. Keep the
-five-to-3,500 milestone fixed in both versions and link the email to the review.
+dated milestone of over 3,500 members in both versions and link the email to the review.
 Preserve `public/images/new-year-2027.jpg` for email and the responsive still, and
 `public/images/new-year-2027.webp` as a separate five-second, single-play animation.
 The optional update `heroAnimation` source precedes static candidates only for

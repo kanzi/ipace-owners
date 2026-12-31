@@ -35,7 +35,7 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
     assert.equal(metadata.format, 'webp');
   }
   const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
-  assert.match(review.content, /3,500[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
+  assert.match(review.content, /over 3,500 of us[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
   const animation = 'media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="/images/new-year-2027.webp"';
   assert.ok(review.content.includes(animation));
   assert.ok(review.content.includes('src="/images/new-year-2027.jpg"'));

@@ -607,10 +607,10 @@ Publish `/updates/year-in-review-2026/` on 31 December using the shared Markdown
 and an illustrated lakeside gathering of I-PACE owners with fireworks across the water. Put `year-in-review-2026` first after the blank Mass
 mailings option for all eligible members. Link to the public review from the email.
 Use the matching still for email and reduced motion. Keep the 16:9 composition at all widths.
-The separate 15-second vertical Reel celebrates five founders, 3,500 members and 100 volunteer
-offers, invites VIN and fault records and closes with 2027 and “Stronger together.”
+The separate 15-second vertical Reel celebrates five founders, over 3,500 members and 100 volunteer
+offers, invites VIN and fault records and closes with “Together stronger.” and the Join URL.
 It is a standalone social asset. No automatic publishing.
-Thank members for growing from five on 17 July to 3,500 in under six months. Keep the
+Thank members for growing from five on 17 July to over 3,500 in under six months. Keep the
 September meeting and survey figures (681 of 847 backed replacement), October priorities,
 member platform, individual stories, international coverage, regional teams and UK company.
 Distinguish temporary H570/H571 from permanent H572 and announce the 31 December evening

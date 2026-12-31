@@ -2410,7 +2410,7 @@ async function checkSupport(viewport) {
 
 async function checkMemberProgressArticle() {
   for (const width of [390, 1440]) {
-    await checkPublicContentPage('/updates/year-in-review-2026/', 'Five of us in July. 3,500 of us by New Year.', { width, height: 900 }, 'year-in-review-' + width + '.png');
+    await checkPublicContentPage('/updates/year-in-review-2026/', 'Five of us in July. Over 3,500 by New Year.', { width, height: 900 }, 'year-in-review-' + width + '.png');
   }
   await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 1440, height: 1000 }, 'member-progress-update-desktop.png');
   await checkPublicContentPage('/updates/member-progress-november-2026/', "Onward, steered by October's survey results and more members helping drive", { width: 390, height: 844 }, 'member-progress-update-mobile.png');

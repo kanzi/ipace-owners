@@ -1,8 +1,8 @@
 ---
-title: "Five of us in July. 3,500 of us by New Year."
+title: "Five of us in July. Over 3,500 by New Year."
 date: 2026-12-31
 summary: "In less than six months, you’ve taken the case for a replacement battery to JLR, made headlines around the world and shown what a permanent charge limit means on the journeys you make."
-description: "The I-PACE Owners’ Advocacy Group looks back at 2026, from our first five members to 3,500 owners pressing JLR for a better remedy in 2027."
+description: "The I-PACE Owners’ Advocacy Group looks back at 2026, from our first five members to over 3,500 owners pressing JLR for a better remedy in 2027."
 layout: update.njk
 eyebrow: 2026 in review
 seoType: article
@@ -11,7 +11,7 @@ heroAnimation: /images/new-year-2027.webp
 heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
 ---
 
-On 17 July, there were five of us. Tonight, there are **3,500**.
+On 17 July, there were five of us. Tonight, there are **over 3,500 of us**.
 
 What a stonker of a year. And we haven’t even had six months of it.
 
@@ -59,13 +59,13 @@ In 2026, we were a start-up. In 2027, with your help, we’ll scale up. We’ll 
 
 We don’t believe it had to be this way. We want JLR to offer affected owners a suitable replacement battery so we can use the full range of the cars we paid for.
 
-We’re preparing new features to help us reach more owners on social media in the new year. Here’s how all 3,500 of us can help right now.
+We’re preparing new features to help us reach more owners on social media in the new year. Here’s how each of us can help right now.
 
 ## Let’s give JLR a data tsunami they can’t dismiss
 
 **First, register your I-PACE with its 17-character VIN.** You’ll find it in the Jaguar app, on your log book or at the bottom of the windscreen. The VIN helps us count each car once and link fault reports to the right vehicle. We don’t store the full VIN.
 
-If each of our 3,500 members registered a different car, we’d have **roughly 5% of worldwide I-PACE sales** on our books. For comparison, [InsideEVs reported 66,750 sales worldwide by mid-2024](https://insideevs.com/news/727096/jaguar-ipace-ev-production-end/), with more sold since.
+If we registered 3,500 distinct I-PACEs, we’d have **roughly 5% of worldwide I-PACE sales** on our books. For comparison, [InsideEVs reported 66,750 sales worldwide by mid-2024](https://insideevs.com/news/727096/jaguar-ipace-ev-production-end/), with more sold since.
 
 Most of our cars are 2019, 2020 or 2021 models. [JLR Germany told *kfz-betrieb*](https://www.kfz-betrieb.vogel.de/ladestandsbegrenzung-fuer-den-i-pace-a-9d167d6b80045bc616cb2007c81e5473/) that the interim charge-limit recall covered just over 29,000 cars worldwide from those years. If we registered 2,900 cars covered by that recall, we’d represent **about 10% of the affected cars**.
 
@@ -81,7 +81,7 @@ In My Account, choose **Edit preferences** to check whether you’d like us to i
 **Already registered? [Log high-voltage battery faults and other faults](/member/dashboard/).** Add a record for each incident, including the date, mileage, what the workshop found and whether the repair worked.
 
 - [Tell us your story](/member/stories/) in your own words.
-- [Invite another I-PACE owner to join](/join/). Imagine what 3,500 of us can do.
+- [Invite another I-PACE owner to join](/join/). Imagine what over 3,500 of us can do.
 
 We’ll keep pressing JLR to do the right thing. They can choose to act now. If it takes more public pressure or a legal challenge, we’re preparing for both. The choice is theirs.
 

@@ -1,14 +1,14 @@
 ---
 id: year-in-review-2026
 name: 2026 in review — all eligible members
-subject: Five of us in July. 3,500 of us by New Year. Thank you!
+subject: Five of us in July. Over 3,500 by New Year. Thank you!
 audience: all-members
 heroImage: /images/new-year-2027.jpg
 heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
 ---
 Hi {{firstName}},
 
-There were five of us on 17 July. As we head into 2027, there are **3,500 of us**. What a stonker of a year, and we’ve only had five and a half months!
+There were five of us on 17 July. As we head into 2027, there are **over 3,500 of us**. What a stonker of a year, and we’ve only had five and a half months!
 
 By September, you’d helped get us a meeting with JLR. Your survey answers told us what to ask for and where to take the campaign next. We’ve set up regional teams and formed a UK company to explore legal options.
 
@@ -32,7 +32,7 @@ In 2026, we were a start-up. In 2027, with your help, we’ll scale up and form 
 
 **First, register your I-PACE with its 17-character VIN.** It helps us count each car once. We don’t store the full VIN.
 
-If all 3,500 of us registered a different car, that would be roughly **5% of worldwide I-PACE sales**. Most of our cars are 2019, 2020 or 2021 models. If 2,900 of our cars were among the 29,000 or so covered by the interim charge-limit recall, we’d represent **about 10% of the affected cars**.
+If we registered 3,500 distinct I-PACEs, that would be roughly **5% of worldwide I-PACE sales**. Most of our cars are 2019, 2020 or 2021 models. If 2,900 of our cars were among the 29,000 or so covered by the interim charge-limit recall, we’d represent **about 10% of the affected cars**.
 
 [Register your I-PACE](https://ipace-owners.org/member/submit-vehicle-data/){.button}
 
