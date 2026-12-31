@@ -404,3 +404,20 @@ test('research deduplicates overlapping exports and only groups country, season 
   assert.doesNotMatch(JSON.stringify(result),/Private|Secret|2024|key|address|vehicle|user/i);
   assert.equal(e.research({trips:data.trips.slice(0,4)}, {}, 90),undefined);
 });
+
+test('JLR imports energy totals once and excludes locations, IDs and unsupported units', () => {
+  const trip = {journeyId:'private',startLocation:{latitude:123},startTime:'2026-03-29T00:30:00.100Z',
+    endTime:'2026-03-29T01:30:00.200Z',distance:{value:45,unit:'km'},
+    energyUsed:{value:12,unit:'kWh'},averageSpeed:{value:45,unit:'km/h'}};
+  const batch = parse([], [trip, trip]);
+  assert.equal(batch.duplicates,1);
+  assert.equal(batch.trips[0].energy,12);
+  assert.equal(batch.trips[0].speed,45);
+  assert.equal(batch.trips[0].seconds,3600);
+  assert.equal(batch.trips[0].km,45);
+  assert.doesNotMatch(JSON.stringify(batch), /latitude|private/);
+  trip.energyUsed.unit = 'Wh';
+  assert.ok(Number.isNaN(parse([], [trip]).trips[0].energy));
+  trip.distance.unit = 'mi';
+  assert.throws(() => parse([], [trip]), /No usable/);
+});

@@ -1336,6 +1336,41 @@ link to My I-PACE Data (`/member/dashboard/`). This page groups vehicle details,
 deletion, journeys, battery health and history under each vehicle tab. Neither page
 shows a survey notice unless a survey is open or upcoming.
 
+## Optional JLR Data Hub journey import
+
+Leave `jlr-journeys` absent or `off` in `MEMBER_FEATURE_ACCESS` by default.
+The H572 calculator also requires `incontrol-journeys`. Keep file imports available
+independently. To pilot on a stable HTTPS origin with an authorised test car:
+
+1. Register a delegated client in [JLR Data Hub](https://developer.jlr.com/docs/authentication/authorization-code)
+   with only Journeys access. Register the exact origin plus `/member/jlr-callback/`
+   and upload the public certificate for a dedicated RSA key (at least 2048 bits).
+2. Provision Secret Manager secret `jlr-config` separately in that environment with
+   JSON string fields `ClientID`, `Origin` (HTTPS, no trailing slash) and `PrivateKey`
+   (PKCS#8 PEM). Grant the runtime account access to this secret only as needed.
+   Keep the private key out of git, build variables, OpenTofu state and the browser.
+3. Set `jlr-journeys` to `admin` for the pilot and redeploy. The Makefile mounts
+   `jlr-config:latest` as `JLR_CONFIG` when the flag is configured and not off.
+   Check the callback origin matches the dashboard. Review access logs for callback
+   query redaction and confirm UK I-PACE eligibility before inviting members.
+   Disable the flag and redeploy to stop imports.
+
+Under My I-PACE Data, open the calculator, choose Import from JLR Data Hub and
+enter the VIN already registered to the selected vehicle. The server verifies the
+VIN against its keyed hash. Sign in at JLR in a new tab within five minutes.
+The standalone `jlr-callback.js` clears the query and returns the code through a
+same-origin BroadcastChannel. The backend exchanges it using PKCE, a signed PS256
+client assertion and DPoP. It fetches up to ten pages of 100 trips from the last
+30 days and fails if more pages are required. No refresh or background access.
+The API discards coordinates and IDs. The browser uses its local time zone for
+day grouping and matching with file exports. Different time zones can affect
+matching. Review the preview before choosing Save Privately or Share my results.
+JLR trips alone cannot identify round trips. Do not infer battery SoH from trip energy.
+
+A personal device-code test could read UK I-PACE status and EV fields, but
+journeys returned HTTP 404. See [the pilot findings](prompts/17-operations-ci-and-troubleshooting.md#jlr-personal-pilot-findings-december-2026).
+Keep the feature off until the delegated flow has returned usable journey data.
+
 ## InControl journey impact
 
 The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment

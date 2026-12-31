@@ -3400,6 +3400,10 @@ canvas.admin-timeline {
 
 .journey-form { background: var(--color-bg); }
 
+.journey-form [data-jlr] { margin-bottom: var(--space-4); }
+.journey-form [data-jlr] .stack { padding-top: var(--space-3); max-width: 65ch; }
+.journey-form #jlr-vin { max-width: 24ch; }
+
 .journey-drop {
   background: var(--color-surface);
   border: 2px dashed var(--color-accent);

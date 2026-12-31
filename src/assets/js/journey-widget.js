@@ -700,7 +700,7 @@
       var total = batches.reduce(function (n,b) { return n + b.trips.length + b.duplicates + b.skipped; },0);
       for (var file of incoming) {
         try {
-          var batch = engine.parse([await file.text()]);
+          var batch = file.items ? engine.parse([], file.items) : engine.parse([await file.text()]);
           var length = batch.trips.length + batch.duplicates + batch.skipped;
           if (total + length > 100000) throw new Error('Add up to 100,000 rows at once.');
           total += length;
@@ -719,6 +719,78 @@
       busy = false;
       refresh();
     }
+    function setupJLR() {
+      var panel = get('[data-jlr]'), vin = get('#jlr-vin'), start = get('[data-jlr-start]');
+      var link = get('[data-jlr-link]'), note = get('[data-jlr-note]');
+      var channel, timer;
+      function reset(message) {
+        clearTimeout(timer);
+        if (channel) channel.close();
+        link.hidden = true;
+        get('[data-jlr-cancel]').hidden = true;
+        link.removeAttribute('href');
+        start.disabled = false;
+        start.hidden = get('[data-jlr-check]').hidden = false;
+        note.textContent = message;
+      }
+      function active() {
+        return root.isConnected && !root.hidden && !panel.hidden;
+      }
+      start.addEventListener('click', async function () {
+        vin.value = vin.value.trim().toUpperCase();
+        if (!vin.reportValidity()) return;
+        if (!window.BroadcastChannel) {
+          reset('This browser can’t connect to JLR. Try an InControl file instead.');
+          return;
+        }
+        var body = {vehicleId: id, vin: vin.value};
+        vin.value = '';
+        start.disabled = true;
+        note.textContent = 'Checking this vehicle…';
+        try {
+          var auth = await request(endpoint + '?jlr=start', 'POST', body);
+          if (!active()) return;
+          channel = new BroadcastChannel('jlr-' + auth.state);
+          timer = setTimeout(function () { reset('The connection expired. Start again.'); }, 300000);
+          channel.onmessage = async function (event) {
+            if (!event.data || event.data.state !== auth.state) return;
+            reset('');
+            if (!active() || !event.data.code) {
+              reset('Authorisation cancelled. No journeys imported.');
+              return;
+            }
+            start.disabled = true;
+            note.textContent = 'Fetching journeys…';
+            try {
+              body.state = auth.state;
+              body.code = event.data.code;
+              var result = await request(endpoint + '?jlr=preview', 'POST', body);
+              if (!active()) return;
+              if (!result.items.length) {
+                reset('No usable journeys found in the last 30 days.');
+                return;
+              }
+              var batch = {name:'JLR Data Hub', size:JSON.stringify(result.items).length, items:result.items};
+              queue = queue.then(function () { return addFiles([batch]); });
+              await queue;
+              reset(warning.textContent || 'Preview ready. Review your trips before saving or sharing.');
+            } catch {
+              reset('JLR import failed. Start again or use an InControl file.');
+            }
+          };
+          start.hidden = get('[data-jlr-check]').hidden = true;
+          link.href = auth.url;
+          link.hidden = false;
+          get('[data-jlr-cancel]').hidden = false;
+          note.textContent = 'Keep this tab open while you sign in.';
+          link.focus();
+        } catch {
+          reset('Check the VIN matches this vehicle and try again. JLR may be unavailable.');
+        }
+      });
+      get('[data-jlr-cancel]').addEventListener('click', function () { reset('Connection cancelled.'); });
+    }
+    setupJLR();
     function enqueue(incoming) {
       queue = queue.then(function () { return addFiles(incoming); });
     }
@@ -737,6 +809,7 @@
       enqueue(Array.from(event.dataTransfer.files));
     });
     form.addEventListener('input', function (event) {
+      if (event.target.id === 'jlr-vin') return;
       var name = event.target.dataset.setting;
       if (['range','speed','consumption'].includes(name)) {
         edited.unit = true;

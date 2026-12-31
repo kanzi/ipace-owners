@@ -445,6 +445,48 @@ deploy needs a new qualifying workflow event after the workflow change.
 - Show desktop and mobile admin navigation only after the signed-in user's ID-token claims contain
   `admin: true` or an `admin` role. Keep server-side `AdminData` verification authoritative.
 
+## Optional JLR journey preview
+
+Require Firebase ownership and both `incontrol-journeys` and the default-off
+`jlr-journeys` role rule. Under the calculator add a separate VIN check and JLR
+consent link. POST `/api/member/journeys?jlr=start` with vehicleId and VIN,
+then `?jlr=preview` with those fields plus code and state. Verify origin, active
+vehicle and VIN HMAC both times. Bind five-minute state and PKCE to member and car.
+Use a standalone `/member/jlr-callback/` with `jlr-callback.js`, no analytics,
+no referrer, immediate query removal and same-origin BroadcastChannel handoff.
+Follow README for the external JLR Journeys client, public certificate and conditional
+Secret Manager `jlr-config:latest` binding to `JLR_CONFIG` (ClientID, Origin,
+PrivateKey). Use PS256 client assertion and DPoP only on the backend. Fetch 30 days
+of JLR journeys, at most ten pages of 100, without following redirects.
+Allowlist trip timestamps, km, km/h and kWh for private browser preview only.
+Discard coordinates and provider IDs. Never persist full VIN, code, tokens or raw
+trips. Group by browser local time. Reuse existing deduplication, separate private
+save and contribution controls. Explain server processing in privacy copy.
+Keep file imports independent and SoH unchanged. Test denied access, mock exchange,
+pagination, location exclusion and desktop/mobile consent before live validation.
+
+### JLR personal pilot findings (December 2026)
+
+Use [JLR's UK portal](https://data.jlr.com/) Private route for an owner's test.
+For member delegation use Third Party / Developer with the group's registered
+company. Business / Corporate concerns vehicles used by the organisation itself.
+A personal account allows just one credential across browser and device flows.
+Keep its key and identifiers outside the project. The device endpoint required
+a PS256 client assertion with the token endpoint audience and the assertion type
+on the initial device request as well as the token poll, despite the shorter
+[device flow example](https://developer.jlr.com/docs/authentication/device-code).
+
+One verified sole-user I-PACE returned the full 695-entry VIN-filtered catalogue,
+including Position despite its exclusion from the credential. Test actual responses
+separately. Attributes, status and EV worked, but negative charge and range,
+zero usable-energy estimates and ambiguous odometer scaling preclude deriving
+SoH or importing mileage without independent validation. Diagnostics and the
+guide's HV battery endpoint returned 403. Journeys returned 404 with and without
+date filters. Treat these as unavailable, never as evidence of no trips or faults.
+The portal's historic file request is independent and can take days. Check for
+locations within Journeys even if Position is excluded. Keep the member flag off
+until the delegated client has returned usable trips in a separate pilot.
+
 ## InControl privacy regression
 
 Keep the file picker, local changeover date and scenario settings outside a native

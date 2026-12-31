@@ -159,7 +159,7 @@
     });
   }
 
-  function parse(texts) {
+  function parse(texts, jlrItems) {
     var firstUnit, seen = new Map(), trips = [], skipped = 0, duplicates = 0, count = 0;
     function accept(record) {
       if (++count > maxRows) throw new Error('Choose exports containing up to 100,000 journeys in total.');
@@ -194,6 +194,21 @@
       if (!isFinite(trip.regen) && record.regen <= 500) trip.regen = record.regen;
       if (!isFinite(trip.rate) && record.rate > 0) trip.rate = record.rate / record.rateFactor;
     }
+    // Use local wall time to match InControl exports and their day keys.
+    (jlrItems || []).forEach(function (item) {
+      function measure(field, unit) {
+        return field && field.unit === unit ? number(field.value) : NaN;
+      }
+      // Apply the same offset at both ends so a clock change preserves elapsed time.
+      var start = new Date(item.startTime);
+      var offset = start.getTimezoneOffset() * 60000;
+      accept({
+        start: Math.floor(start.getTime() / 1000) * 1000 - offset,
+        end: Math.floor(Date.parse(item.endTime) / 1000) * 1000 - offset,
+        distance: measure(item.distance, 'km'), factor: 1,
+        speed: measure(item.averageSpeed, 'km/h'), energy: measure(item.energyUsed, 'kWh')
+      });
+    });
     texts.forEach(function (text) {
       var content = text.trimStart();
       if (content.startsWith('[') || content.startsWith('{')) portalRows(content, accept);
