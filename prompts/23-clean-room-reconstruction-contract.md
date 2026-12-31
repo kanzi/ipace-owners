@@ -1079,6 +1079,7 @@ Preserve `public/images/new-year-2027.jpg` for the email fallback and responsive
 Set the subject to “2026 - Look how far we came, and where we are heading in 2027”.
 Keep the approved artwork on custom edits via `newYearHero`, independent of the delivery ledger and audience. Include the artwork choice in broadcast preview verification.
 Use the validated staging PR origin for the year-end preview and admin test images only. Keep live mail on production assets.
+The admin preview disables the animated source when the parent requests reduced motion, even if the sandbox misses that preference. Test both the standalone email and the iframe with motion preferences set before navigation.
 In year-end HTML email only, offer the WebP via a motion-aware picture source with an absolute HTTPS URL and keep the JPEG img fallback with alt text.
 The optional update `heroAnimation` source precedes static candidates only for
 `prefers-reduced-motion: no-preference`. Keep animated heroes at 16:9. Do not resize the

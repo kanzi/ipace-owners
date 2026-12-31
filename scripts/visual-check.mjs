@@ -1751,7 +1751,8 @@ const yearEnd = {
 };
 
 async function checkMarketingMessages(viewport, screenshotName, reminder = false, previewOnly = false, broadcast = false) {
-  const page = await browser.newPage({ viewport });
+  const reduced = viewport.width === 390;
+  const page = await browser.newPage({ viewport, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const december = {
     id: 'member-progress-december-2026',
     name: 'December 2026 — five months on',
@@ -1904,8 +1905,6 @@ async function checkMarketingMessages(viewport, screenshotName, reminder = false
     await page.locator('[data-marketing-message-template]').selectOption(yearEnd.id);
     await expect(page.locator('[data-marketing-message-subject]')).toHaveValue(yearEnd.subject);
     await page.locator('[data-marketing-message-markdown]').fill(yearEnd.markdown + '\nThanks!');
-    const reduced = viewport.width === 390;
-    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
     const edited = page.waitForRequest('**/api/admin/marketing-message-preview');
     await page.getByRole('button', { name: 'Preview consented audience' }).click();
     const draft = (await edited).postDataJSON();
@@ -2041,14 +2040,18 @@ async function checkCampaignEmail(testName, envKey, imageName, imageWidth, prefi
     });
     const html = fs.readFileSync(fixturePath, 'utf8');
     for (const width of [800, 390]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const reduced = prefix === 'year-end-email' && width === 390;
+      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
       await page.route('https://ipace-owners.org/images/**', (route) => route.fulfill({
         path: path.join('public/images', path.basename(new URL(route.request().url()).pathname))
       }));
       await page.setContent(html, { waitUntil: 'load' });
       const hero = page.locator(`img[src*="${imageName}"]`);
       assert.equal(await hero.count(), 1);
-      assert.equal(await hero.evaluate((img) => img.naturalWidth), imageWidth);
+      if (prefix === 'year-end-email') {
+        assert.equal(await hero.evaluate(img => img.currentSrc), 'https://ipace-owners.org/images/new-year-2027.' + (reduced ? 'jpg' : 'webp'));
+      }
+      assert.equal(await hero.evaluate((img) => img.naturalWidth), reduced ? 1672 : imageWidth);
       if (prefix === 'december-progress-email') {
         await expect(page.getByText('Read the five-month update')).toBeVisible();
         await expect(page.locator('a[href*="email-unsubscribe"]')).toBeVisible();

@@ -265,7 +265,12 @@
       // cannot retain the old document's rendering state.
       var previousFrame = root.querySelector('[data-marketing-message-html]');
       var frame = previousFrame.cloneNode(false);
-      frame.srcdoc = data.html.replace(/https:\/\/ipace-owners\.org\/images\//g, window.location.origin + '/images/');
+      // A sandboxed frame can miss the parent page's reduced-motion preference.
+      var previewHTML = data.html;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        previewHTML = previewHTML.replace('<source media="(prefers-reduced-motion: no-preference)"', '<source media="not all"');
+      }
+      frame.srcdoc = previewHTML.replace(/https:\/\/ipace-owners\.org\/images\//g, window.location.origin + '/images/');
       previousFrame.replaceWith(frame);
       root.querySelector('[data-marketing-message-text]').textContent = data.text;
       var testOnly = data.testOnly || !data.eligible;
