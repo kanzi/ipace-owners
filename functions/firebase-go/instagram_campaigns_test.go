@@ -273,7 +273,7 @@ func TestPreparedNewYearInstagramDraft(t *testing.T) {
 	if draft.Status != "draft" || !draft.NeedsPreview || draft.MediaID != "" || !instagramCampaignIDRegexp.MatchString(draft.CampaignID) || draft.DurationSeconds != 15 || draft.MediaPath != "/i-pace-new-year-2027-laurels.mp4" {
 		t.Fatal("expected a reviewable, unpublished New Year Reel")
 	}
-	for _, detail := range []string{"Joel, our founding member", "UK I-PACE Forum", "On 17 July 2026, five members launched the campaign and the owner advocacy platform.", "Over 3,500", "100+ members", "safe and joyful 2027", "Together stronger.", "https://ipace-owners.org/join/"} {
+	for _, detail := range []string{"founding member", "UK I-PACE Forum", "On 17 July 2026, five members launched the campaign and the owner advocacy platform.", "Over 3,500", "100+ members", "safe and joyful 2027", "Together stronger.", "https://ipace-owners.org/join/"} {
 		if !strings.Contains(draft.Caption, detail) {
 			t.Errorf("missing %q", detail)
 		}

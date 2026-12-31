@@ -300,7 +300,7 @@ func TestMarketingMessageTemplatesIncludePreparedMemberUpdates(t *testing.T) {
 		t.Error("expected the static New Year illustration for email")
 	}
 	for _, detail := range []string{
-		"Joel, our founding member", "UK I-PACE Forum", "On 17 July 2026, five members launched the campaign and the owner advocacy platform.",
+		"Our founding member", "UK I-PACE Forum", "On 17 July 2026, five members launched the campaign and the owner advocacy platform.",
 		"over 3,500 of us", "100+ members", "volunteer", "scale up", "H570", "H572", "Tonight", "to all members",
 		"The Telegraph", "https://ipace-owners.org/in-the-press/",
 		"data tsunami", "17-character VIN", "5%", "2,900", "10%", "other faults",
