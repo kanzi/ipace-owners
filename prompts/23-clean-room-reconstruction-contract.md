@@ -1061,6 +1061,8 @@ Keep the existing impact-early-access-boxing-day template ID and approved audien
 Pair the 31 December 2026 update at `/updates/year-in-review-2026/` with the prepared
 `year-in-review-2026` Mass mailing for all members who accept group emails. Keep the
 five-to-3,500 milestone fixed in both versions and link the email to the review.
+Both pieces announce the evening release of the Journey Impact Calculator to all members.
+Verify `incontrol-journeys` access with an ordinary member account before publication and sending.
 Selecting the campaign does not send or schedule it.
 
 Keep the standard `journey-impact-members` campaign for all consenting members separate from the approved tester invitation. Use the calculator update’s seaside hero, explain phased access, signing out and back in, overlapping InControl exports and bug reporting. Selecting a template never sends or schedules email.

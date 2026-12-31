@@ -609,6 +609,7 @@ mailings option for all eligible members. Use the same hero and link to the publ
 Thank members for growing from five on 17 July to 3,500 in under six months. Keep the
 September meeting and survey figures (681 of 847 backed replacement), October priorities,
 member platform, individual stories, international coverage, regional teams and UK company.
-Distinguish temporary H570/H571 from permanent H572 and describe the calculator as early access.
+Distinguish temporary H570/H571 from permanent H572 and announce the 31 December evening
+release to all members. Link both versions directly to `/member/dashboard/#journey-impact-calculator`.
 Look ahead to social media features, public pressure and possible legal action without implying
 authority to act. Invite records, stories and referrals. Close with “Stronger together.”

@@ -32,7 +32,9 @@ That’s why [your stories](/member-stories/) matter so much. Across different c
 
 For anyone who used to get to family and back on one charge, the question is simple. **Will I now have to stop and charge on the way home?**
 
-We’ve released our [Journey Impact Calculator](/updates/90-percent-charge-limit/) in early access so you can use your own InControl journeys to find out which trips might need an extra stop. H570 and H571 introduced a temporary limit. H572 makes the restriction permanent for affected cars. For many of us, that means losing the range we’d been waiting to get back.
+**Tonight we’re releasing the [Journey Impact Calculator](/member/dashboard/#journey-impact-calculator) to all members.** Choose your car, add your InControl journey exports and select **Analyse** to see which of your trips might need an extra charging stop.
+
+H570 and H571 introduced a temporary limit. H572 makes the restriction permanent for affected cars. For many of us, that means losing the range we’d been waiting to get back.
 
 ## What we want in 2027
 

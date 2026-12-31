@@ -14,7 +14,7 @@ By September, you’d helped get us a meeting with JLR. Your survey answers told
 
 Since we launched the member platform, your records have helped us document high-voltage battery faults and repairs. Your stories tell us what it’s like to spend weeks chasing answers or to lose the range you counted on to get home.
 
-We’ve also released the **Journey Impact Calculator** in early access. H570 and H571 introduced a temporary charge limit. H572 makes it permanent for affected cars. Using your own InControl journeys, you can now see which trips might need an extra charging stop.
+**Tonight we’re releasing the Journey Impact Calculator to all members.** The temporary charge limit under H570 and H571 becomes permanent under H572 for affected cars. Would you still get home on one charge? [Open the calculator](https://ipace-owners.org/member/dashboard/#journey-impact-calculator), choose your car, add your InControl journey exports and select **Analyse** to find out which trips might need an extra stop.
 
 [Read our 2026 review](https://ipace-owners.org/updates/year-in-review-2026/){.button}
 

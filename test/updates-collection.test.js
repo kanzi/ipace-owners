@@ -36,6 +36,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
   }
   const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
   assert.match(review.content, /3,500[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
+  assert.ok(review.content.includes('href="/member/dashboard/#journey-impact-calculator"'));
+  assert.match(review.content, /Tonight[\s\S]*Journey Impact Calculator[\s\S]*to all members/);
   assert.ok(feed.includes('<guid>https://ipace-owners.org' + review.url + '</guid>'));
   const reviewPosition = listing.content.indexOf('href="' + review.url + '"');
   const letterPosition = listing.content.indexOf('href="' + letter.url + '"');
