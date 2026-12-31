@@ -322,7 +322,7 @@ Create or maintain:
 
 ## Launch Homepage Detail
 
-Both homepage heroes use `/images/christmas-journey-2026.jpg` and link to
+Both homepage heroes use the single-play `/images/new-year-2027.webp` for motion-friendly visitors and responsive `/images/new-year-2027.jpg` otherwise. Keep the link to
 `/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
 Keep the homepage short. Present H572 as the latest in a series including H441, H484, H570
 and H571 addressing lithium-ion thermal runaway. Link to `#battery-recalls` in the Christmas
@@ -608,10 +608,10 @@ Publish `/updates/year-in-review-2026/` on 31 December using the shared Markdown
 and an illustrated lakeside gathering of I-PACE owners with fireworks across the water. Put `year-in-review-2026` first after the blank Mass
 mailings option for all eligible members. Link to the public review from the email.
 Use the matching still for email and reduced motion. Keep the 16:9 composition at all widths.
-Show owners of different ages and backgrounds and children watching distant fireworks spell “Happy 2027”. Frame the family gathering with country flags, bunting, warm lights and photorealistic parked I-PACEs matched to owner reference photos. Show a friend embracing the wheelchair user. Place five complete I-PACEs in a semicircle in front of the smaller crowd with the lake and distant fireworks behind them.
+Show owners of different ages and backgrounds and children watching distant fireworks spell “HAPPY 2027” in upright capitals above “We’ve come a long way”. Keep the centre red I-PACE head-on. Frame the family gathering with country flags, bunting, warm lights and photorealistic parked I-PACEs matched to owner reference photos. Show a friend embracing the wheelchair user. Place five complete I-PACEs in a semicircle in front of the smaller crowd with the lake and distant fireworks behind them.
 Start the article, email and Reel with the founding member's call to action on the UK I-PACE Forum.
 On 17 July 2026, five members launched the campaign and owner advocacy platform. The 15-second Reel celebrates over 3,500 members and 100+ volunteer
-offers, invites VIN and fault records and closes with “Stronger Together.” and the Join URL.
+offers, invites VIN and fault records and closes with “Together Stronger.” and the Join URL.
 It is a standalone social asset. No automatic publishing.
 Thank members for growing from five on 17 July to over 3,500 in under six months. Keep the
 September meeting and survey figures (681 of 847 backed replacement), October priorities,
@@ -638,7 +638,7 @@ with further sales since). Most members drive MY2019–21. Compare 2,900 qualify
 the just over 29,000 worldwide in the interim charge-limit recall reported by JLR Germany to
 kfz-betrieb. Link both sources in the article. Keep 10% conditional on recall coverage, not
 model year alone. Neither target is a current count or an estimate of fault prevalence.
-Invite stories and referrals. Close with “Stronger together.”
+Invite stories and referrals. Close with the group motto “Together Stronger.”
 
 ## Reusable I-PACE appearance
 

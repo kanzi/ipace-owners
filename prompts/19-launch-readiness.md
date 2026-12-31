@@ -41,7 +41,7 @@ Before launch:
 
 ## Launch imagery
 
-Use the Christmas letter’s `/images/christmas-journey-2026.jpg` in both homepage heroes.
+Use `/images/new-year-2027.webp` in both homepage heroes for no-preference motion settings and responsive `/images/new-year-2027.jpg` otherwise.
 Keep `public/images/ipace-hero.png` for the photographic card and email assets.
 
 Do not introduce Jaguar/JLR logos or copyrighted third-party imagery. Keep alt text neutral

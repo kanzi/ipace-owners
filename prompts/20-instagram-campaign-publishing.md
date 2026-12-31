@@ -250,25 +250,25 @@ publish controls. Run `make test` and `make build`.
 
 ## Instagram drafts
 
-The authenticated Instagram history includes **New Year 2027 — Stronger Together** as a
+The authenticated Instagram history includes **New Year 2027 — Together Stronger** as a
 prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
 `public/i-pace-new-year-2027-laurels.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
 History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
 the same ID. Embed `functions/firebase-go/instagram-new-year-2027-prompt.txt` for the
 editable Step 1 video and sound prompt. For this draft only, supply the prepared prompt and
-Step 2 caption independently when either is blank, including whitespace-only saved fields.
-Keep all nonblank edits, other fields and non-draft records unchanged. Opening the draft
+Step 2 caption independently when blank or matching either shipped default from 4680b89
+or 7d22b60 after trimming. Correct those exact default campaign names to Together Stronger.
+Keep manual edits, other fields and non-draft records unchanged. Opening the draft
 must never start generation or approve charges. Dashboard totals count persisted records only.
 Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
 the launch Reel default. The public player must never show the launch Reel for a different selection.
 
-The portrait export frames the full lakeside hero between the cards and group name. Keep the semicircle of five photo-matched I-PACEs, flags, families and friends watching “Happy 2027” in fireworks.
-Use the gold racing branches from `src/_includes/partials/racing-wreath.njk` around the three
-milestones and closing greeting. Keep the Join address below the leaves and the VIN card clear.
+The portrait export frames the full lakeside hero between the cards and group name. Keep the semicircle of five photo-matched I-PACEs, flags, families and friends watching “HAPPY 2027” in upright fireworks lettering with “We’ve come a long way” below. Fill the sky with fireworks while protecting all lettering with a dark margin. Face the centre red I-PACE directly towards the camera.
+Use the gold racing branches from `src/_includes/partials/racing-wreath.njk` in an equal-height and equal-width circular wreath around all six cards. Surround the wreath with fireworks on all sides and mask the centre behind the statistics. Render one fixed, fully opaque wreath for the entire 15 seconds. Fade only the text out and in over 0.16 seconds each, keeping size, shape and placement of the wreath constant. Keep both CTAs, including the complete Join address, inside the leaves. Stack the two words of the motto above the invitation.
 Open with “One post” and the UK I-PACE Forum call to action. Keep the founding member anonymous in all frames, descriptions and copy. The second card credits
 five members with launching the campaign and owner advocacy platform on 17 July 2026.
 Repeat both milestones in the caption. The Reel celebrates over 3,500 members (show “3,500+” inside the laurels) and 100+ volunteer offers, asks for VIN registration
-and fault reports, then closes with “Wishing everyone a safe and joyful 2027!”, “Stronger Together.”
+and fault reports, then closes with “Wishing everyone a safe and joyful 2027!”, “Together Stronger.”
 and `ipace-owners.org/join/`. No generation or Meta request is needed to open the draft.
 Review the entire Reel before validating. Publishing remains a separate confirmed action.
 

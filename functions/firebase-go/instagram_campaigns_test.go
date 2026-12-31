@@ -2,6 +2,8 @@ package ipace
 
 import (
 	"context"
+	"crypto/sha256"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -264,6 +266,23 @@ func TestInstagramDraftRenewCannotAdvanceGeneration(t *testing.T) {
 	}
 }
 
+func TestNewYearTemplateRefreshPreservesEdits(t *testing.T) {
+	const previous = "old prompt"
+	digest := fmt.Sprintf("%x", sha256.Sum256([]byte(previous)))
+	for _, test := range []struct{ saved, want string }{
+		{previous, "current"}, {previous + "!", previous + "!"}, {"   ", "current"},
+	} {
+		if got := newYearDraftText(test.saved, "current", digest, ""); got != test.want {
+			t.Errorf("got %q, want %q", got, test.want)
+		}
+	}
+	saved := instagramCampaignRecord{CampaignID: "instagram-new-year-2027", Name: "New Year 2027 — Stronger Together", Status: "draft", Prompt: "Custom scene"}
+	got := withNewYearDraft([]instagramCampaignRecord{saved})[0]
+	if got.Name != "New Year 2027 — Together Stronger" || got.Prompt != saved.Prompt {
+		t.Fatal("expected current default name with the edited prompt intact")
+	}
+}
+
 func TestPreparedNewYearInstagramDraft(t *testing.T) {
 	records := withNewYearDraft(nil)
 	if len(records) != 1 {
@@ -273,13 +292,15 @@ func TestPreparedNewYearInstagramDraft(t *testing.T) {
 	if draft.Status != "draft" || !draft.NeedsPreview || draft.MediaID != "" || !instagramCampaignIDRegexp.MatchString(draft.CampaignID) || draft.DurationSeconds != 15 || draft.MediaPath != "/i-pace-new-year-2027-laurels.mp4" {
 		t.Fatal("expected a reviewable, unpublished New Year Reel")
 	}
-	for _, detail := range []string{"founding member", "UK I-PACE Forum", "On 17 July 2026, five members launched the campaign and the owner advocacy platform.", "Over 3,500", "100+ members", "safe and joyful 2027", "Stronger Together.", "https://ipace-owners.org/join/"} {
+	for _, detail := range []string{"founding member", "UK I-PACE Forum", "On 17 July 2026, five members launched the campaign and the owner advocacy platform.", "Over 3,500", "100+ members", "safe and joyful 2027", "Together Stronger.", "https://ipace-owners.org/join/"} {
 		if !strings.Contains(draft.Caption, detail) {
 			t.Errorf("missing %q", detail)
 		}
 	}
-	if !strings.Contains(draft.Prompt, "gold racing laurels") || !strings.Contains(draft.Prompt, "ipace-owners.org/join/") {
-		t.Fatal("missing video and sound brief")
+	for _, detail := range []string{"facing straight at the camera", "HAPPY", "We’ve come a long way", "fixed circular wreath of gold racing laurels", "100% opacity", "Only the words inside the wreath change", "entire URL inside the wreath", "Together Stronger.", "ipace-owners.org/join/"} {
+		if !strings.Contains(draft.Prompt, detail) {
+			t.Errorf("missing generation direction %q", detail)
+		}
 	}
 	input := instagramDraftRequest{Prompt: draft.Prompt, CampaignID: draft.CampaignID, Name: draft.Name, MediaPath: draft.MediaPath, Caption: draft.Caption, DurationSeconds: draft.DurationSeconds}
 	if _, err := previewInstagramCampaign(input); err == nil {
@@ -336,7 +357,7 @@ func TestInstagramHistoryIncludesPreparedDraftOnlyForAdmins(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/admin/instagram-campaign-history", nil)
 		res := httptest.NewRecorder()
 		AdminInstagramCampaignHistory(res, req)
-		if (res.Code == http.StatusOK) != allowed || strings.Contains(res.Body.String(), "instagram-new-year-2027") != allowed || strings.Contains(res.Body.String(), "gold racing laurels against") != allowed {
+		if (res.Code == http.StatusOK) != allowed || strings.Contains(res.Body.String(), "instagram-new-year-2027") != allowed || strings.Contains(res.Body.String(), "circular wreath of gold racing laurels") != allowed {
 			t.Fatalf("admin=%v status=%d body=%s", allowed, res.Code, res.Body.String())
 		}
 	}

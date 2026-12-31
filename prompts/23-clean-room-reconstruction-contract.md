@@ -964,7 +964,7 @@ representative, starting proceedings or incurring costs, which require separate 
 
 ## H572 homepage
 
-Both homepage heroes use `/images/christmas-journey-2026.jpg` and link to
+Both homepage heroes use the single-play `/images/new-year-2027.webp` for motion-friendly visitors and responsive `/images/new-year-2027.jpg` otherwise. Keep the link to
 `/updates/xmas-wishes-an-open-letter-to-jlr/` for five simple questions seeking open answers.
 Keep the homepage short. Present H572 as the latest in a series including H441, H484, H570
 and H571 addressing lithium-ion thermal runaway. Link to `#battery-recalls` in the Christmas
@@ -1025,14 +1025,15 @@ Check both paths before JavaScript in deployment smoke tests.
 
 ## Instagram drafts
 
-The authenticated Instagram history includes **New Year 2027 — Stronger Together** as a
+The authenticated Instagram history includes **New Year 2027 — Together Stronger** as a
 prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
 `public/i-pace-new-year-2027-laurels.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
 History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
 the same ID. Embed `functions/firebase-go/instagram-new-year-2027-prompt.txt` for the
 editable Step 1 video and sound prompt. For this draft only, supply the prepared prompt and
-Step 2 caption independently when either is blank, including whitespace-only saved fields.
-Keep all nonblank edits, other fields and non-draft records unchanged. Opening the draft
+Step 2 caption independently when blank or matching either shipped default from 4680b89
+or 7d22b60 after trimming. Correct those exact default campaign names to Together Stronger.
+Keep manual edits, other fields and non-draft records unchanged. Opening the draft
 must never start generation or approve charges. Dashboard totals count persisted records only.
 Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
 the launch Reel default. The public player must never show the launch Reel for a different selection.
