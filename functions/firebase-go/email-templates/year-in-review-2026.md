@@ -8,7 +8,9 @@ heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching 
 ---
 Hi {{firstName}},
 
-On 17 July 2026, five members launched the platform and the campaign. As we head into 2027, there are **over 3,500 of us**. What a stonker of a year, and we’ve only had five and a half months!
+It started with a call to action from Joel, our founding member, on the UK I-PACE Forum.
+
+On 17 July 2026, five members launched the campaign and the owner advocacy platform. As we head into 2027, there are **over 3,500 of us**. What a stonker of a year, and we’ve only had five and a half months!
 
 By September, you’d helped get us a meeting with JLR. Your survey answers told us what to ask for and where to take the campaign next. We’ve set up regional teams and formed a UK company to explore legal options.
 

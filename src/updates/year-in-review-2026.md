@@ -11,7 +11,9 @@ heroAnimation: /images/new-year-2027.webp
 heroImageAlt: "Illustration of I-PACE owners beside their parked cars, watching New Year fireworks above the far shore of a lake."
 ---
 
-On 17 July 2026, five members launched the platform and the campaign. Tonight, there are **over 3,500 of us**.
+It started with a call to action from Joel, our founding member, on the UK I-PACE Forum.
+
+On 17 July 2026, five members launched the campaign and the owner advocacy platform. Tonight, there are **over 3,500 of us**.
 
 What a stonker of a year. And we haven’t even had six months of it.
 

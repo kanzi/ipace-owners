@@ -35,7 +35,8 @@ test('built Updates listing includes Nunjucks and Markdown posts newest first', 
     assert.equal(metadata.format, 'webp');
   }
   const review = pages.find(page => page.url === '/updates/year-in-review-2026/');
-  assert.ok(review.content.includes('On 17 July 2026, five members launched the platform and the campaign.'));
+  assert.match(review.content, /Joel, our founding member, on the UK I.PACE Forum/);
+  assert.ok(review.content.includes('On 17 July 2026, five members launched the campaign and the owner advocacy platform.'));
   assert.match(review.content, /over 3,500 of us[\s\S]*847[\s\S]*H570[\s\S]*H572[\s\S]*Stronger together/);
   const animation = 'media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="/images/new-year-2027.webp"';
   assert.ok(review.content.includes(animation));

@@ -607,8 +607,8 @@ Publish `/updates/year-in-review-2026/` on 31 December using the shared Markdown
 and an illustrated lakeside gathering of I-PACE owners with fireworks across the water. Put `year-in-review-2026` first after the blank Mass
 mailings option for all eligible members. Link to the public review from the email.
 Use the matching still for email and reduced motion. Keep the 16:9 composition at all widths.
-Open the article, email and vertical Reel with the launch on 17 July 2026. Five members
-launched both the platform and the campaign. The 15-second Reel celebrates over 3,500 members and 100+ volunteer
+Start the article, email and Reel with founding member Joel’s call to action on the UK I-PACE Forum.
+On 17 July 2026, five members launched the campaign and owner advocacy platform. The 15-second Reel celebrates over 3,500 members and 100+ volunteer
 offers, invites VIN and fault records and closes with “Together stronger.” and the Join URL.
 It is a standalone social asset. No automatic publishing.
 Thank members for growing from five on 17 July to over 3,500 in under six months. Keep the
