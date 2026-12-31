@@ -356,8 +356,9 @@ The default homepage should be a concise, mobile-first recruitment landing page 
 - States that joining does not enrol an owner in legal action; any future proposal is explained
   separately and each owner chooses whether to take part.
 - Does not lead with recall codes, evidence methodology, statistics, or vehicle-data requests.
-- Explains that vehicle details and fuller structured evidence may be requested in the coming
-  weeks, separately and with clear purpose, if needed.
+- Keep Join, About and FAQ consistent. Membership requires no car details. Signed-in members
+  can already register each I-PACE under Vehicles with a VIN or registration number, including
+  fault-free cars, and add readings, repairs and fault history.
 
 ## Full Homepage Detail
 

@@ -125,17 +125,7 @@ date: Last Modified
     {% include "partials/join-result.njk" %}
   </form>
 
-  <aside class="form-workspace__aside" aria-label="What happens after joining">
-    <div class="callout callout--info">
-      <span class="callout__icon" aria-hidden="true">ℹ️</span>
-      <div class="callout__content">
-        <p class="callout__title">What happens next</p>
-        <p>We save your membership securely and email you a sign-in link. We are only asking
-        owners to register now; if we need vehicle details later, we will explain why and ask
-        separately.</p>
-      </div>
-    </div>
-  </aside>
+  {% include "partials/join-next.njk" %}
 </div>
 
 <div class="form-workspace" data-site-mode-only="full">
@@ -373,15 +363,5 @@ date: Last Modified
 
 </form>
 
-  <aside class="form-workspace__aside" aria-label="Join form status">
-    <div class="callout callout--info">
-      <span class="callout__icon" aria-hidden="true">ℹ️</span>
-      <div class="callout__content">
-        <p class="callout__title">Membership details are saved</p>
-            <p>At the end, your membership details are saved securely. You then need to confirm your email address by clicking on a button in an email we send you.</p>
-            
-            <p>Once you confirm your email, you can add vehicle details, battery readings, and service or fault history for one or more I-PACEs.</p>
-      </div>
-    </div>
-  </aside>
+  {% include "partials/join-next.njk" %}
 </div>

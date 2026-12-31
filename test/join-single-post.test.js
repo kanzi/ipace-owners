@@ -19,15 +19,14 @@ test('Join form submits only to submit-join from the browser', function () {
   assert.match(joinTemplate, /value="prospective-buyer"/);
   assert.match(joinTemplate, /data-enable-when-checked="consent-contact consent-not-legal"/);
   assert.match(joinTemplate, /data-enable-when-checked="consent-contact consent-not-legal"\s+disabled/);
-  assert.match(
-    joinTemplate,
-    /Once you confirm your email, you can add vehicle details, battery readings,\s+and service or fault history/
-  );
-  assert.doesNotMatch(joinTemplate, /Vehicle evidence storage is still separate and not yet active/);
-  assert.ok(
-    joinTemplate.indexOf('name="join"') < joinTemplate.indexOf('Membership details are saved'),
-    'Join informational callout should appear below the form'
-  );
+  var next = fs.readFileSync(path.join(repoRoot, 'src/_includes/partials/join-next.njk'), 'utf8');
+  for (var form of joinTemplate.split('</form>').slice(1)) {
+    assert.match(form, /^\s*{% include "partials\/join-next.njk" %}/);
+  }
+  assert.match(next, /email you a secure link/);
+  assert.match(next, /VIN or registration number/);
+  assert.match(next, /You can join without adding a car/);
+  assert.match(next, /Fault-free/);
 
   assert.match(identityJs, /magicLinkSent/);
   assert.match(identityJs, /data-magic-link-form/);

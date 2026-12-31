@@ -85,11 +85,9 @@ Again, thanks for the feedback, will pass it along to the imps to interpret!
 
 ## Launch registration clarification - 16 July 2026
 
-- For launch, the public ask is registration only: name, email, contact consent, optional
-  anonymised aggregate-publication consent, and confirmation that joining is not a legal
-  claim.
-- Vehicle details, structured evidence, and fuller data collection should be positioned as a
-  later step in the coming weeks, explained separately if needed.
+- Ask for name, email, country or region and consent choices at launch registration.
+- Keep vehicle registration optional and separate. Explain that it is available after sign-in
+  and that cars without reported faults also help comparisons.
 - Keep protected/member/full-mode functionality available behind existing navigation and mode
   flags, but do not make vehicle-data submission part of the launch user journey.
 - Sync the launch homepage's copy and design with the stronger full-mode "Why now?" treatment:
