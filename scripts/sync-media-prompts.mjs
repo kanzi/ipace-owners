@@ -13,6 +13,13 @@ export function archive() {
     source: 'Editable generation brief. The shipped Reel uses the composited New Year hero.',
     prompts: [read('functions/firebase-go/instagram-new-year-2027-prompt.txt')]
   });
+  const appearance = JSON.parse(read('assets/image-prompts/ipace-ev400.json'));
+  records.push({
+    id: 'ipace-ev400-reference',
+    assets: [],
+    source: 'Reusable exterior descriptions based on owner photos. Use the core plus the relevant view. Paint and wheels are optional.',
+    prompts: Object.entries(appearance).map(([view, text]) => view + ' — ' + text)
+  });
   return records;
 }
 

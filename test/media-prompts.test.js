@@ -42,3 +42,15 @@ test('prompt sync uses named databases, never overwrites and verifies existing c
   await assert.rejects(sync('staging', records, request), /verification failed/);
   await assert.rejects(sync('production', records, async () => ({ status: 403 })), /write failed 403/);
 });
+
+test('I-PACE reference keeps owner-specific trim separate from the shared editor description', async () => {
+  const appearance = require('../assets/image-prompts/ipace-ev400.json');
+  const { archive } = await import('../scripts/sync-media-prompts.mjs');
+  const reference = archive().find(record => record.id === 'ipace-ev400-reference');
+  assert.equal(require('../src/_data/ipaceAppearance').core, appearance.core);
+  assert.match(appearance.core, /short bonnet.*long wheelbase.*flush door handles/);
+  assert.doesNotMatch(appearance.core, /black paint|silver blades|UK roads/);
+  for (const view of ['core', 'front', 'side', 'rear', 'ownerFinish', 'motion']) {
+    assert.ok(reference.prompts.includes(view + ' — ' + appearance[view]));
+  }
+});

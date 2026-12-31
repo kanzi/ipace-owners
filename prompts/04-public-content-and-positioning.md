@@ -639,3 +639,12 @@ the just over 29,000 worldwide in the interim charge-limit recall reported by JL
 kfz-betrieb. Link both sources in the article. Keep 10% conditional on recall coverage, not
 model year alone. Neither target is a current count or an estimate of fault prevalence.
 Invite stories and referrals. Close with “Stronger together.”
+
+## Reusable I-PACE appearance
+
+Keep the owner-photo-derived exterior reference in `assets/image-prompts/ipace-ev400.json`.
+Use the core for stills and video, adding the relevant front, side, rear, owner finish or
+motion text as needed. Keep paint and trim optional. Eleventy exposes the core through
+`src/_data/ipaceAppearance.js` for the editable **Add I-PACE details** button. Insert it
+once on request and leave existing drafts alone. Include all six sections in the
+`ipace-ev400-reference` media prompt record. Never include the private source photographs.

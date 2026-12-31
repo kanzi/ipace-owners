@@ -1,9 +1,7 @@
 [
   {
     "id": "ipace-hero",
-    "assets": [
-      "public/images/ipace-hero.png"
-    ],
+    "assets": ["public/images/ipace-hero.png"],
     "source": "Image generation prompt matched to asset.",
     "prompts": [
       "Use case: ads-marketing\nAsset type: website homepage hero image for an owners advocacy group\nPrimary request: Create an original, polished image of a Jaguar I-PACE style electric SUV integrated into a calm technical advocacy website hero.\nScene/backdrop: clean outdoor UK roadside or understated studio-road environment at soft daylight, subtle cool navy and teal tones, refined and credible, not flashy.\nSubject: a dark metallic electric crossover SUV closely resembling the Jaguar I-PACE proportions and stance, front three-quarter view, no visible logos, no badges, no readable number plate, no brand marks.\nComposition: wide landscape banner, vehicle slightly right of center with generous negative space on the left for website copy, low camera angle but natural, full vehicle visible, professional editorial automotive photography feel.\nAvoid: text, logos, watermarks, badges, license plate text, dealership setting, aggressive racing mood, dramatic smoke, people."
@@ -11,9 +9,7 @@
   },
   {
     "id": "christmas-journey-2026",
-    "assets": [
-      "public/images/christmas-journey-2026.jpg"
-    ],
+    "assets": ["public/images/christmas-journey-2026.jpg"],
     "source": "Related generation and edit prompts. The last matches the final asset.",
     "prompts": [
       "Generate a panoramic 2:1 website editorial hero photograph for a UK I-PACE owners' Christmas open letter. Wide documentary photograph from the centre of the rear seat looking forward, shoulder height, 24mm lens. Right hand drive Jaguar I-PACE electric car with black leather and brushed metal interior, authentic 2020 dashboard with horizontal vents, flush central landscape infotainment screen and lower climate dials. On the RIGHT side of picture one white adult woman driver in her forties in a cranberry winter jumper with brown hair, seatbelt, eyes ahead hands on the single steering wheel on the RIGHT. On the LEFT a male passenger in a navy jumper with seatbelt holding three charming wrapped Christmas gifts with tartan, green and kraft paper and red ribbons low on his lap. Rear three-quarter views, faces mostly turned away. The centre screen is clearly legible with a restrained amber warning triangle and exact words “Warning” on first line, “Low Power Mode” on second, white on black, integrated in dashboard, no floating graphics. The windscreen fills upper half, clear through glass to beautiful snow-covered rural English country road at dusk, hedges, bare oaks and honey stone cottages with glowing windows, blue snow and a pale peach sky. Our car travelling on LEFT lane of a ploughed wet two-lane British road, dashed white centre line to RIGHT of our path, a distant car ahead on left with yellow rear plate. Strong compositional balance, tactile natural realism, quiet Christmas tension. Keep gifts, wheel and readable warning within central 75% of image height. No superimposed text, no captions, no watermark.",
@@ -25,9 +21,7 @@
   },
   {
     "id": "global-battery-filings",
-    "assets": [
-      "public/images/global-battery-filings.jpg"
-    ],
+    "assets": ["public/images/global-battery-filings.jpg"],
     "source": "Image generation prompt matched to asset.",
     "prompts": [
       "Create a finished wide landscape 16:9 magazine hero, full bleed, no headline or lettering, for a serious British owners advocacy investigation comparing worldwide Jaguar I-PACE battery recall filings. A tactile conceptual editorial still life, photographed on a desk from an elevated oblique angle. Centre foreground, one exquisitely detailed miniature metallic burnt orange Jaguar I-PACE EV400, 2019 model, in three quarter front view pointing towards lower left. Authentic Jaguar electric crossover silhouette, short scooped bonnet, slim swept LED headlamps, black grille with small Jaguar badge, black panoramic glass roof, flush door handles, large alloy wheels, cab-forward sporty proportions, dark empty plate. It stands on a folded dark navy and desaturated teal printed paper world map, continents in muted pale blue, with finely printed graticule and coastlines, showing North America, Europe and East Asia. Small red physical map pins scattered at international locations, casting tiny shadows. Framing the desk at the edges are overlapping ivory pages of regulatory files with fine grey rules, one clear black technical line drawing of a rectangular electric vehicle battery pack with a grid of modules on a clipped white sheet on the right. A few warm amber index tabs and silver paper clips. No legible writing, no fake official seals, no country names, no text overlay, no flags, no fire. Confident restrained art direction, natural side light raking across paper fibres, subtle depth of field, crisp model in sharp focus. Strong graphic contrast with the dark map. Car occupies about 48% of image width. Keep entire car and map pins within central 75% height, allow wide cinematic crop."
@@ -35,9 +29,7 @@
   },
   {
     "id": "jlr-client-care-september",
-    "assets": [
-      "public/images/jlr-client-care-september-hero.png"
-    ],
+    "assets": ["public/images/jlr-client-care-september-hero.png"],
     "source": "Image generation prompt matched to asset.",
     "prompts": [
       "Use case: photorealistic-natural\nAsset type: wide editorial hero image for a positive UK electric-car owners update\nPrimary request: a bright, optimistic point-of-view photograph from the driver’s seat of a modern right-hand-drive premium electric SUV, travelling safely on the left side of a sunlit English country road during a summer holiday. The dashboard and windscreen view should feel calm, spacious and modern; hands lightly on the wheel on the right side. On the centre infotainment display, show a clean generic incoming-message notification card suggesting a courteous customer-care meeting invitation, but do not include readable words, logos, manufacturer badges, or brand names.\nScene/backdrop: sunny late-summer British countryside, green hedges, blue sky, quiet road, no identifiable locations.\nStyle/medium: polished authentic automotive editorial photography, natural exposure, warm daylight, premium but believable.\nComposition/framing: landscape 16:9-ish, leave open bright negative space in the upper-left windscreen area for page title overlay; interior and centre display visible but not dominant.\nLighting/mood: encouraging, constructive, forward-looking; not dark or dramatic.\nConstraints: no Jaguar/JLR branding, no vehicle logo, no recognisable car model details, no readable text, no watermark, no unsafe driving, no other people visible, no phone use."
@@ -68,9 +60,7 @@
   },
   {
     "id": "member-experiences",
-    "assets": [
-      "public/images/member-experiences-hero.png"
-    ],
+    "assets": ["public/images/member-experiences-hero.png"],
     "source": "Image generation prompt matched to asset.",
     "prompts": [
       "Wide realistic editorial website hero image, 16:9 composition for a UK electric car owners advocacy group. A parked Jaguar I-PACE-style electric SUV (generic, no visible logos) beside a home wall charger on a British residential driveway, viewed at eye level. A small neat stack of service records and a phone with photos on a nearby bench suggest owners documenting their experiences. Calm overcast daylight, authentic UK setting, empathetic but factual mood, generous uncluttered negative space on the left for headline text. No readable text, no watermarks, no people, no driving, no dashboard, no unsafe behavior."
@@ -89,9 +79,7 @@
   },
   {
     "id": "member-progress-2026-v2",
-    "assets": [
-      "public/images/member-progress-2026-hero-v2.png"
-    ],
+    "assets": ["public/images/member-progress-2026-hero-v2.png"],
     "source": "Image generation prompt matched to asset.",
     "prompts": [
       "Use case: photorealistic-natural\nAsset type: website editorial hero, wide landscape\nInput image: existing hero, reference for the British suburban aerial roundabout setting only.\nPrimary request: Create a more energetic news-editorial aerial image of an organised convoy of six to eight Jaguar I-PACE-inspired electric SUVs (recognisable sleek coupe-SUV proportions, short bonnet, low roofline, tapered rear and broad haunches; no visible logos), travelling correctly on the left around a British suburban roundabout and taking different exits.\nScene/backdrop: an off-centre, slightly oblique drone view of a realistic UK suburban roundabout, clean road markings, mature trees and homes; the roundabout fills the foreground and roads lead diagonally away.\nComposition/framing: cars are clearly staggered with generous separation like a coordinated convoy, all on the left side of their lane, at least two already committed to different exits. The lead cars are driving away from camera along their exits; remaining cars flow clockwise around the roundabout. Clear lane discipline; no car travelling against the UK direction of travel. Make the vehicles large enough and distinct enough to read as a convoy in a website hero crop.\nLighting/mood: bright but believable late-afternoon British daylight, crisp contrast, visual momentum, understated journalistic photography.\nConstraints: no text, no signage that is readable, no watermark, no brand logos, no impossible roads, no traffic jam, no generic saloons, do not reproduce the original cars exactly."
@@ -118,9 +106,7 @@
   },
   {
     "id": "post-jlr-meeting",
-    "assets": [
-      "public/images/post-jlr-meeting-2026-hero.jpg"
-    ],
+    "assets": ["public/images/post-jlr-meeting-2026-hero.jpg"],
     "source": "Image generation prompt matched to asset.",
     "prompts": [
       "Use case: ads-marketing\nAsset type: wide website update hero image\nPrimary request: Create a polished photorealistic editorial automotive photograph for an I-PACE owners’ advocacy group update. Show one sleek dark navy premium electric crossover with I-PACE-like proportions but no branding, travelling away from camera on the LEFT lane of a realistic British two-lane country road toward a conventional T-junction.\nRoad geometry: the approach road must be straight and symmetrical, with TWO LANES OF CLEARLY EQUAL WIDTH from the foreground all the way to the T-junction. A single dashed white centre line must run exactly down the geometric middle of the road. The left verge line and right verge line must be equally distant from the centre line. Place the car centred within the LEFT lane, fully left of the centre line, with equal comfortable road space on both sides of the car inside that lane. The empty oncoming lane is to the car’s right. Use a broken Give Way line across the approach at the T-junction and one roadside UK Give Way sign; no painted triangle on the road.\nScene/backdrop: believable rural England, hedgerows, damp tarmac after rain, autumn countryside, a perpendicular road clearly forming the top of the T. No fork, split road, narrowing lane, bend, traffic island or impossible markings.\nStyle/medium: natural high-end editorial automotive photography, understated and credible.\nComposition/framing: 16:9 panoramic landscape, rear three-quarter view, road centred in the frame, vehicle around the left-centre area, open countryside and sky supporting a shallow 16:7 website crop.\nLighting/mood: early morning after rain, cloud breaking with subtle warm light; serious, reflective and cautiously hopeful.\nColor palette: deep navy car, slate grey road, muted British greens, restrained warm highlights.\nConstraints: correct UK left-hand traffic; equal-width lanes are essential; one car only; no other vehicles or people; blank yellow rear plate with no characters; no readable text; no logos, badges, model name or watermark; no protest, collision, danger, courtroom or threatening imagery."
@@ -128,9 +114,7 @@
   },
   {
     "id": "seaside-journey",
-    "assets": [
-      "public/images/seaside-journey.jpg"
-    ],
+    "assets": ["public/images/seaside-journey.jpg"],
     "source": "Image generation prompt matched to asset.",
     "prompts": [
       "Wide landscape 2:1 editorial hero for British EV owners' article. Beautiful vintage British railway travel poster illustration, delicate printed grain, layered deep navy teal and cream with golden evening sky. A single vivid burnt orange Jaguar I-PACE electric SUV in accurate side profile with its distinctive short nose and sloping roofline, black panoramic roof, travelling to the right along a coastal road. Centre the entire car in middle third of height. Beyond the road a sweeping view across Brighton's seafront and recognisable Brighton Palace Pier with ornate pale domes on the right, gulls over the sea, South Downs silhouetted far left, winter sunset. Simplified elegant graphic shapes, cinematic, professional detailed screen print, no typography, no text or letters, no border, no diagrams. Keep car and pier together in central horizontal band safe for wide crops."
@@ -138,9 +122,7 @@
   },
   {
     "id": "september-survey",
-    "assets": [
-      "public/images/september-survey-2026-hero.jpg"
-    ],
+    "assets": ["public/images/september-survey-2026-hero.jpg"],
     "source": "Image generation prompt matched to asset.",
     "prompts": [
       "Use case: photorealistic-natural\nAsset type: responsive email and update-page hero image for an I-PACE owners survey invitation\nPrimary request: Create a premium, calm, photorealistic editorial landscape photograph of a dark-blue electric SUV travelling correctly on the LEFT-HAND SIDE of a UK two-way country road. Camera view from a low roadside position looking along the road: the car is moving away or towards camera while unmistakably occupying the left lane from the driver's direction. No road markings or geometry that could imply right-hand driving.\nScene/backdrop: English countryside in early autumn with mature broadleaf oak trees, hedgerows and rolling fields. No building, no engineering campus, no signs, no logos, no other cars.\nSubject: The dark-blue unbranded electric SUV, plus a large prominent clipboard with several blank forms and a smartphone placed clearly in the front-left foreground on a dry stone wall. The clipboard and phone must be easy to recognise even at an email width of 600px but contain no readable content.\nStyle/medium: High-end automotive editorial photography.\nComposition/framing: Wide horizontal 16:9 composition. Place the car in the left lane and on the right side of the frame, with road and oak trees leading through the image. Clipboard and phone occupy a clear portion of the lower left foreground. Crop-safe at 600px email width and mobile.\nLighting/mood: Soft warm early-autumn morning daylight, constructive, credible and calm.\nColor palette: Deep navy vehicle, natural oak greens/golds, muted grey road, restrained teal undertones.\nText: none.\nConstraints: no people, no visible number plate, no manufacturer badges or logos, no words, no watermarks, no UI, no buildings, no conifer/fir trees, no invented signage, no flags."
@@ -148,9 +130,7 @@
   },
   {
     "id": "september-survey-reminder",
-    "assets": [
-      "public/images/september-survey-reminder-2026-hero.jpg"
-    ],
+    "assets": ["public/images/september-survey-reminder-2026-hero.jpg"],
     "source": "Image generation prompt matched to asset.",
     "prompts": [
       "Use case: ads-marketing. Asset type: wide 16:9 email and website update hero. Create a premium photorealistic automotive editorial photograph of two Jaguar I-PACE looking electric crossover cars (one British racing green, one silver-blue) travelling close together in formation on a winding British country road, evocative of a friendly motorsport rally / close competition. Both cars are RIGHT-HAND DRIVE: through the windscreen driver and steering wheel are on each vehicle's RIGHT side (viewer LEFT when looking at front). Both cars travel in the same direction and occupy only their correct LEFT-HAND traffic lane. Three-quarter FRONT tracking camera placed ahead, looking back at approaching cars: their left-hand lane appears on the RIGHT of the picture, with dashed white centre line clearly to the LEFT of both cars; opposite lane empty. Lead car and second car staggered behind within same lane, both fully on asphalt, no overtaking, no crossing central line, separated visibly. UK scenery: rolling green hills, dry stone walls, hedgerows, oak trees, early autumn, soft dramatic sunshine after rain. Dynamic background motion blur but crisp realistic cars and visible right-hand-drive interiors. Cinematic road-trip competition mood, tasteful and believable, no race flags on the public road, no crash or wheelspin. Wide composition with landscape and both cars recognisable, front car fully visible. No text, numbers, counters, captions, watermark or invented logo. Use neutral unreadable registration plates. Not a collage."
@@ -158,9 +138,7 @@
   },
   {
     "id": "where-next-october",
-    "assets": [
-      "public/images/where-next-october-2026-email.png"
-    ],
+    "assets": ["public/images/where-next-october-2026-email.png"],
     "source": "Related generation and edit prompts. The last matches the final asset.",
     "prompts": [
       "Use case: photorealistic-natural\nAsset type: compact member-email hero image, reusable for the what-next survey\nPrimary request: immersive driver-seat POV inside a parked UK right-hand-drive Jaguar I-PACE-style electric car. Camera is at the driver's eye level, seated behind the steering wheel; the wheel is in the right foreground and the two-screen I-PACE-style centre stack is directly ahead and clearly recognisable: wide upper screen, smaller lower climate screen with two large rotary dials. No person or hands visible. The car is parked in a quiet empty UK car park; white parking-bay lines and hedges visible through windscreen, no road or movement.\nSubject: member is metaphorically in the driving seat, right-hand-drive two-screen I-PACE cabin.\nStyle/medium: highly realistic premium automotive photography.\nComposition/framing: driver POV, landscape 16:9, steering wheel at right and partial foreground only, upper central display fully readable. Place exact large text on ONLY the upper display: \"Where next?\" in white high-contrast type, at least 60% of display width. No other readable text on either screen.\nLighting/mood: thoughtful, soft overcast British daylight.\nConstraints: unmistakably parked; safe; UK RHD; authentic two-screen I-PACE-like interior; no brand logos, people, hands, cat, road driving, hazard lights, traffic signals, extra dashboard text or glyphs, watermark.\nAvoid: rear-seat camera, passenger viewpoint, generic single-screen dashboard, left-hand drive, a person interacting with a screen.",

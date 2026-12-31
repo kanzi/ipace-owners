@@ -791,7 +791,10 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   await page.getByRole('button', { name: /Add I[-‑]PACE details/ }).click();
   await expect(confirmation).toHaveValue('');
   const carOnly = await prompt.inputValue();
-  assert.ok(carOnly.startsWith(brief) && carOnly.includes('short bonnet') && !carOnly.includes('UK roads'));
+  const appearance = JSON.parse(fs.readFileSync('assets/image-prompts/ipace-ev400.json', 'utf8'));
+  assert.equal(carOnly, brief + '\n\n' + appearance.core);
+  await page.getByRole('button', { name: /Add I[-‑]PACE details/ }).click();
+  await expect(prompt).toHaveValue(carOnly);
   const roads = page.getByRole('button', { name: 'Add UK road details' });
   await roads.click();
   await roads.click();

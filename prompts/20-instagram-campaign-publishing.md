@@ -38,7 +38,7 @@ Page OAuth and Insights implementation exists.
 ## Generator behaviour
 
 Start with a blank required prompt. Only offer optional, visible, editable context for the
-I-PACE (electric SUV, short bonnet, cab-forward shape, sloping roof and flush handles) and
+original production I-PACE EV400 and
 country-specific roads. For the UK describe a right-hand-drive car keeping left, overtaking
 on the right, white lane markings and single/double yellow kerbside waiting restrictions.
 Insert each chosen description into the prompt once. Clear billable confirmation on edits.
@@ -293,3 +293,12 @@ command using application default credentials to create and verify versioned
 `mediaPrompts/{id}-{sha256}` records (id, assets, source, prompts) in the named project
 databases. Include this collection in Firestore backups. Preserve old versions, keep
 admin access restricted and never change campaign history or publish as part of a sync.
+
+## Reusable I-PACE appearance
+
+Keep the owner-photo-derived exterior reference in `assets/image-prompts/ipace-ev400.json`.
+Use the core for stills and video, adding the relevant front, side, rear, owner finish or
+motion text as needed. Keep paint and trim optional. Eleventy exposes the core through
+`src/_data/ipaceAppearance.js` for the editable **Add I-PACE details** button. Insert it
+once on request and leave existing drafts alone. Include all six sections in the
+`ipace-ev400-reference` media prompt record. Never include the private source photographs.

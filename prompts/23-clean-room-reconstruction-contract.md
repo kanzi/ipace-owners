@@ -1107,3 +1107,12 @@ command using application default credentials to create and verify versioned
 `mediaPrompts/{id}-{sha256}` records (id, assets, source, prompts) in the named project
 databases. Include this collection in Firestore backups. Preserve old versions, keep
 admin access restricted and never change campaign history or publish as part of a sync.
+
+## Reusable I-PACE appearance
+
+Keep the owner-photo-derived exterior reference in `assets/image-prompts/ipace-ev400.json`.
+Use the core for stills and video, adding the relevant front, side, rear, owner finish or
+motion text as needed. Keep paint and trim optional. Eleventy exposes the core through
+`src/_data/ipaceAppearance.js` for the editable **Add I-PACE details** button. Insert it
+once on request and leave existing drafts alone. Include all six sections in the
+`ipace-ev400-reference` media prompt record. Never include the private source photographs.

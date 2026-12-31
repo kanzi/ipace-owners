@@ -38,3 +38,20 @@ Each command targets the named database matching its project. It creates immutab
 `mediaPrompts/{id}-{sha256}` documents and verifies the stored fields. Reruns check existing
 versions and add changed versions without deleting earlier ones. No default database,
 automatic deployment writes, changes to campaign drafts or external generation requests.
+
+## Reusing the I-PACE exterior
+
+Use [ipace-ev400.json](ipace-ev400.json) for the original production EV400 with the
+black grille. Start with `core` and add the visible angle from `front`, `side` or `rear`.
+For a whole-car view, specify an eye-level camera, room beyond both bumpers and visible
+tyres on the ground. Add `ownerFinish` only for the black example and `motion` for video.
+Check trim, badging and wheels against the requested model year before substituting a later car.
+The [Jaguar dimension drawing](https://www.jaguar.com/content/dam/jdx/pdfs/uk/wltp/Jaguar-I-PACE-TD-Insert-1X5902450000GBEN01P.pdf#page=4)
+gives a 2,990 mm wheelbase and 4,682 mm overall length. In a true side view the distance
+between axle centres should therefore be about 64% of the body length. Foreshortening
+changes the apparent ratio in angled views.
+
+The Instagram editor inserts only the core through **Add I-PACE details**. The media sync
+reads all six sections directly. Keep the owner photographs, registration numbers, people
+and location metadata out of the reference. Review final media against the reference
+before use, including the front wing charge flap, the separate tail lamps and the tail profile.

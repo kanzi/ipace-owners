@@ -56,7 +56,7 @@ date: Last Modified
           <label for="veo-master-prompt">Video and sound prompt</label>
           <p class="form-hint" id="veo-context-hint">Optional details are added directly to your prompt. Edit or remove them before generating.</p>
           <div class="cluster">
-            <button type="button" class="btn btn--secondary" data-veo-context="The Jaguar I-PACE is an electric SUV with a short bonnet, a cab-forward profile, a sloping roofline and flush door handles.">Add I-PACE details</button>
+            <button type="button" class="btn btn--secondary" data-veo-context="{{ ipaceAppearance.core | escape }}">Add I-PACE details</button>
             <button type="button" class="btn btn--secondary" data-veo-context="UK roads: the I-PACE is right-hand drive, with the steering wheel on the right. Traffic keeps left and overtakes on the right. Lane markings are white. Single or double yellow lines along the kerb indicate waiting restrictions.">Add UK road details</button>
           </div>
           <textarea id="veo-master-prompt" data-veo-prompt rows="10" maxlength="12000" required aria-describedby="veo-context-hint"></textarea>
