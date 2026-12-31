@@ -278,7 +278,10 @@ func TestPreparedNewYearInstagramDraft(t *testing.T) {
 			t.Errorf("missing %q", detail)
 		}
 	}
-	input := instagramDraftRequest{CampaignID: draft.CampaignID, Name: draft.Name, MediaPath: draft.MediaPath, Caption: draft.Caption, DurationSeconds: draft.DurationSeconds}
+	if !strings.Contains(draft.Prompt, "gold racing laurels") || !strings.Contains(draft.Prompt, "ipace-owners.org/join/") {
+		t.Fatal("missing video and sound brief")
+	}
+	input := instagramDraftRequest{Prompt: draft.Prompt, CampaignID: draft.CampaignID, Name: draft.Name, MediaPath: draft.MediaPath, Caption: draft.Caption, DurationSeconds: draft.DurationSeconds}
 	if _, err := previewInstagramCampaign(input); err == nil {
 		t.Fatal("unreviewed Reel accepted")
 	}
@@ -286,8 +289,23 @@ func TestPreparedNewYearInstagramDraft(t *testing.T) {
 	if preview, err := previewInstagramCampaign(input); err != nil || preview.Confirmation != "" {
 		t.Fatalf("save-only draft should not authorise publishing: %v", err)
 	}
+	for _, tc := range []struct{ prompt, caption, wantPrompt, wantCaption string }{
+		{" ", "Edited caption", draft.Prompt, "Edited caption"},
+		{"Edited prompt", "", "Edited prompt", draft.Caption},
+		{"", "", draft.Prompt, draft.Caption},
+	} {
+		saved := instagramCampaignRecord{CampaignID: draft.CampaignID, Status: "draft", Prompt: tc.prompt, Caption: tc.caption}
+		want := saved
+		want.Prompt, want.Caption = tc.wantPrompt, tc.wantCaption
+		if got := withNewYearDraft([]instagramCampaignRecord{saved}); len(got) != 1 || got[0] != want {
+			t.Errorf("missing text should be restored without replacing edits for %+v", tc)
+		}
+	}
 	for _, state := range []string{"draft", "publishing", "failed", "published"} {
-		saved := instagramCampaignRecord{CampaignID: draft.CampaignID, Status: state, Caption: "Edited"}
+		saved := instagramCampaignRecord{CampaignID: draft.CampaignID, Status: state}
+		if state == "draft" {
+			saved.Prompt, saved.Caption = "Edited prompt", "Edited caption"
+		}
 		merged := withNewYearDraft([]instagramCampaignRecord{{CampaignID: "instagram-other-record"}, saved})
 		if len(merged) != 2 || merged[1] != saved {
 			t.Errorf("saved %s campaign was duplicated or changed", state)
@@ -318,7 +336,7 @@ func TestInstagramHistoryIncludesPreparedDraftOnlyForAdmins(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/admin/instagram-campaign-history", nil)
 		res := httptest.NewRecorder()
 		AdminInstagramCampaignHistory(res, req)
-		if (res.Code == http.StatusOK) != allowed || strings.Contains(res.Body.String(), "instagram-new-year-2027") != allowed {
+		if (res.Code == http.StatusOK) != allowed || strings.Contains(res.Body.String(), "instagram-new-year-2027") != allowed || strings.Contains(res.Body.String(), "gold racing laurels against") != allowed {
 			t.Fatalf("admin=%v status=%d body=%s", allowed, res.Code, res.Body.String())
 		}
 	}

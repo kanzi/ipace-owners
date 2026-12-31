@@ -330,20 +330,33 @@ func loadInstagramCampaign(ctx context.Context, campaignID string) (instagramCam
 //go:embed instagram-new-year-2027.txt
 var instagramNewYearCaption string
 
-// Offer the prepared draft until the first save or reviewed preview. Firestore
-// always wins, including after edits, failed publishing or publication.
+//go:embed instagram-new-year-2027-prompt.txt
+var instagramNewYearPrompt string
+
+// Supply missing editor text on read only. Keep saved edits and non-draft history intact.
 func withNewYearDraft(records []instagramCampaignRecord) []instagramCampaignRecord {
 	const id = "instagram-new-year-2027"
-	for _, record := range records {
-		if record.CampaignID == id {
-			return records
+	prompt := strings.TrimSpace(instagramNewYearPrompt)
+	caption := strings.TrimSpace(instagramNewYearCaption)
+	for i, record := range records {
+		if record.CampaignID != id {
+			continue
 		}
+		if record.Status == "draft" {
+			if strings.TrimSpace(record.Prompt) == "" {
+				records[i].Prompt = prompt
+			}
+			if strings.TrimSpace(record.Caption) == "" {
+				records[i].Caption = caption
+			}
+		}
+		return records
 	}
 	date := time.Date(2026, time.December, 31, 0, 0, 0, 0, time.UTC)
 	draft := instagramCampaignRecord{
 		CampaignID: id, Name: "New Year 2027 — Together stronger",
 		Status: "draft", NeedsPreview: true, DurationSeconds: 15,
-		MediaPath: "/i-pace-new-year-2027-laurels.mp4", Caption: strings.TrimSpace(instagramNewYearCaption),
+		MediaPath: "/i-pace-new-year-2027-laurels.mp4", Caption: caption, Prompt: prompt,
 		CreatedAt: date, UpdatedAt: date,
 	}
 	records = append(records, draft)

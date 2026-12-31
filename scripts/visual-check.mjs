@@ -721,6 +721,7 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
           status: 'draft',
           durationSeconds: 15,
           mediaPath: '/i-pace-new-year-2027-laurels.mp4',
+          prompt: fs.readFileSync('functions/firebase-go/instagram-new-year-2027-prompt.txt', 'utf8').trim(),
           caption: fs.readFileSync('functions/firebase-go/instagram-new-year-2027.txt', 'utf8').trim(),
           updatedAt: '2026-12-31T00:00:00Z',
           insights: { available: false }
@@ -752,6 +753,12 @@ async function checkInstagramCampaigns(viewport, screenshotName) {
   await expect(duration).toHaveValue('8');
   await expect(prompt).toHaveValue('');
   await page.getByRole('button', { name: 'Edit draft' }).click();
+  await expect(prompt).toHaveValue(/gold racing laurels[\s\S]*Together stronger/);
+  await expect(confirmation).toHaveValue('');
+  await page.locator('[data-veo-generate]').screenshot({
+    path: path.join(outputDir, 'new-year-prompt-' + viewport.width + '.png'),
+    style: '.site-header { position: static !important; }'
+  });
   const selected = page.locator('[data-instagram-approved-reel]');
   await expect(selected).toHaveAttribute('src', '/i-pace-new-year-2027-laurels.mp4');
   await expect.poll(() => selected.evaluate(video => video.duration)).toBeCloseTo(15, 1);
