@@ -34,6 +34,10 @@ test('prompt sync uses named databases, never overwrites and verifies existing c
     assert.equal(options.method, 'GET');
     return { ok: true, json: async () => docs.get(url) };
   }
+  for (const invalid of [{ id: '../other' }, { prompts: ['/Users/private/photo'] }, { assets: ['docs/no-git/photos'] }]) {
+    await assert.rejects(sync('staging', [...records, { ...records[0], ...invalid }], request), /Invalid or private/);
+    assert.equal(docs.size, 0);
+  }
   await assert.rejects(sync('unknown', records, request), /Expected staging/);
   await sync('staging', records, request);
   await sync('staging', records, request);

@@ -1,10 +1,14 @@
 // Explicit operator command. No deployment, page request or campaign action writes this archive.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8').trim();
+function read(path) {
+  const file = fileURLToPath(new URL('../' + path, import.meta.url));
+  if (realpathSync(file) !== file) throw new Error('Refusing linked prompt file');
+  return readFileSync(file, 'utf8').trim();
+}
 export function archive() {
   const records = JSON.parse(read('assets/image-prompts/archive.json'));
   records.push({
@@ -25,6 +29,15 @@ export function archive() {
 
 export async function sync(environment, records, request) {
   if (!['staging', 'production'].includes(environment)) throw new Error('Expected staging or production');
+  // Check the entire batch before any upload, including IDs used in request URLs.
+  for (const { id, assets, prompts, source } of records) {
+    if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id) ||
+        !Array.isArray(assets) || !Array.isArray(prompts) || !prompts.length ||
+        ![source, ...assets, ...prompts].every(value => typeof value === 'string' && value.trim() &&
+          !/\/Users\/|docs\/no-git|@[^ ]+\./.test(value))) {
+      throw new Error('Invalid or private prompt record');
+    }
+  }
   const project = 'ipace-owners-' + environment;
   const collection = 'https://firestore.googleapis.com/v1/projects/' + project +
     '/databases/' + project + '/documents/mediaPrompts';

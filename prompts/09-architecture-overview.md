@@ -763,6 +763,7 @@ Preserve `assets/image-prompts/archive.json`, the source notes and attribution i
 `assets/image-prompts/README.md`, and the separately embedded New Year video brief.
 Record hero and Reel prompts with stable IDs, asset paths and provenance. Distinguish
 recovered prompts from proposed briefs. Exclude private photos, logs and local paths.
+Reject symlinked inputs, unsafe document IDs and private references before uploading any records.
 Run `node scripts/sync-media-prompts.mjs staging` and the corresponding `production`
 command using application default credentials to create and verify versioned
 `mediaPrompts/{id}-{sha256}` records (id, assets, source, prompts) in the named project
