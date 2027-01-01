@@ -517,6 +517,20 @@ async function checkAdminMemberStories(viewport, screenshotName) {
   await revealAdminState(page);
   await page.getByRole('link', {name:'Open editorial page'}).first().waitFor({ state: 'visible' });
   assert.ok(await page.locator('.admin-story-row p').first().evaluate(element => element.clientWidth >= 140));
+  await expect(page.locator('.admin-story-filters label').filter({hasText:'Sort direction'})).toBeVisible();
+  const bounds = await page.locator('.admin-story-filters input, .admin-story-filters select, [data-refresh]').evaluateAll(
+    controls => controls.map(control => control.getBoundingClientRect().toJSON())
+  );
+  assert.equal(bounds.length, 5);
+  for (const box of bounds) {
+    if (viewport.width >= 1024) {
+      assert.equal(box.bottom, bounds[0].bottom);
+      assert.equal(box.top, bounds[0].top);
+    } else if (viewport.width < 672) {
+      assert.equal(box.width, bounds[0].width);
+      assert.ok(box.right <= viewport.width);
+    }
+  }
   await page.locator('[data-select="story-1"]').check();
   assert.equal(await page.getByRole('button', { name: 'Approve selected' }).isEnabled(), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-list.png')), fullPage: true });

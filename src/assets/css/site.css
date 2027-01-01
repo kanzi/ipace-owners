@@ -5279,7 +5279,30 @@ video.story-review-media {
   min-height: 2.75rem;
   padding: var(--space-2) var(--space-3);
 }
-.admin-story-toolbar select[name="direction"] { width: auto; }
+.admin-story-filters {
+  display: grid;
+  align-items: end;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.admin-story-filters :is(label, input, select) { min-width: 0; }
+.admin-story-filters label { margin: 0; }
+.admin-story-filters button { justify-content: center; }
+.admin-story-filters :is(input, select, button) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding-block: var(--space-2);
+}
+@media (min-width: 42em) {
+  .admin-story-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-story-filters button { grid-column: 1 / -1; }
+}
+@media (min-width: 64em) {
+  .admin-story-filters { grid-template-columns: 1.4fr 1.3fr 1fr 1fr auto; }
+  .admin-story-filters button { grid-column: auto; }
+}
 .story-editor-back { margin-bottom: var(--space-4); }
 .admin-story-workspace section { min-width:0; }
 .admin-story-detail { max-width: 72rem; margin-inline: auto; }

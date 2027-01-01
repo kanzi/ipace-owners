@@ -118,7 +118,7 @@ Extend the member experiences feature so managing stories remains clear as membe
 
 ## Admin routes
 
-- `/admin/member-stories/` is a filterable, sortable, paged list with a small media preview, member, status, and updated time. Keep bulk approve, publish, and archive actions here. Stack each row on phones so previews leave readable space for the story excerpt.
+- `/admin/member-stories/` is a filterable, sortable, paged list with a small media preview, member, status, and updated time. Label Search, Status, Sort and Sort direction above the controls. Align Apply filters with the input row on desktop and stack full-width controls on phones. Keep bulk approve, publish, and archive actions here. Stack each row on phones so previews leave readable space for the story excerpt.
 - Link each item to `/admin/member-stories/edit/?id=<story-id>`. The editorial page uses the existing admin authorization and review API to display the full Markdown source, media, consent, analysis and impact, and supports save, analysis, clarification, approval, publication and archive actions.
 - Keep API reads and edits behind the existing administrator claim check. Load the detail page once via `GET /api/admin/stories?id=<story-id>`, including deleted records read-only. Scope event and registration reads to that ID. Guard simultaneous authentication events while loading. Remember successful list filters, sort and page in tab storage scoped to the signed-in administrator and clear them on logout. The detail page uses the existing admin API; it must not expose member stories through a public route.
 
