@@ -177,7 +177,7 @@ p {
 }
 
 /* Workspace copy follows the available panel width. */
-:where([data-admin-content], [data-auth-content], .section[data-public-stats]) p {
+:where([data-admin-content], [data-auth-content], .section[data-public-stats], .public-evidence[data-public-stats]) p {
   max-width: none;
 }
 

@@ -1681,6 +1681,12 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
   }
   if (url.startsWith('/evidence-dashboard/')) {
     await expect(page.getByRole('heading', { level: 1, name: 'Evidence dashboard' })).toBeVisible();
+    const introduction = page.locator('.public-evidence > p').first();
+    await expect(introduction).toHaveCSS('max-width', 'none');
+    const intro = await introduction.boundingBox();
+    const chart = await page.locator('.public-evidence .bar-chart').first().boundingBox();
+    assert.equal(intro.x, chart.x, 'Evidence introduction and charts share a left edge');
+    assert.equal(intro.width, chart.width, 'Evidence introduction spans the chart width');
     await expect(page.locator('[data-public-distribution="model-year"]')).toContainText('2020');
     await expect(page.locator('[data-public-distribution="service-types"]')).toContainText('Executive Office');
     await expect(page.locator('[data-public-distribution="fault-fix"]')).toContainText('90+ days');
