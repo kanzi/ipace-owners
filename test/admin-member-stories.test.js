@@ -26,12 +26,13 @@ test('member story admin workspace is paged, filterable and supports bulk archiv
   assert.match(editor, /story-markdown-editor/);
   assert.match(editor, /Sentiment:/);
   assert.ok(editor.includes("query: '?id=' + encodeURIComponent(storyID)"));
-  assert.ok(go.includes('events.Where("storyId", "==", id)'));
-  assert.ok(go.includes('submissions.Where("attribution.storyId", "==", id)'));
+  assert.ok(go.includes('db.Collection("storyImpactEvents").Where("storyId", "==", id)'));
+  assert.ok(go.includes('db.Collection("joinSubmissions").Where("attribution.storyId", "==", id)'));
   assert.match(js, /btn--danger btn--sm" data-bulk-action="archive"/);
   assert.match(editor, /Markdown reference/);
   assert.match(editor, /Copy Markdown/);
   assert.match(editor, /story-media:/);
+  assert.equal(go.match(/loadStoryImpact\(r\.Context\(\), db,/g).length, 1);
   assert.match(go, /hasNext/);
   assert.match(go, /query.Get\("status"\)/);
   assert.match(go, /input.Action == "archive" \|\| input.Action == "approve" \|\| input.Action == "publish" \|\| input.Action == "delete"/);

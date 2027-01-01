@@ -7,11 +7,13 @@
 
   function esc(value) { var node = document.createElement('div'); node.textContent = value == null ? '' : String(value); return node.innerHTML.replace(/"/g, '&quot;'); }
   function api(options) {
+    var session = state;
     return window.ipaceGetIdentityToken().then(function (token) {
+      if (session !== state) throw new Error('Session changed');
       options = options || {};
       options.headers = Object.assign({ Authorization: 'Bearer ' + token }, options.headers || {});
       return fetch('/api/admin/stories' + (options.query || ''), options);
-    }).then(function (response) { return response.json().then(function (data) { if (!response.ok) throw new Error(data.error || 'Request failed'); return data; }); });
+    }).then(function (response) { return response.json().then(function (data) { if (session !== state) throw new Error('Session changed'); if (!response.ok) throw new Error(data.error || 'Request failed'); return data; }); });
   }
   function load(message) {
     if (!storyID) {
@@ -19,6 +21,7 @@
       return;
     }
     root.innerHTML = '<p>Loading experience…</p>';
+    var session = state;
     state.loading = true;
     api({ query: '?id=' + encodeURIComponent(storyID) }).then(function (data) {
       var story = (data.stories || [])[0];
@@ -26,8 +29,9 @@
       state.data = data;
       render(story, message);
     }).catch(function (error) {
+      if (session !== state) return;
       root.innerHTML = '<div class="callout callout--warning"><p>' + esc(error.message) + '</p><a class="btn btn--secondary" href="/admin/member-stories/">Back to experiences</a></div>';
-    }).finally(function () { state.loading = false; });
+    }).finally(function () { session.loading = false; });
   }
 
   function render(story, message) {
@@ -103,7 +107,15 @@
     panel.querySelectorAll('[data-action]').forEach(function (button) { button.onclick = function () { var status = panel.querySelector('[data-status]'); status.textContent = 'Working…'; api({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: story.id, action: button.dataset.action, title: panel.querySelector('[name=title]').value, displayName: panel.querySelector('[name=displayName]').value, bodyMarkdown: panel.querySelector('[name=bodyMarkdown]').value, memberMessage: panel.querySelector('[name=memberMessage]').value, adminNotes: panel.querySelector('[name=adminNotes]').value }) }).then(function () { load('Saved.'); }).catch(function (error) { status.textContent = error.message; }); }; });
   }
 
+  function resetEditor() {
+    state = { data: {}, loading: false };
+    root.replaceChildren();
+  }
+  document.addEventListener('identity:logout', resetEditor);
   function start() {
+    var uid = window.ipaceIdentityUser && window.ipaceIdentityUser.uid;
+    if (uid !== state.uid) resetEditor();
+    state.uid = uid;
     if (state.loading || !window.ipaceGetIdentityToken || root.querySelector('[data-story-detail]')) return;
     load();
   }

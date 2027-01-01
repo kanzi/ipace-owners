@@ -410,4 +410,48 @@ test('admin lookup loads once, keeps deleted records read-only and restores filt
   await load();
   await expect(page.getByText(/Page 2 of/)).toBeVisible();
   expect(Object.fromEntries(latest)).toMatchObject({page:'2',q:'search',status:'deleted',sort:'title',direction:'asc'});
+  await page.locator('[data-select="story-1"]').check();
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('identity:logout'));
+    (window as any).ipaceIdentityUser = {uid:'another'};
+    document.dispatchEvent(new Event('identity:login'));
+  });
+  await expect(page.getByText(/Page 1 of/)).toBeVisible();
+  await expect(page.locator('[data-select="story-1"]')).not.toBeChecked();
+  expect(Object.fromEntries(latest)).toMatchObject({page:'1',q:'',status:'',sort:'updatedAt',direction:'desc'});
+});
+
+test('editor drops unsaved edits and late responses across admin sessions', async ({page}) => {
+  await page.route('https://story.test/**', route => route.fulfill({contentType:'text/html',body:'<main data-admin-story-editor></main>'}));
+  await page.goto('https://story.test/?id=story');
+  await page.evaluate(() => {
+    const w = window as any;
+    w.ipaceIdentityUser = {uid:'first'};
+    w.ipaceGetIdentityToken = async () => w.ipaceIdentityUser.uid;
+    w.fetch = async (_url: string, options: any) => {
+      const title = options.headers.Authorization;
+      if (title === 'Bearer second') await new Promise(resolve => {w.release = resolve;});
+      return Response.json({stories:[{id:'story',title,status:'draft'}]});
+    };
+  });
+  await page.addScriptTag({path:path.resolve('src/assets/js/admin-member-story-edit.js')});
+  const title = page.locator('[name=title]');
+  await title.fill('Unsaved text');
+  await page.evaluate(() => {
+    (window as any).ipaceIdentityUser = {uid:'second'};
+    document.dispatchEvent(new Event('identity:login'));
+  });
+  await page.waitForFunction(() => !!(window as any).release);
+  await expect(title).toHaveCount(0);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('identity:logout'));
+    (window as any).ipaceIdentityUser = {uid:'third'};
+    document.dispatchEvent(new Event('identity:login'));
+  });
+  await expect(title).toHaveValue('Bearer third');
+  await page.evaluate(async () => {
+    (window as any).release();
+    await new Promise(resolve => setTimeout(resolve,0));
+  });
+  await expect(title).toHaveValue('Bearer third');
 });

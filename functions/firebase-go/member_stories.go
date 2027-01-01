@@ -981,8 +981,7 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 		}
 		visible := append([]memberStory(nil), filtered[start:end]...)
 		addStoryMediaURLs(r.Context(), visible, true)
-		impact, _ := loadStoryImpact(r.Context(), db, "")
-		writeJSON(w, 200, map[string]any{"stories": visible, "impact": impact, "promptVersion": storyPromptVersion, "page": page, "pageSize": pageSize, "total": len(filtered), "hasNext": end < len(filtered), "hasPrevious": page > 1 && start > 0})
+		writeJSON(w, 200, map[string]any{"stories": visible, "promptVersion": storyPromptVersion, "page": page, "pageSize": pageSize, "total": len(filtered), "hasNext": end < len(filtered), "hasPrevious": page > 1 && start > 0})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -1361,12 +1360,8 @@ func validStorySharePlatform(platform string) bool {
 func loadStoryImpact(ctx context.Context, db *firestore.Client, id string) (map[string]storyImpactSummary, error) {
 	impact := map[string]storyImpactSummary{}
 	readers := map[string]map[string]bool{}
-	events := db.Collection("storyImpactEvents").Query
-	submissions := db.Collection("joinSubmissions").Query
-	if id != "" {
-		events = events.Where("storyId", "==", id)
-		submissions = submissions.Where("attribution.storyId", "==", id)
-	}
+	events := db.Collection("storyImpactEvents").Where("storyId", "==", id)
+	submissions := db.Collection("joinSubmissions").Where("attribution.storyId", "==", id)
 	iter := events.Documents(ctx)
 	defer iter.Stop()
 	for {

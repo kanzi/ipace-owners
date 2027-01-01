@@ -5,22 +5,29 @@
   var state = { page: 1, pageSize: 20, selected: new Set(), data: {}, stories: [] };
   function esc(v) { var d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML.replace(/"/g, '&quot;'); }
   function api(options) {
+    var session = state;
     return window.ipaceGetIdentityToken().then(function (token) {
+      if (session !== state) throw new Error('Session changed');
       options = options || {};
       options.headers = Object.assign({ Authorization: 'Bearer ' + token }, options.headers || {});
       return fetch('/api/admin/stories' + (options.query || ''), options);
-    }).then(function (response) { return response.json().then(function (data) { if (!response.ok) throw new Error(data.error || 'Request failed'); return data; }); });
+    }).then(function (response) { return response.json().then(function (data) { if (session !== state) throw new Error('Session changed'); if (!response.ok) throw new Error(data.error || 'Request failed'); return data; }); });
   }
   // Keep search text out of URLs and restore only the current admin's tab.
   var listKey = 'admin-story-results';
   var requestNumber = 0;
-  document.addEventListener('identity:logout', function () {
+  function resetList() {
     requestNumber++;
+    state = { page: 1, pageSize: 20, selected: new Set(), data: {}, stories: [] };
+    root.replaceChildren();
     try { sessionStorage.removeItem(listKey); } catch { /* Storage is optional. */ }
-  });
+  }
+  document.addEventListener('identity:logout', resetList);
   function list() {
-    var request = ++requestNumber;
     var uid = window.ipaceIdentityUser && window.ipaceIdentityUser.uid;
+    if (state.uid && state.uid !== uid) resetList();
+    state.uid = uid;
+    var request = ++requestNumber;
     var filters = { q: '', status: '', sort: 'updatedAt', direction: 'desc' };
     if (root.querySelector('[name=q]')) {
       Object.keys(filters).forEach(function (name) { filters[name] = root.querySelector('[name=' + name + ']').value; });
