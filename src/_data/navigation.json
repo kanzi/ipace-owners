@@ -7,6 +7,11 @@
       "url": "/methodology/",
       "underHome": true
     },
+    {
+      "label": "Evidence dashboard",
+      "url": "/updates/dashboard-prototype/#public-evidence",
+      "underHome": true
+    },
     { "label": "FAQ", "url": "/faq/", "underHome": true },
     { "label": "Updates", "url": "/updates/" },
     {

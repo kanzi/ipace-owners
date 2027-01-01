@@ -26,6 +26,8 @@ records, names and vehicle identifiers are not published in the dashboard. The d
 owner-reported, self-selected and not a representative survey of the fleet. Repeat-reading
 change is not an annual degradation rate.
 
+<h2 id="public-evidence">Public evidence summary</h2>
+
 {% include "partials/live-soh-summary.njk" %}
 
 ## Help us build the evidence

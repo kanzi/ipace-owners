@@ -15,7 +15,7 @@ Create a small, maintainable Eleventy 3 site that can be deployed to Firebase Ho
 - Store shared partials in `src/_includes/partials/`.
 - Store global data in `src/_data/site.json` and `src/_data/navigation.json`.
 - Navigation data should include:
-  - Public: Home (About, FAQ and full-mode Evidence and Methodology), Updates, Owners’ stories when enabled, In the press and guest Join.
+  - Public: Home (About, FAQ, Evidence dashboard and Methodology), Updates, Owners’ stories when enabled, In the press and guest Join.
   - Member: My Account with Vehicles, Surveys, feature-gated My story and Sign out on desktop and mobile. `My Account` routes to the member account homepage;
     do not expose the signed-in email as a separate navigation action.
   - Admin: one claim-gated Admin action routes to `/admin/`; the dashboard links to the
@@ -91,6 +91,7 @@ Create a small, maintainable Eleventy 3 site that can be deployed to Firebase Ho
 Keep Home and My Account as direct links with separate accessible disclosure buttons.
 Use a red Sign out button with white text in both My Account menus.
 Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus to the
-button and leaves the mobile drawer open. Group About, FAQ and Methodology links
-under Home. Place Support (/support/) and the add/edit contact button with the other
+button and leaves the mobile drawer open. Group About, FAQ, Evidence dashboard and Methodology links
+under Home. In both modes link Evidence dashboard to the public summary at
+`/updates/dashboard-prototype/#public-evidence` on desktop and mobile. Keep detailed evidence admin-only. Place Support (/support/) and the add/edit contact button with the other
 Account actions. Keep support messages and replies as literal text, including URLs.

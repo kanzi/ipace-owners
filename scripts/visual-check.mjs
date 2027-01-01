@@ -609,6 +609,14 @@ async function checkPublicStoryCards(viewport, screenshotName) {
   if (mobile) await page.locator('#mobile-menu-toggle').click();
   const menu = page.locator(mobile ? '#mobile-nav' : '.site-nav');
   await expect(menu.getByRole('link', { name: 'Owners’ stories' })).toBeVisible();
+  const homeToggle = menu.getByRole('button', { name: 'Home menu' });
+  await homeToggle.focus();
+  await homeToggle.press('Enter');
+  const dashboard = menu.getByRole('link', { name: 'Evidence dashboard' });
+  await expect(dashboard).toBeVisible();
+  await expect(dashboard).toHaveAttribute('href', '/updates/dashboard-prototype/#public-evidence');
+  await page.screenshot({path: path.join(outputDir, 'home-menu-' + viewport.width + '.png')});
+  await homeToggle.press('Escape');
   if (mobile) await page.locator('#mobile-menu-toggle').click();
   await page.locator('.story-grid .card').first().waitFor({ state: 'visible' });
   await expect(page.getByRole('link', {name:'Owners’ stories RSS feed'})).toHaveAttribute('href', '/api/stories.xml');
