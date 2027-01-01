@@ -116,7 +116,10 @@ published on the evidence dashboard or used in reports and constructive engageme
 consumer bodies, or the media. We do not publish your legal or contact name, email address, registration,
 retained VIN characters, free-text notes, or documents without specific permission.
 When you submit a member experience with website permission, we publish the display name saved
-in your member preferences alongside it.
+in your member preferences alongside it. Our public stories RSS feed lists the published
+story title, link and publication date. It includes a short text excerpt only if you also
+gave permission for third-party use. No separate byline, attachments or private evidence
+metadata are included in the feed. A withdrawn story is removed from the feed, but feed readers may retain copies.
 
 For the September member survey, administrators may use Google Cloud's Vertex AI service to
 group optional comments by topic and sentiment alongside the outcomes each member selected.

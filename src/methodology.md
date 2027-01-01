@@ -1,6 +1,5 @@
 ---
 layout: page.njk
-fullModeOnly: true
 title: Evidence Methodology
 eyebrow: How We Work
 subtitle: "How data is collected, verified, and published."
@@ -63,7 +62,9 @@ excluded from public statistics are retained internally for review but not count
 
 ## What is published
 
-We publish summary figures on the homepage and in updates. While the dashboard is under review, only administrators can use it to explore the following figures.
+The [public evidence dashboard](/evidence-dashboard/) shows summary figures and counts by model year, record type and time to final fix. Each bar requires ten distinct contributing owners. One owner can log several Executive Office contacts. For faults with valid start and final fix dates, we count elapsed calendar days, including same-day fixes as zero. The figures exclude unresolved cases and cannot tell us how long a car was off the road or charge-limited.
+
+Administrators can review the following figures in more detail.
 
 - Aggregate counts and percentages
 - Registered-car and contributing-owner counts
@@ -78,10 +79,11 @@ vehicle support, parts delays, warranty cover, and disputes as private member da
 statistics for those fields, plus payment and goodwill statistics, will be added only after
 review, consent, moderation, and publication rules are implemented.
 
-All published data is anonymised. No individual entry, name, email, full VIN, or registration
-is published.
+Published aggregate evidence is anonymised. No individual entry, name, email, full VIN, or registration
+is published in the aggregate figures. Separately, [owners’ stories](/member-stories/) may be published
+with the member’s explicit website consent; they are not aggregate statistics.
 
-## What is not published
+## What is not published in aggregate evidence
 
 - Individual owner identities
 - Full VINs or registrations

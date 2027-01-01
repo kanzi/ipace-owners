@@ -1,23 +1,24 @@
 ---
 title: Evidence dashboard prototype published
 date: 2026-07-17
-summary: "The initial public evidence dashboard established the intended aggregate-data layout."
+summary: "Our July prototype has developed into a live, consent-filtered evidence dashboard. Learn what is available now and how members can contribute."
 layout: update.njk
-fullModeOnly: true
 eyebrow: Update
 ---
 
-We published a prototype evidence dashboard in July. Access is currently limited to administrators while we review the figures.
+In July 2026 we published a prototype showing how owner evidence might be presented. Its
+figures were illustrative, not measurements of the I-PACE fleet.
 
-The dashboard shows the intended layout and structure for how owner-submitted data will be
-presented, including:
+The [live evidence dashboard](/evidence-dashboard/) now shows registered cars by model year, service records, time to final fix and reported battery health.
 
-- Summary statistics (owners contributed, vehicles with HV work, SoH averages, recall rates)
-- Bar charts for SoH distribution, model year distribution, recall status, loan car provision
-- Warranty status breakdown (inside vs outside 8-year / 100,000-mile battery warranty)
+The detailed SoH distribution and mileage breakdowns remain restricted to administrators.
+See the [year in review](/updates/year-in-review-2026/) for more on the campaign.
 
-At publication these figures were illustrative. The dashboard has since been replaced with
-live consent-filtered aggregates for registered cars and State of Health measurements; it no
-longer displays sample percentages for data the forms do not collect.
+## Help us build the evidence
 
-[Read the methodology](/methodology/)
+[Register each of your cars](/member/submit-vehicle-data/) and add SoH readings and service
+and fault history through your [private vehicle workspace](/member/dashboard/).
+You can also [read owners’ stories](/member-stories/) to understand the human impact
+behind the figures. Published stories are separate, explicitly consented experiences.
+
+[Read the evidence methodology](/methodology/) for our approach, limitations and privacy safeguards.

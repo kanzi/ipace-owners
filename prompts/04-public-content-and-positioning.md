@@ -258,8 +258,8 @@ The public site should explain the group clearly, invite owners to participate, 
 The public presentation has two feature-flagged modes:
 
 - `launch` is the deployed default and focuses on recruitment. Its main navigation contains
-  Home with About and FAQ, Updates, enabled Owners’ stories, In the press and guest Join. Signed-in members see My Account.
-- `full` preserves Evidence, Methodology, technical homepage sections, and extended
+  Home with About, FAQ and Methodology, Updates, enabled Owners’ stories, In the press and guest Join. Signed-in members see My Account.
+- `full` preserves technical homepage sections and extended
   data-oriented calls to action. Reviewers can select it with `?site-mode=full`; the choice
   persists in session storage. `?site-mode=launch` restores launch mode.
 
@@ -292,9 +292,12 @@ Create or maintain:
   suitably anonymised evidence in the meeting. Use the bright, original, non-branded
   right-hand-drive electric-car road-trip image at `/images/jlr-client-care-september-hero.png` as
   the article hero; it must not imply JLR endorsement or display generated JLR branding.
-- Keep the Updates index and its navigation/footer links visible in launch mode. Launch-mode
-  visitors should see current operational updates, while historical posts marked
-  `fullModeOnly` remain hidden until full mode.
+- Retire the obsolete `fullModeOnly` page/post gate. Make all historical updates and the methodology
+  visible in both modes and include every public, indexable update in RSS. Retain the remaining
+  presentation-specific homepage, FAQ and Join content. Update the July prototype article to
+  distinguish its illustrative figures from the live public summary at `/evidence-dashboard/` and the separate admin view. Link the July article to the public dashboard.
+  Preserve original dates and clarify historical statements; use the existing live public SoH
+  summary component rather than static illustrative numbers. Do not expose admin aggregates.
 - Publish a site-launch update dated 18 July 2026 that explains joining, passwordless access,
   multiple vehicle registration, vehicle basics, SoH readings, service/fault timelines,
   My Data, and consent-filtered aggregate reporting. Remind owners who do not receive their
@@ -521,14 +524,23 @@ The 2 October JLR response update must direct members who contact the Executive 
 
 ## Public RSS feeds
 
-Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Offer RSS 2.0 links and HTML autodiscovery on Updates, In the press and Owners’ stories.
 Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
-Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+Exclude drafts and noindex posts, and include all published historical updates in both presentation modes. Firebase serves
 the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
 published articles as the public press API and links directly to publishers.
 Link this public feed from the admin press toolbar. Never include drafts, contacts,
 notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
 and UTC publication dates. No additional storage or sign-in is needed.
+
+GET `/api/stories.xml` shares the public catalogue’s published-story, website-consent and media-safety
+selection. It is available only under the anonymous `owners-stories: public` rule and never serves
+member-only previews. List published titles, canonical slug links, stable ID-based GUIDs and actual
+publication dates. Provide a plain, HTML-escaped first meaningful paragraph (at most 220 characters
+before an ellipsis) only where separate third-party publishing consent is recorded; otherwise use
+a generic invitation to read on-site. Never include a separate byline, media, signed URLs, private
+identifiers, evidence metadata or review notes. Use private no-store; withdrawal removes the item
+from future requests, although readers may retain copies.
 
 ## In the press
 

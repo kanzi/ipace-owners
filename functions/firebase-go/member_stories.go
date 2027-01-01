@@ -1204,7 +1204,13 @@ func PublicStories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	feed := strings.TrimRight(r.URL.Path, "/") == "/api/stories.xml"
 	if !featureEnabledForUser("owners-stories", nil) {
+		// Feeds are anonymous discovery endpoints, never member previews.
+		if feed {
+			http.NotFound(w, r)
+			return
+		}
 		user, err := memberFeaturesRequireUser(r.Context(), r)
 		if err != nil {
 			writeMemberAuthorizationError(w, err)
@@ -1214,13 +1220,35 @@ func PublicStories(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	db, err := firestoreClient(r.Context())
+	stories, err := publicStoryList(r.Context())
 	if err != nil {
 		writeJSON(w, 500, map[string]any{"error": "Could not load stories"})
 		return
 	}
+	stories = preparePublicStories(stories)
+	if feed {
+		writeStoriesFeed(w, stories)
+		return
+	}
+	addStoryMediaURLs(r.Context(), stories, false)
+	publicStories := make([]publicMemberStory, 0, len(stories))
+	for _, story := range stories {
+		publicStories = append(publicStories, publishedStoryView(story))
+	}
+	writeJSON(w, 200, map[string]any{"stories": publicStories})
+}
+
+// Both the catalogue and RSS recheck the same publication, consent and media
+// safety rules before returning any story. RSS never signs or exposes media.
+var publicStoryList = loadPublishedStories
+
+func loadPublishedStories(ctx context.Context) ([]memberStory, error) {
+	db, err := firestoreClient(ctx)
+	if err != nil {
+		return nil, err
+	}
 	stories := []memberStory{}
-	iter := db.Collection("memberStories").Where("status", "==", "published").Documents(r.Context())
+	iter := db.Collection("memberStories").Where("status", "==", "published").Documents(ctx)
 	defer iter.Stop()
 	for {
 		doc, e := iter.Next()
@@ -1228,21 +1256,31 @@ func PublicStories(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		if e != nil {
-			writeJSON(w, 500, map[string]any{"error": "Could not load stories"})
-			return
+			return nil, e
 		}
 		var story memberStory
-		if doc.DataTo(&story) == nil && preparePublicStory(&story) {
+		if doc.DataTo(&story) == nil {
 			stories = append(stories, story)
 		}
 	}
-	sort.Slice(stories, func(i, j int) bool { return stories[i].PublishedAt.After(stories[j].PublishedAt) })
-	addStoryMediaURLs(r.Context(), stories, false)
-	publicStories := make([]publicMemberStory, 0, len(stories))
+	return stories, nil
+}
+
+func preparePublicStories(stories []memberStory) []memberStory {
+	public := make([]memberStory, 0, len(stories))
 	for _, story := range stories {
-		publicStories = append(publicStories, publishedStoryView(story))
+		story.Media = append([]memberStoryMedia(nil), story.Media...)
+		if preparePublicStory(&story) {
+			public = append(public, story)
+		}
 	}
-	writeJSON(w, 200, map[string]any{"stories": publicStories})
+	sort.Slice(public, func(i, j int) bool {
+		if public[i].PublishedAt.Equal(public[j].PublishedAt) {
+			return public[i].ID < public[j].ID
+		}
+		return public[i].PublishedAt.After(public[j].PublishedAt)
+	})
+	return public
 }
 
 func publishedStoryView(story memberStory) publicMemberStory {

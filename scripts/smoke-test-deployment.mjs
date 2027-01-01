@@ -139,20 +139,23 @@ async function main() {
     throw new Error(`upsert-service-event unauthenticated returned ${eventUnauthenticated.status}, expected 401`);
   }
 
-  const publicStats = await fetch(url('/api/public-stats?v=7'));
+  const publicStats = await fetch(url('/api/public-stats?v=8'));
   if (!publicStats.ok) {
     throw new Error(`public-stats returned ${publicStats.status}, expected 200`);
   }
   const publicStatsData = await publicStats.json();
-  if (publicStatsData.schemaVersion !== 7) {
-    throw new Error(`public-stats returned schema ${publicStatsData.schemaVersion}, expected 7`);
+  if (publicStatsData.schemaVersion !== 8) {
+    throw new Error(`public-stats returned schema ${publicStatsData.schemaVersion}, expected 8`);
   }
   if (!Number.isFinite(publicStatsData.joinedOwners)) {
     throw new Error('public-stats did not return a numeric joinedOwners aggregate');
   }
 
-  for (const key of ['modalReportedSoh', 'sohByMileage', 'sohByModelYear', 'sohByModelYearAndMileage']) {
+  for (const key of ['serviceTypes', 'faultFixTimes', 'modelYearDistribution', 'modalReportedSoh', 'sohByMileage', 'sohByModelYear', 'sohByModelYearAndMileage']) {
     if (!Array.isArray(publicStatsData[key])) throw new Error(`public-stats missing ${key} array`);
+  }
+  if (publicStatsData.sohDistribution?.length !== 0 || publicStatsData.sohByMileage.length || publicStatsData.sohByModelYearAndMileage.length) {
+    throw new Error('Public statistics exposed restricted evidence breakdowns');
   }
   if (publicStatsData.vehiclesWithSoh > 0 && !Number.isFinite(publicStatsData.medianReportedSoh)) {
     throw new Error('public-stats did not return the median for eligible readings');

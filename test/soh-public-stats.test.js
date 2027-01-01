@@ -22,7 +22,7 @@ test('member UI appends authenticated SoH readings to owned vehicles', function 
 
 test('homepage and evidence dashboard load real public aggregate statistics', function () {
   const home = read('src/index.njk');
-  const dashboard = read('src/evidence-dashboard.njk');
+  const dashboard = read('src/admin/evidence-dashboard.njk');
   const wreath = read('src/_includes/partials/racing-wreath.njk');
   const stats = read('src/assets/js/public-stats.js');
   const css = read('src/assets/css/site.css');
@@ -55,7 +55,7 @@ test('homepage and evidence dashboard load real public aggregate statistics', fu
   assert.match(dashboard, /data-public-stat="serviceEventsLogged"/);
   assert.match(dashboard, /data-public-distribution="soh"/);
   assert.doesNotMatch(dashboard, /Illustrative data|Sample data|Placeholder data/);
-  assert.match(stats, /fetch\('\/api\/public-stats\?v=7'\)/);
+  assert.match(stats, /fetch\('\/api\/public-stats\?v=8'\)/);
   assert.match(stats, /displayedCharacters = count\.toLocaleString\('en-GB'\)\.length/);
   assert.match(stats, /displayedCharacters >= 6 \? 'large' : displayedCharacters >= 5 \? 'five' : displayedCharacters >= 4 \? 'four'/);
 
@@ -67,14 +67,14 @@ test('homepage and evidence dashboard load real public aggregate statistics', fu
 });
 
 test('evidence dashboard is only linked from Admin and requires verification in either site mode', () => {
-  const dashboard = read('src/evidence-dashboard.njk');
+  const dashboard = read('src/admin/evidence-dashboard.njk');
   assert.match(dashboard, /noindex: true/);
   assert.match(dashboard, /eleventyExcludeFromCollections: true/);
   assert.match(dashboard, /data-admin-container data-admin-evidence/);
   assert.match(dashboard, /data-admin-content hidden/);
   assert.doesNotMatch(dashboard, /fullModeOnly|data-public-stats/);
-  assert.match(read('src/admin/index.njk'), /href="\/evidence-dashboard\/"/);
+  assert.match(read('src/admin/index.njk'), /href="\/admin\/evidence-dashboard\/"/);
   for (const file of ['src/index.njk', 'src/_data/navigation.json', 'src/member/submit-vehicle-data.njk', 'src/methodology.md', 'src/_includes/partials/live-soh-summary.njk']) {
-    assert.doesNotMatch(read(file), /\/evidence-dashboard\//);
+    assert.doesNotMatch(read(file), /\/admin\/evidence-dashboard\//);
   }
 });
