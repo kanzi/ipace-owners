@@ -18,7 +18,7 @@ Build a member-experience workflow that turns personal experience into consented
 - Preserve the draft ID after its first save and reuse completed uploads on retry; prevent concurrent saves while retaining form fields in the final request, and include newly uploaded media IDs in the final save. Upload media directly to a private Cloud Storage bucket through short-lived, authenticated signed URLs. Verify size and content type before promoting a pending upload.
 - The dedicated staging upload test saves one private draft with website, truthfulness and media-copyright confirmations recorded, so an administrator can manually exercise approval and publication. The test itself must never submit or publish that draft.
 - Require confirmation that the account is truthful to the member's knowledge and that they own or may supply uploaded media.
-- Record separate, versioned permission for publication on this website and for third-party social, press or publisher use.
+- Record separate, versioned permission for publication on this website and for third-party social, press or publisher use. Explain that website publication includes title/link/date catalogue metadata in the public RSS feed; only separate third-party consent permits a short text excerpt in RSS. Do not treat website-only consent as approval to syndicate story prose.
 
 ## Review and publication
 
@@ -72,6 +72,15 @@ canonical or og:url that would collapse shared links to the catalogue. Never bak
 member content or temporary media URLs into this HTML. Set the browser title after
 matching a published story. Show a link back to the catalogue for unavailable stories.
 Check both paths before JavaScript in deployment smoke tests.
+
+Offer RSS 2.0 at `/api/stories.xml` with a visible catalogue link and HTML autodiscovery.
+Only when the owners-stories rule is public, load the same publication-safe records as the
+public catalogue; never authenticate a feed request or sign media. Emit title, canonical slug link,
+stable full-ID story URL as GUID and actual publication time. Use generic on-site invitation text
+for website-only consent, or a short escaped first meaningful paragraph for third-party-consented
+stories. Exclude every draft, archive, withdrawn, deleted, unconsented, malformed-media or
+otherwise non-public record. No bylines, original filenames, media references, contact details,
+private evidence or review information. Set private no-store and document reader-side caching.
 
 ## Security and infrastructure
 

@@ -92,24 +92,25 @@ test('launch navigation and complete routes are marked declaratively', function 
   assert.equal(site.defaultMode, 'launch');
   assert.deepEqual(
     navigation.public.filter(function (item) { return item.launchVisible === false; }).map(function (item) { return item.label; }),
-    ['Methodology']
+    []
   );
   assert.equal(navigation.public.some(function (item) { return item.label === 'Owners’ stories' && item.url === '/member-stories/'; }), true);
   assert.match(base, /data-site-mode="\{\{ site\.defaultMode or 'launch' \}\}"/);
   assert.match(base, /:root:not\(\[data-site-mode="full"\]\)\s+\[data-site-mode-only="full"\]/);
   assert.match(base, /script src="\/assets\/js\/site-mode\.js"/);
-  assert.match(base, /This section is not part of the public launch/);
+  assert.doesNotMatch(base, /This section is not part of the public launch/);
   assert.match(css, /:root:not\(\[data-site-mode="full"\]\)\s+\[data-site-mode-only="full"\]/);
   assert.match(css, /:root\[data-site-mode="full"\]\s+\[data-site-mode-only="launch"\]/);
 });
 
-test('launch mode exposes the current site update while hiding historical full-mode posts', function () {
+test('launch mode exposes both current and historical public updates', function () {
   var updatesIndex = fs.readFileSync(path.join(repoRoot, 'src/updates.njk'), 'utf8');
   var launchUpdate = fs.readFileSync(path.join(repoRoot, 'src/updates/site-launch.md'), 'utf8');
   var footer = fs.readFileSync(path.join(repoRoot, 'src/_includes/partials/footer.njk'), 'utf8');
 
   assert.doesNotMatch(updatesIndex, /fullModeOnly: true/);
-  assert.match(updatesIndex, /post\.data\.fullModeOnly.*data-site-mode-only="full"/);
+  assert.doesNotMatch(updatesIndex, /fullModeOnly|data-site-mode-only/);
+  assert.doesNotMatch(footer, /data-site-mode-only="full"[^>]*><a href="\/methodology\/"/);
   assert.match(footer, /<li><a href="\/updates\/"/);
   assert.match(launchUpdate, /Register each of your I-PACEs/);
   assert.match(launchUpdate, /State of Health readings/);

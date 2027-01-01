@@ -146,7 +146,7 @@ func routeAPI(w http.ResponseWriter, r *http.Request) {
 		pressAPI(w, r, false)
 	case "/api/admin/press":
 		pressAPI(w, r, true)
-	case "/api/stories":
+	case "/api/stories", "/api/stories.xml":
 		PublicStories(w, r)
 	case "/api/story-event":
 		StoryEvent(w, r)

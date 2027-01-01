@@ -11,7 +11,7 @@ eleventyExcludeFromCollections: true
     <description>News and updates from the I-PACE Owners Advocacy Group.</description>
     <language>en-GB</language>
     {% for post in collections.updates %}
-    {% if post.url and not post.data.draft and not post.data.noindex and (not post.data.fullModeOnly or site.defaultMode == "full") %}
+    {% if post.url and not post.data.draft and not post.data.noindex %}
     <item>
       <title>{{ post.data.title | escape }}</title>
       <link>{{ site.url }}{{ post.url | escape }}</link>

@@ -115,7 +115,8 @@ async function verifyStoryUpload(page: Page) {
   if (await vehicle.count() && !await vehicle.inputValue()) await vehicle.selectOption({ index: 1 });
   const editor = root.locator('[data-story-editor]');
   await editor.fill(marker + '\n\n' + body);
-  await root.getByLabel('Publish this experience and selected media on this website.').check();
+  // Interact with the named permission; its explanatory copy may evolve separately.
+  await root.locator('input[name="websiteConsent"][type="checkbox"]').check();
   await root.getByLabel('I own, or have permission to supply, uploaded media.').check();
   await root.getByLabel('This is true to the best of my knowledge.').check();
   await root.locator('#story-media').setInputFiles([

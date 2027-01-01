@@ -324,6 +324,7 @@ vehicle creation and vehicle editing. Keep United Kingdom as the default.
 | `GET/POST /api/admin/stories` | Admin claim | Review, edit, manually analyse, approve and publish stories with versioned permissions and revisions; filter deleted experiences and soft-delete individual stories after typed confirmation. |
 | `GET /api/admin/members` | Admin claim | Search by name, email, registration, expertise, preferences and story activity. |
 | `GET /api/stories` | Allowed `owners-stories` role | Enforce the owners-stories rule before returning published story fields, evidence summaries and expiring signed media URLs; public permits anonymous viewing, and responses use private no-store. |
+| `GET /api/stories.xml` | Anonymous public feature only | RSS 2.0 using the same publication, consent and media-safety checks; title/link/date metadata, stable ID GUID, excerpt only with third-party consent; no signing or private fields. |
 | `POST /api/story-event` | Public | Record consent-gated pseudonymous view, engagement, CTA and share-link click events for a published story, including a validated platform identifier. |
 | `GET /api/admin/authorize` | Admin claim | Verify access to an admin page and return only `{ "authorized": true }` with `Cache-Control: private, no-store`; never use the review-data route as a generic gate. |
 | `GET /api/admin-data` | Admin claim | Return Join and vehicle review records. |
@@ -353,7 +354,7 @@ vehicle creation and vehicle editing. Keep United Kingdom as the default.
 | `POST /api/admin/instagram-generate` | Admin claim | Reserve an idempotent job and start one billable eight-second 9:16 Veo operation after exact `GENERATE VIDEO` confirmation. |
 | `POST /api/admin/instagram-generation-status` | Admin claim | Poll the Vertex operation, extend only for 15-second jobs, promote the 8- or 15-second master, and return an expiring delivery path. |
 | `GET/HEAD /api/instagram-media/**` | Expiring bearer path | Validate a constant-time token hash and expiry, then range-stream the private master without exposing its GCS URI. |
-| `GET /api/admin/evidence` | Admin | Admin-only `/evidence-dashboard/` linked from Admin. Private, no-store aggregate dashboard including distributions and mileage cohorts. Public v7 returns empty arrays for these fields. |
+| `GET /api/admin/evidence` | Admin | Admin-only `/admin/evidence-dashboard/` linked from Admin. Private, no-store. Public `/evidence-dashboard/` uses v8 aggregates only. |
 | `GET /api/public-stats` | Public | Return the anonymised aggregate schema below with five-minute public caching and last-valid-snapshot fallback. |
 | `GET /api/survey-participation` | Public | Return `{responses, generatedAt}` for the fixed published September survey only, with 60-second caching; errors are generic 503/no-store and query parameters cannot select another survey. |
 
@@ -441,14 +442,14 @@ keys where applicable, and `{ status, verificationLevel }` review metadata. Pres
   day counts, ownership keys, timestamps, and review metadata.
 - Member snapshots contain `identityUserId`, `email`, `generatedAt`, `joinRecords[]`,
   `vehicleRecords[]`, `batteryReadings[]`, and `serviceEvents[]`.
-- Public statistics currently use `schemaVersion: 7` and contain `generatedAt`, `joinedOwners`,
+- Public statistics currently use `schemaVersion: 8` and contain `generatedAt`, `joinedOwners`,
   `registeredMembers`,
   `ownersContributed`, `vehiclesRegistered`, `vehiclesWithSoh`, `sohReadings`,
   `serviceEventsLogged`,
   `vehiclesWithRepeatSoh`, optional `averageReportedSoh`, optional `averageSohChange`,
   optional `medianReportedSoh`, `modalReportedSoh` (all tied repeated values, empty when none),
   `sohModeCount` (zero if no mode), and `{ label, count }[]` arrays for `sohDistribution` and
-  `modelYearDistribution`. Include `sohByMileage`, `sohByModelYear`, and
+  `modelYearDistribution`, `serviceTypes` and `faultFixTimes`. Only publish bars with at least ten distinct contributing owners. Keep the unfiltered year counts private and use stored `publicModelYears` to project the public year array. The public SoH distribution, mileage and combined arrays stay empty. Include `sohByMileage`, `sohByModelYear`, and
   `sohByModelYearAndMileage` arrays of `{ label, count, averageReportedSoh, medianReportedSoh,
   approxMedianAgeYears? }`; use exactly one latest eligible reading per car, measurement mileage,
   approximate age from model year and measurement year, and omit cohorts under ten cars.
@@ -917,14 +918,23 @@ Show the H572 Journey Calculator link next to Vehicles on Account for all signed
 
 ## Public RSS feeds
 
-Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Offer RSS 2.0 links and HTML autodiscovery on Updates, In the press and Owners’ stories.
 Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
-Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+Exclude drafts and noindex posts, and include all published historical updates in both presentation modes. Firebase serves
 the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
 published articles as the public press API and links directly to publishers.
 Link this public feed from the admin press toolbar. Never include drafts, contacts,
 notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
 and UTC publication dates. No additional storage or sign-in is needed.
+
+GET `/api/stories.xml` shares the public catalogue’s published-story, website-consent and media-safety
+selection. It is available only under the anonymous `owners-stories: public` rule and never serves
+member-only previews. List published titles, canonical slug links, stable ID-based GUIDs and actual
+publication dates. Provide a plain, HTML-escaped first meaningful paragraph (at most 220 characters
+before an ellipsis) only where separate third-party publishing consent is recorded; otherwise use
+a generic invitation to read on-site. Never include a separate byline, media, signed URLs, private
+identifiers, evidence metadata or review notes. Use private no-store; withdrawal removes the item
+from future requests, although readers may retain copies.
 
 ## In the press
 
@@ -1059,7 +1069,7 @@ email is triggered by role approval or deployment.
 Keep Home and My Account as direct links with separate accessible disclosure buttons.
 Use a red Sign out button with white text in both My Account menus.
 Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus to the
-button and leaves the mobile drawer open. Group About, FAQ and full-mode evidence links
+button and leaves the mobile drawer open. Group About, FAQ and Methodology links
 under Home. Place Support (/support/) and the add/edit contact button with the other
 Account actions. Keep support messages and replies as literal text, including URLs.
 

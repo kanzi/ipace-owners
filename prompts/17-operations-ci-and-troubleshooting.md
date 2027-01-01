@@ -649,6 +649,7 @@ reference; its table parts are not used as an input when creating exports.
   that issue Cloud Storage signed URLs. The deployment workflow must not grant
   IAM roles; no private signing key is stored or passed to the Function.
 
+- Locate the website publication checkbox by its stable `websiteConsent` field name and checkbox type. Verify website consent on the saved private draft independently of the explanatory label.
 - The optional staging story upload journey uses `PLAYWRIGHT_STORY_E2E_ENABLED` alongside `PLAYWRIGHT_AUTH_E2E_ENABLED` and the same dedicated registered test member. Read the staging flag inside the authentication job. The upload runs as a separate step after a successful magic-link check, requires the member's name, display name and feature access, and creates a synthetic test vehicle if the dedicated member has none. It matches “Automated staging private media draft” by both title and Draft status, ignores records in review, waits for the saved list badge, verifies a real MP4 upload and signed retrieval, and never retains browser traces. Detached test objects remain in the versioned story bucket and need periodic cleanup.
 
 - Staging mail uses `contact@stage.ipace-owners.org` for both sender and reply-to; the domain is verified for sending only, so replies are not expected to be delivered. Production continues using its own contact address.
