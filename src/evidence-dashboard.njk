@@ -1,110 +1,48 @@
 ---
 layout: base.njk
-title: Evidence Dashboard
-description: "Administrator review of consented I-PACE vehicle and battery health statistics."
-noindex: true
-adminNavigation: true
-adminBreadcrumb: Evidence Dashboard
-eleventyExcludeFromCollections: true
+title: Evidence dashboard
+description: "Live I-PACE owner evidence on registered cars, service and fault records, Executive Office contacts, time to final fix and reported battery health."
 date: Last Modified
 ---
+<header class="page-header page-header--compact"><div class="container container--narrow">
+<h1 class="page-header__title">Evidence dashboard</h1>
+</div></header>
+<div class="section section--sm"><div class="container container--narrow stack">
+{% macro metric(key, label, format = "") %}
+<div class="stat-card"><span class="stat-card__value" data-public-stat="{{ key }}"{% if format %} data-public-stat-format="{{ format }}"{% endif %}>Loading</span><span class="stat-card__label">{{ label }}</span></div>
+{% endmacro %}
+<section class="public-evidence stack" data-public-stats aria-labelledby="public-evidence">
+<h2 id="public-evidence">Owner evidence</h2>
+<p>These figures come from owners who agreed to anonymised analysis. Their experiences may differ from those of the wider I-PACE fleet.</p>
+<p class="text-muted" data-public-generated-at data-public-stats-status>Loading latest update time…</p>
+<div class="evidence-totals">
+{{ metric("ownersContributed", "Contributing owners") }}
+{{ metric("vehiclesRegistered", "Registered cars") }}
+{{ metric("serviceEventsLogged", "Service and fault records") }}
+{{ metric("sohReadings", "Eligible SoH readings") }}
+</div>
+<p>Each bar includes records from at least ten owners. Smaller groups are omitted, so the bars may not add up to the totals.</p>
+<h3>Registered cars by model year</h3>
+<div class="bar-chart" data-public-distribution="model-year">Loading…</div>
+<h3>Service and fault records by type</h3>
+<p>Each Executive Office entry represents a contact logged by a member. One owner may have recorded several contacts.</p>
+<div class="bar-chart" data-public-distribution="service-types">Loading…</div>
+<h3>Time from fault to final fix</h3>
+<p>Each bar counts faults with both dates recorded. Open faults are excluded. A car may have been driveable during this period.</p>
+<div class="bar-chart" data-public-distribution="fault-fix">Loading…</div>
+<h3>Reported battery health</h3>
+<p>Each car contributes its latest eligible State of Health (SoH) reading to these figures.</p>
+<div class="evidence-totals">
+{{ metric("vehiclesWithSoh", "Cars with eligible readings") }}
+{{ metric("averageReportedSoh", "Mean SoH", "percent") }}
+{{ metric("medianReportedSoh", "Median SoH", "percent-precise") }}
+{{ metric("modalReportedSoh", "Most frequent SoH", "mode") }}
+</div>
+<p class="text-muted">When values tie for the most frequent reading, we show them all. <a href="/methodology/">How we calculate these figures</a></p>
+</section>
 
-{% from "partials/auth-login-gate.njk" import authLoginGate %}
-
-<div class="page-header page-header--compact"><div class="container">
-  <h1 class="page-header__title">Evidence Dashboard</h1>
-  <p class="page-header__subtitle">Live, consent-filtered owner evidence for review.</p>
-</div></div>
-<div class="section section--sm"><div class="container" data-admin-container data-admin-evidence>
-  {{ authLoginGate("evidence-email", "Sign in required", "Sign in with your administrator account to review the evidence.", "admin", false) }}
-  <div class="auth-gate" data-admin-only-gate hidden>
-    <h2>Access restricted</h2>
-    <p>This dashboard is for group administrators only.</p>
-  </div>
-  <div class="auth-content" data-admin-content hidden>
-    <div class="cluster" style="margin-bottom: var(--space-6);">
-      <a class="btn btn--secondary" href="/admin/">← Back to dashboard</a>
-      <a href="/methodology/">Methodology</a>
-      <span class="text-muted" data-public-generated-at></span>
-    </div>
-    <h2>Owner evidence</h2>
-    <p>Only owners who consent to anonymised analysis are included. Their self-reported data may differ from the wider I-PACE fleet. Detailed distributions and cohorts are visible to administrators only; selected public summaries appear on the homepage.</p>
-    <div class="grid grid--3" style="margin-bottom: var(--space-10);">
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="ownersContributed">Loading</span>
-        <span class="stat-card__label">Owners contributed data</span>
-        <span class="stat-card__note">Distinct contributors with registered cars</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="vehiclesRegistered">Loading</span>
-        <span class="stat-card__label">Cars registered</span>
-        <span class="stat-card__note">Included in the analysis</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="averageReportedSoh" data-public-stat-format="percent">Loading</span>
-        <span class="stat-card__label">Mean latest reported SoH</span>
-        <span class="stat-card__note">One latest reading per car</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="medianReportedSoh" data-public-stat-format="percent-precise">Loading</span>
-        <span class="stat-card__label">Median latest reported SoH</span>
-        <span class="stat-card__note">Middle value of latest readings</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="modalReportedSoh" data-public-stat-format="mode">Loading</span>
-        <span class="stat-card__label">Mode of latest reported SoH</span>
-        <span class="stat-card__note">Most frequently reported value(s); <span data-public-stat="sohModeCount">loading</span> cars per repeated mode</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="vehiclesWithSoh">Loading</span>
-        <span class="stat-card__label">Cars with eligible SoH readings</span>
-        <span class="stat-card__note">Denominator for mean, median and mode</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="sohReadings">Loading</span>
-        <span class="stat-card__label">SoH readings collected</span>
-        <span class="stat-card__note">All eligible measurements</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="serviceEventsLogged">Loading</span>
-        <span class="stat-card__label">Service &amp; fault records logged</span>
-        <span class="stat-card__note">Count of eligible private service and fault records</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="vehiclesWithRepeatSoh">Loading</span>
-        <span class="stat-card__label">Cars with repeat SoH readings</span>
-        <span class="stat-card__note">Available for degradation analysis</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-card__value" data-public-stat="averageSohChange" data-public-stat-format="change">Loading</span>
-        <span class="stat-card__label">Average reported SoH change</span>
-        <span class="stat-card__note">First to latest repeat reading</span>
-      </div>
-    </div>
-
-    <h2 style="margin-bottom: var(--space-6);">Battery health and model years</h2>
-    <div class="grid" style="margin-bottom: var(--space-10);">
-      <div class="chart-panel">
-        <h3 class="chart-panel__title">Latest State of Health by car</h3>
-        <div class="bar-chart" data-public-distribution="soh" aria-live="polite">
-          <p class="text-muted">Loading collected data...</p>
-        </div>
-      </div>
-      <div class="chart-panel">
-        <h3 class="chart-panel__title">Registered cars by model year</h3>
-        <div class="bar-chart" data-public-distribution="model-year" aria-live="polite">
-          <p class="text-muted">Loading collected data...</p>
-        </div>
-      </div>
-    </div>
-
-    <h2 style="margin-bottom: var(--space-6);">Battery health by mileage and model year</h2>
-    <p>We use each car’s latest eligible reading and the mileage in miles at that measurement. We omit groups with fewer than 10 cars. We estimate age from the measurement year and model year, and show it only when at least 10 estimates are available. Differences between groups do not tell us how fast an individual battery ages.</p>
-    <div class="grid" style="margin-bottom: var(--space-10);">
-      <div class="chart-panel"><h3 class="chart-panel__title">By mileage at measurement</h3><div data-public-cohorts="sohByMileage" aria-live="polite">Loading collected data...</div></div>
-      <div class="chart-panel"><h3 class="chart-panel__title">By model year</h3><div data-public-cohorts="sohByModelYear" aria-live="polite">Loading collected data...</div></div>
-      <div class="chart-panel"><h3 class="chart-panel__title">By model year and mileage together</h3><div data-public-cohorts="sohByModelYearAndMileage" aria-live="polite">Loading collected data...</div></div>
-    </div>
-
-  </div>
+<div class="cluster">
+<a class="btn btn--primary" href="/member/dashboard/">Add your vehicle records</a>
+<a class="btn btn--secondary" href="/join/">Join the group</a>
+</div>
 </div></div>

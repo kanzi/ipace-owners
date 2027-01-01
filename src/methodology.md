@@ -62,7 +62,9 @@ excluded from public statistics are retained internally for review but not count
 
 ## What is published
 
-We publish summary figures on the homepage and in updates. While the dashboard is under review, only administrators can use the detailed dashboard to explore the following figures. Public summaries exclude the detailed distributions and mileage cohorts.
+The [public evidence dashboard](/evidence-dashboard/) shows summary figures and counts by model year, record type and time to final fix. Each bar requires ten distinct contributing owners. One owner can log several Executive Office contacts. For faults with valid start and final fix dates, we count elapsed calendar days, including same-day fixes as zero. The figures exclude unresolved cases and cannot tell us how long a car was off the road or charge-limited.
+
+Administrators can review the following figures in more detail.
 
 - Aggregate counts and percentages
 - Registered-car and contributing-owner counts

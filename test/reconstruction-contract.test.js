@@ -47,6 +47,7 @@ test('clean-room route inventory maps to source pages and Hosting redirects', fu
     ['/privacy/', 'src/privacy.md'],
     ['/terms/', 'src/terms.md'],
     ['/methodology/', 'src/methodology.md'],
+    ['/admin/evidence-dashboard/', 'src/admin/evidence-dashboard.njk'],
     ['/evidence-dashboard/', 'src/evidence-dashboard.njk'],
     ['/updates/', 'src/updates.njk'],
     ['/member/dashboard/', 'src/member/dashboard.njk'],
@@ -122,9 +123,9 @@ test('clean-room API and Firestore inventories match implemented handlers', func
     assert.ok(contract.includes(`\`${collection}\``), `clean-room contract omits ${collection}`);
   }
 
-  assert.match(goSource, /const publicStatsSchemaVersion = 7/);
-  assert.match(contract, /`schemaVersion: 7`/);
-  assert.match(read('src/assets/js/public-stats.js'), /\/api\/public-stats\?v=7/);
+  assert.match(goSource, /const publicStatsSchemaVersion = 8/);
+  assert.match(contract, /`schemaVersion: 8`/);
+  assert.match(read('src/assets/js/public-stats.js'), /\/api\/public-stats\?v=8/);
   assert.doesNotMatch(contract, /JSON\/form|rate-limiting behaviour described/);
 });
 

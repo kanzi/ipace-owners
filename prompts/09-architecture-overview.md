@@ -205,7 +205,7 @@ shows a survey notice unless a survey is open or upcoming.
 | `POST /api/admin/instagram-generation-status` | `AdminInstagramGenerationStatus` | Admin | Poll the job, extend only on request, promote the 8- or 15-second master, and issue a short-lived review path. |
 | `GET/HEAD /api/instagram-media/**` | `InstagramGeneratedMedia` | Expiring bearer path | Range-stream a private completed master after constant-time token and expiry validation. |
 | `GET /api/admin/evidence` |  `serveStats` | Admin | Private, no-store aggregate dashboard including distributions and mileage cohorts. Public v7 returns empty arrays for these fields. |
-| `GET /api/public-stats` | `PublicStats` | No | Return the generated anonymised aggregate snapshot. |
+| `GET /api/public-stats` | `PublicStats` | No | Serve schema 8 at `/evidence-dashboard/` with ten-owner minimum per model year, record type and fault-duration bar. Keep SoH distribution and mileage breakdowns on `/admin/evidence-dashboard/` only. |
 | `GET /api/survey-participation` | `SurveyParticipation` | No | Return only the fixed published September survey response total; cache for 60 seconds, never expose answers or identities. |
 | `GET /api/public-survey-results` | `PublicSurveyResults` | No | Return only the explicitly published, closed October next-steps survey's aggregate counts; never expose individual responses or free text. |
 

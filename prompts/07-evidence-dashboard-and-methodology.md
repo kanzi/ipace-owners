@@ -12,7 +12,8 @@ illustrative figures as real data.
 - Align introductory paragraphs with both edges of the statistics and chart grids on desktop and mobile. Keep the usual reading width elsewhere.
 
 - Present anonymised aggregate statistics only.
-- The admin-only Evidence Dashboard at `/evidence-dashboard/` uses `GET /api/admin/evidence` with a verified Firebase admin token and private, no-store responses. Link it only from Admin. Keep mileage, combined cohorts and distributions as empty arrays on the public v7 endpoint. Retain totals and model-year estimates for public summaries and the journey calculator.
+- Link Home to `/evidence-dashboard/` in both modes. Public v8 shows totals, latest SoH summaries and model-year, service-type and fault-duration counts only for bars with ten distinct consented owners. Count Executive Office contact records individually. Group valid fault-to-final-fix intervals in calendar days (0–6, 7–27, 28–89, 90+). Never infer downtime or charge-cap duration. Keep the SoH distribution, mileage and combined cohorts empty on the public endpoint. Retain model-year SoH estimates for the calculator.
+- Link `/admin/evidence-dashboard/` only from Admin. Require verified Firebase admin access for `GET /api/admin/evidence` and private, no-store responses.
 - Show only metrics supported by fields currently collected. Use a clear "Not collected"
   state where a value has no eligible observations, and do not render sample percentages.
 - Include owners contributing data, cars registered, cars with eligible SoH, latest reported SoH

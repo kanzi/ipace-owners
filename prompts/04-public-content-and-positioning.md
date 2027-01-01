@@ -295,7 +295,7 @@ Create or maintain:
 - Retire the obsolete `fullModeOnly` page/post gate. Make all historical updates and the methodology
   visible in both modes and include every public, indexable update in RSS. Retain the remaining
   presentation-specific homepage, FAQ and Join content. Update the July prototype article to
-  distinguish its illustrative figures from today’s live admin-only dashboard and public summaries.
+  distinguish its illustrative figures from the live public summary at `/evidence-dashboard/` and the separate admin view. Link the July article to the public dashboard.
   Preserve original dates and clarify historical statements; use the existing live public SoH
   summary component rather than static illustrative numbers. Do not expose admin aggregates.
 - Publish a site-launch update dated 18 July 2026 that explains joining, passwordless access,

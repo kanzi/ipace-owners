@@ -272,3 +272,44 @@ func TestEvidenceDashboardProjection(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicEvidenceBars(t *testing.T) {
+	var vehicles []vehicleRecord
+	var events []serviceEventRecord
+	for _, id := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"} {
+		vehicles = append(vehicles, vehicleRecord{ID: id, IdentityUserID: id, UserEmailHash: id, Vehicle: vehicleDetails{ModelYear: "2020"}})
+		events = append(events, serviceEventRecord{VehicleID: id, EventType: "executive-office-contact"})
+		for _, date := range []string{"2026-01-07", "2026-01-08", "2026-01-29", "2026-04-01", "", "2025-12-30", "2030-01-01"} {
+			events = append(events, serviceEventRecord{VehicleID: id, EventType: "fault", OccurredAt: "2026-01-01", FinalFixAt: date})
+		}
+	}
+	events = append(events, events[0], serviceEventRecord{VehicleID: "a", EventType: "executive-office-contact", Review: reviewRecord{Status: "excluded"}})
+	consent := map[string]bool{}
+	for i, v := range vehicles[:10] {
+		consent[v.UserEmailHash] = true
+		snapshot := aggregatePublicStats(vehicles, nil, events, consent, 0, 0, time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC))
+		w := httptest.NewRecorder()
+		writeEvidenceSnapshot(w, snapshot, false)
+		var got publicStatsSnapshot
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if len(got.SOHDistribution) != 0 || got.PublicModelYears != nil {
+			t.Fatal("private fields exposed")
+		}
+		if i < 9 {
+			if len(got.ModelYearDistribution)+len(got.ServiceTypes)+len(got.FaultFixTimes) != 0 {
+				t.Fatal("small group published")
+			}
+			continue
+		}
+		if len(got.ModelYearDistribution) != 1 || got.ModelYearDistribution[0].Count != 10 || len(got.ServiceTypes) != 2 || got.ServiceTypes[0].Label != "Executive Office" || got.ServiceTypes[0].Count != 11 || len(got.FaultFixTimes) != 4 {
+			t.Fatalf("unexpected bars: %+v", got)
+		}
+		for _, b := range got.FaultFixTimes {
+			if b.Count != 10 {
+				t.Errorf("wrong fault band: %+v", b)
+			}
+		}
+	}
+}

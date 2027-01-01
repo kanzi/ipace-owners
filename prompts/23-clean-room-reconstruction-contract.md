@@ -354,7 +354,7 @@ vehicle creation and vehicle editing. Keep United Kingdom as the default.
 | `POST /api/admin/instagram-generate` | Admin claim | Reserve an idempotent job and start one billable eight-second 9:16 Veo operation after exact `GENERATE VIDEO` confirmation. |
 | `POST /api/admin/instagram-generation-status` | Admin claim | Poll the Vertex operation, extend only for 15-second jobs, promote the 8- or 15-second master, and return an expiring delivery path. |
 | `GET/HEAD /api/instagram-media/**` | Expiring bearer path | Validate a constant-time token hash and expiry, then range-stream the private master without exposing its GCS URI. |
-| `GET /api/admin/evidence` | Admin | Admin-only `/evidence-dashboard/` linked from Admin. Private, no-store aggregate dashboard including distributions and mileage cohorts. Public v7 returns empty arrays for these fields. |
+| `GET /api/admin/evidence` | Admin | Admin-only `/admin/evidence-dashboard/` linked from Admin. Private, no-store. Public `/evidence-dashboard/` uses v8 aggregates only. |
 | `GET /api/public-stats` | Public | Return the anonymised aggregate schema below with five-minute public caching and last-valid-snapshot fallback. |
 | `GET /api/survey-participation` | Public | Return `{responses, generatedAt}` for the fixed published September survey only, with 60-second caching; errors are generic 503/no-store and query parameters cannot select another survey. |
 
@@ -442,14 +442,14 @@ keys where applicable, and `{ status, verificationLevel }` review metadata. Pres
   day counts, ownership keys, timestamps, and review metadata.
 - Member snapshots contain `identityUserId`, `email`, `generatedAt`, `joinRecords[]`,
   `vehicleRecords[]`, `batteryReadings[]`, and `serviceEvents[]`.
-- Public statistics currently use `schemaVersion: 7` and contain `generatedAt`, `joinedOwners`,
+- Public statistics currently use `schemaVersion: 8` and contain `generatedAt`, `joinedOwners`,
   `registeredMembers`,
   `ownersContributed`, `vehiclesRegistered`, `vehiclesWithSoh`, `sohReadings`,
   `serviceEventsLogged`,
   `vehiclesWithRepeatSoh`, optional `averageReportedSoh`, optional `averageSohChange`,
   optional `medianReportedSoh`, `modalReportedSoh` (all tied repeated values, empty when none),
   `sohModeCount` (zero if no mode), and `{ label, count }[]` arrays for `sohDistribution` and
-  `modelYearDistribution`. Include `sohByMileage`, `sohByModelYear`, and
+  `modelYearDistribution`, `serviceTypes` and `faultFixTimes`. Only publish bars with at least ten distinct contributing owners. Keep the unfiltered year counts private and use stored `publicModelYears` to project the public year array. The public SoH distribution, mileage and combined arrays stay empty. Include `sohByMileage`, `sohByModelYear`, and
   `sohByModelYearAndMileage` arrays of `{ label, count, averageReportedSoh, medianReportedSoh,
   approxMedianAgeYears? }`; use exactly one latest eligible reading per car, measurement mileage,
   approximate age from model year and measurement year, and omit cohorts under ten cars.

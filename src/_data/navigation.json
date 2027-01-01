@@ -9,7 +9,7 @@
     },
     {
       "label": "Evidence dashboard",
-      "url": "/updates/dashboard-prototype/#public-evidence",
+      "url": "/evidence-dashboard/",
       "underHome": true
     },
     { "label": "FAQ", "url": "/faq/", "underHome": true },

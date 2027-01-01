@@ -16,7 +16,7 @@ import (
 	"google.golang.org/api/iterator"
 )
 
-const publicStatsSchemaVersion = 7
+const publicStatsSchemaVersion = 8
 
 type firebaseAuthUserIterator interface {
 	Next() (*auth.ExportedUserRecord, error)
@@ -78,7 +78,7 @@ func serveStats(w http.ResponseWriter, r *http.Request, admin bool) {
 	writeEvidenceSnapshot(w, snapshot, admin)
 }
 
-// Keep the v7 array fields and the model-year estimates used by the member calculator.
+// Keep the existing array fields and the model-year estimates used by the member calculator.
 // Filter only the outgoing copy, never the snapshot used by the admin dashboard.
 func writeEvidenceSnapshot(w http.ResponseWriter, snapshot publicStatsSnapshot, admin bool) {
 	if !admin {
@@ -86,8 +86,9 @@ func writeEvidenceSnapshot(w http.ResponseWriter, snapshot publicStatsSnapshot, 
 		snapshot.SOHByMileage = []publicSOHCohort{}
 		snapshot.SOHByModelYearAndMileage = []publicSOHCohort{}
 		snapshot.SOHDistribution = []publicDistributionBucket{}
-		snapshot.ModelYearDistribution = []publicDistributionBucket{}
+		snapshot.ModelYearDistribution = append([]publicDistributionBucket{}, snapshot.PublicModelYears...)
 	}
+	snapshot.PublicModelYears = nil
 	writeJSON(w, http.StatusOK, snapshot)
 }
 
@@ -184,10 +185,41 @@ func refreshRegisteredMemberCount(ctx context.Context, snapshot publicStatsSnaps
 	return snapshot, true
 }
 
+// Count records but require distinct contributors before publishing each bar.
+type evidenceBars map[string]*evidenceBar
+type evidenceBar struct {
+	count  int
+	owners map[string]bool
+}
+
+func (bars evidenceBars) add(label, owner string) {
+	if owner == "" || label == "" {
+		return
+	}
+	if bars[label] == nil {
+		bars[label] = &evidenceBar{owners: map[string]bool{}}
+	}
+	bars[label].count++
+	bars[label].owners[owner] = true
+}
+
+func (bars evidenceBars) publish(labels []string) []publicDistributionBucket {
+	result := []publicDistributionBucket{}
+	for _, label := range labels {
+		if bar := bars[label]; bar != nil && len(bar.owners) >= 10 {
+			result = append(result, publicDistributionBucket{Label: label, Count: bar.count})
+		}
+	}
+	return result
+}
+
 func aggregatePublicStats(vehicles []vehicleRecord, readings []batteryReadingRecord, serviceEvents []serviceEventRecord, consented map[string]bool, joinedOwners int, registeredMembers int, generatedAt time.Time) publicStatsSnapshot {
 	filteredVehicles := map[string]vehicleRecord{}
 	owners := map[string]bool{}
 	modelYears := map[string]int{}
+	yearsByOwner, serviceTypes, fixTimes := evidenceBars{}, evidenceBars{}, evidenceBars{}
+	serviceLabels := map[string]string{"executive-office-contact": "Executive Office", "fault": "Fault", "repair": "Repair", "service": "Service", "recall": "Recall", "inspection": "Inspection", "other": "Other"}
+	bands := []string{"0–6 days", "7–27 days", "28–89 days", "90+ days"}
 	for _, vehicle := range vehicles {
 		if vehicle.Review.Status == "excluded" || recordDeleted(vehicle.Review) || !consented[vehicle.UserEmailHash] {
 			continue
@@ -196,6 +228,7 @@ func aggregatePublicStats(vehicles []vehicleRecord, readings []batteryReadingRec
 		owners[vehicle.IdentityUserID] = true
 		if vehicle.Vehicle.ModelYear != "" {
 			modelYears[vehicle.Vehicle.ModelYear]++
+			yearsByOwner.add(cleanEnum(vehicle.Vehicle.ModelYear, modelYearValues), vehicle.IdentityUserID)
 		}
 	}
 
@@ -218,8 +251,17 @@ func aggregatePublicStats(vehicles []vehicleRecord, readings []batteryReadingRec
 
 	serviceEventCount := 0
 	for _, event := range serviceEvents {
-		if _, ok := filteredVehicles[event.VehicleID]; ok && event.Review.Status != "excluded" && !recordDeleted(event.Review) {
+		if vehicle, ok := filteredVehicles[event.VehicleID]; ok && event.Review.Status != "excluded" && !recordDeleted(event.Review) {
 			serviceEventCount++
+			serviceTypes.add(serviceLabels[event.EventType], vehicle.IdentityUserID)
+			if event.EventType == "fault" {
+				days := serviceEventResolutionDays(event.OccurredAt, event.FinalFixAt)
+				if days == nil || event.FinalFixAt > generatedAt.UTC().Format(time.DateOnly) {
+					continue
+				}
+				band := sort.SearchInts([]int{6, 27, 89}, *days)
+				fixTimes.add(bands[band], vehicle.IdentityUserID)
+			}
 		}
 	}
 
@@ -280,6 +322,9 @@ func aggregatePublicStats(vehicles []vehicleRecord, readings []batteryReadingRec
 		VehiclesWithSOH:          len(byVehicle),
 		SOHReadings:              readingCount,
 		ServiceEventsLogged:      serviceEventCount,
+		PublicModelYears:         yearsByOwner.publish(modelYearValues),
+		ServiceTypes:             serviceTypes.publish([]string{"Executive Office", "Fault", "Repair", "Service", "Recall", "Inspection", "Other"}),
+		FaultFixTimes:            fixTimes.publish(bands),
 		VehiclesWithRepeatSOH:    repeatVehicles,
 		AverageReportedSOH:       averageRounded(latestValues),
 		MedianReportedSOH:        medianSOH(latestValues),

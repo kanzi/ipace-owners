@@ -38,7 +38,7 @@ const expectedAdminDestinations = [
   '/admin/support/',
   '/admin/members/',
   '/admin/stats/',
-  '/evidence-dashboard/',
+  '/admin/evidence-dashboard/',
   '/admin/member-stories/',
   '/admin/press/',
   '/admin/outreach/',
@@ -614,7 +614,7 @@ async function checkPublicStoryCards(viewport, screenshotName) {
   await homeToggle.press('Enter');
   const dashboard = menu.getByRole('link', { name: 'Evidence dashboard' });
   await expect(dashboard).toBeVisible();
-  await expect(dashboard).toHaveAttribute('href', '/updates/dashboard-prototype/#public-evidence');
+  await expect(dashboard).toHaveAttribute('href', '/evidence-dashboard/');
   await page.screenshot({path: path.join(outputDir, 'home-menu-' + viewport.width + '.png')});
   await homeToggle.press('Escape');
   if (mobile) await page.locator('#mobile-menu-toggle').click();
@@ -1554,9 +1554,9 @@ async function checkPublicContentPage(url, heading, viewport, screenshotName) {
 
 async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMemberCta = false, publicStatsOverrides = {}, expectedJoinedCountSize = '') {
   const page = await browser.newPage({ viewport });
-  const isEvidence = url.startsWith('/evidence-dashboard/');
+  const isEvidence = url.startsWith('/admin/evidence-dashboard/');
   let authorized = false;
-  await page.route(isEvidence ? '**/api/admin/evidence' : '**/api/public-stats?v=7', (route) => {
+  await page.route(isEvidence ? '**/api/admin/evidence' : '**/api/public-stats?v=8', (route) => {
     if (isEvidence) {
       assert.equal(route.request().headers().authorization, 'Bearer visual-token');
       if (!authorized) return route.fulfill({status:403, json:{}});
@@ -1564,7 +1564,7 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
     return route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify(Object.assign({
-      schemaVersion: 7,
+      schemaVersion: 8,
       generatedAt: '2026-07-29T09:30:00Z',
       joinedOwners: 429,
       registeredMembers: 401,
@@ -1588,6 +1588,8 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
         { label: '70-79.9%', count: 28 },
         { label: 'Below 70%', count: 5 }
       ],
+      serviceTypes: [{label:'Executive Office',count:33},{label:'Fault',count:85}],
+      faultFixTimes: [{label:'7–27 days',count:18},{label:'90+ days',count:12}],
       modelYearDistribution: [
         { label: '2019', count: 92 },
         { label: '2020', count: 118 },
@@ -1674,8 +1676,12 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
     await page.close();
     return;
   }
-  if (url.startsWith('/updates/dashboard-prototype/')) {
-    await expect(page.getByRole('heading', { level: 1, name: 'Evidence dashboard prototype published' })).toBeVisible();
+  if (url.startsWith('/evidence-dashboard/')) {
+    await expect(page.getByRole('heading', { level: 1, name: 'Evidence dashboard' })).toBeVisible();
+    await expect(page.locator('[data-public-distribution="model-year"]')).toContainText('2020');
+    await expect(page.locator('[data-public-distribution="service-types"]')).toContainText('Executive Office');
+    await expect(page.locator('[data-public-distribution="fault-fix"]')).toContainText('90+ days');
+    await expect(page.locator('[data-public-distribution="soh"]')).toHaveCount(0);
     await expect(page.locator('[data-public-stat="vehiclesWithSoh"]')).toHaveText('196');
     await expect(page.locator('[data-public-stat="medianReportedSoh"]')).toHaveText('89.5%');
     await expect(page.locator('[data-public-stat="modalReportedSoh"]')).toHaveText('90%, 92%');
@@ -1718,7 +1724,7 @@ async function checkPublicEvidenceCounters(url, viewport, screenshotName, showMe
   assert.equal(await page.locator('[data-public-stat="vehiclesRegistered"]').first().textContent(), '1,042');
   assert.equal(await page.locator('[data-public-stat="sohReadings"]').first().textContent(), '634');
   assert.equal(await page.locator('[data-public-stat="serviceEventsLogged"]').first().textContent(), '148');
-  if (url.startsWith('/evidence-dashboard/')) {
+  if (url.startsWith('/admin/evidence-dashboard/')) {
     assert.equal(await page.locator('[data-public-stat="medianReportedSoh"]').textContent(), '89.5%');
     assert.equal(await page.locator('[data-public-stat="modalReportedSoh"]').textContent(), '90%, 92%');
     assert.match(await page.locator('[data-public-cohorts="sohByModelYearAndMileage"]').textContent(), /2020 · 50,000–74,999 miles/);
@@ -2661,15 +2667,15 @@ try {
     for (const width of [390, 1440]) {
       const viewport = {width, height: 900};
       await checkPublicContentPage('/updates/', 'Updates', viewport, 'all-updates-' + width + '.png');
-      await checkPublicEvidenceCounters('/updates/dashboard-prototype/', viewport, 'evidence-history-' + width + '.png');
+      await checkPublicEvidenceCounters('/evidence-dashboard/', viewport, 'public-evidence-' + width + '.png');
       await checkPublicContentPage('/methodology/', 'Evidence Methodology', viewport, 'methodology-' + width + '.png');
       await checkPublicStoryCards(viewport, 'stories-rss-' + width + '.png');
-      await checkPublicEvidenceCounters('/evidence-dashboard/', viewport, 'admin-evidence-' + width + '.png');
+      await checkPublicEvidenceCounters('/admin/evidence-dashboard/', viewport, 'admin-evidence-' + width + '.png');
     }
   } else if (process.env.VISUAL_FOCUS === 'evidence') {
     await checkAdminDashboard();
-    await checkPublicEvidenceCounters('/evidence-dashboard/', {width:1440,height:1000}, 'evidence-dashboard-desktop.png');
-    await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', {width:390,height:844}, 'evidence-dashboard-mobile.png');
+    await checkPublicEvidenceCounters('/admin/evidence-dashboard/', {width:1440,height:1000}, 'evidence-dashboard-desktop.png');
+    await checkPublicEvidenceCounters('/admin/evidence-dashboard/?site-mode=full', {width:390,height:844}, 'evidence-dashboard-mobile.png');
   } else if (process.env.VISUAL_FOCUS === 'mail') {
     for (const width of [390, 1440]) {
       const viewport = { width, height: width === 390 ? 844 : 1000 };
@@ -2791,7 +2797,7 @@ try {
       await checkPublicContentPage('/updates/member-data-export/', 'Export your member and vehicle data', { width: 390, height: 844 }, 'member-export-update-mobile.png');
       for (const width of [390, 1440]) {
         const viewport = {width, height: 900};
-        await checkPublicEvidenceCounters('/updates/dashboard-prototype/', viewport, 'evidence-history-' + width + '.png');
+        await checkPublicEvidenceCounters('/evidence-dashboard/', viewport, 'public-evidence-' + width + '.png');
         await checkPublicContentPage('/methodology/', 'Evidence Methodology', viewport, 'methodology-' + width + '.png');
         await checkPublicStoryCards(viewport, 'stories-rss-' + width + '.png');
       }
@@ -2807,8 +2813,8 @@ try {
       await checkPublicEvidenceCounters('/', { width: 320, height: 700 }, 'public-evidence-member-cta-narrow-mobile.png', true);
       await checkPublicEvidenceCounters('/', { width: 412, height: 915 }, 'public-evidence-member-cta-android-15.png', true);
       await checkPublicEvidenceCounters('/', { width: 490, height: 874 }, 'public-evidence-member-cta-firefox-android.png', true);
-      await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 1440, height: 1000 }, 'evidence-dashboard-desktop.png');
-      await checkPublicEvidenceCounters('/evidence-dashboard/?site-mode=full', { width: 390, height: 844 }, 'evidence-dashboard-mobile.png');
+      await checkPublicEvidenceCounters('/admin/evidence-dashboard/?site-mode=full', { width: 1440, height: 1000 }, 'evidence-dashboard-desktop.png');
+      await checkPublicEvidenceCounters('/admin/evidence-dashboard/?site-mode=full', { width: 390, height: 844 }, 'evidence-dashboard-mobile.png');
       await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 390, height: 844 }, 'journey-soh-article-mobile.png');
       await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 804, height: 1000 }, 'journey-soh-article-split-pane.png');
       await checkPublicEvidenceCounters('/updates/90-percent-charge-limit/?site-mode=full', { width: 1440, height: 1000 }, 'journey-soh-article-desktop.png');

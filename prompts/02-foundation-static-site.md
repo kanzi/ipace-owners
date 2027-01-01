@@ -93,5 +93,5 @@ Use a red Sign out button with white text in both My Account menus.
 Open groups on desktop mouse hover, click, tap or keyboard. Escape returns focus to the
 button and leaves the mobile drawer open. Group About, FAQ, Evidence dashboard and Methodology links
 under Home. In both modes link Evidence dashboard to the public summary at
-`/updates/dashboard-prototype/#public-evidence` on desktop and mobile. Keep detailed evidence admin-only. Place Support (/support/) and the add/edit contact button with the other
+`/evidence-dashboard/` on desktop and mobile. Keep detailed evidence admin-only. Place Support (/support/) and the add/edit contact button with the other
 Account actions. Keep support messages and replies as literal text, including URLs.

@@ -38,7 +38,7 @@
   function renderDistribution(container, buckets) {
     if (!container) return;
     if (!buckets || !buckets.some(function (bucket) { return bucket.count > 0; })) {
-      container.innerHTML = '<p class="text-muted">No data collected yet.</p>';
+      container.textContent = container.closest('.public-evidence') ? 'No groups meet the publication threshold yet.' : 'No data collected yet.';
       return;
     }
     var max = Math.max.apply(null, buckets.map(function (bucket) { return bucket.count; }));
@@ -98,12 +98,14 @@
     });
     renderDistribution(root.querySelector('[data-public-distribution="soh"]'), data.sohDistribution);
     renderDistribution(root.querySelector('[data-public-distribution="model-year"]'), data.modelYearDistribution);
+    renderDistribution(root.querySelector('[data-public-distribution="service-types"]'), data.serviceTypes);
+    renderDistribution(root.querySelector('[data-public-distribution="fault-fix"]'), data.faultFixTimes);
     root.querySelectorAll('[data-public-cohorts]').forEach(function (container) {
       renderCohorts(container, data[container.getAttribute('data-public-cohorts')]);
     });
   }
 
-  fetch('/api/public-stats?v=7')
+  fetch('/api/public-stats?v=8')
     .then(function (response) {
       if (!response.ok) throw new Error('Public statistics returned ' + response.status);
       return response.json();

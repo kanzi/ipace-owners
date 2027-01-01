@@ -225,7 +225,7 @@
     function loadHealthSuggestion() {
       if (hasReading || healthRequested) return;
       healthRequested = true;
-      fetch('/api/public-stats?v=7', {credentials:'omit', referrerPolicy:'no-referrer'})
+      fetch('/api/public-stats?v=8', {credentials:'omit', referrerPolicy:'no-referrer'})
         .then(function (response) {
           if (!response.ok) throw new Error('Public statistics unavailable');
           return response.json();

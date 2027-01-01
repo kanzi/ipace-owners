@@ -271,6 +271,9 @@ type publicStatsSnapshot struct {
 	SOHByModelYearAndMileage []publicSOHCohort          `json:"sohByModelYearAndMileage"`
 	AverageSOHChange         *float64                   `json:"averageSohChange,omitempty"`
 	SOHDistribution          []publicDistributionBucket `json:"sohDistribution"`
+	PublicModelYears         []publicDistributionBucket `json:"publicModelYears,omitempty"`
+	ServiceTypes             []publicDistributionBucket `json:"serviceTypes"`
+	FaultFixTimes            []publicDistributionBucket `json:"faultFixTimes"`
 	ModelYearDistribution    []publicDistributionBucket `json:"modelYearDistribution"`
 }
 
