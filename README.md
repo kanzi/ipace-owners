@@ -258,7 +258,8 @@ src/
       story-renderer.js    # Shared public and editor story rendering
       public-member-stories.js # Published story rendering and consented impact events
       press.js            # Public press coverage and admin editor
-      admin-member-stories.js # Admin editorial, AI analysis and publication workflow
+      admin-member-stories.js # Paged admin list and bulk actions
+      admin-member-story-edit.js # Admin editorial, AI analysis and publication workflow
       admin-member-search.js # Server-backed member lookup
       multistep-form.js  # Multi-step form controller
       outreach-assistant.js # Facebook search-link and reply helper; no automation
@@ -967,7 +968,7 @@ behind the single Go `Api` Cloud Function:
   A committed fictional workbook demonstrates the production export format without exposing
   member data. Regenerate it after workbook-layout changes with
   `cd functions/firebase-go && GENERATE_MEMBER_EXPORT_SAMPLE=1 go test ./... -run '^TestGeneratePublicSampleWorkbook$' -count=1`.
-- `member/stories` provides the Member experiences editor and saves drafts and consented submissions linked to records owned by the member. Member-authored stories use the account's display-name preference; contact and legal names remain private.
+- `member/stories` lists member experiences. `member/stories/edit` provides the editor and saves drafts and consented submissions linked to records owned by the member. Member-authored stories use the account's display-name preference; contact and legal names remain private.
   `member/story-upload` and `member/story-upload-complete` provide bounded direct uploads to
   private storage; `member/story-withdraw` removes publication permissions immediately.
 - `admin/members` provides server-backed member search. `admin/stories` provides editorial review,
@@ -1131,7 +1132,8 @@ the deployment value to enable lookup; without it, manual entry works.
 - `story-renderer.js` — shared safe Markdown and media rendering for published stories and editor previews
 - `public-member-stories.js` — published stories and consented impact measurement
 - `press.js` — public press coverage and private editorial and outreach tools
-- `admin-member-stories.js` — admin editing, manual AI analysis, approval and publication
+- `admin-member-stories.js` — admin story list and bulk actions
+- `admin-member-story-edit.js` — admin editing, manual AI analysis, approval and publication
 - `admin-member-search.js` — server-backed member search by identity, vehicle and preferences
 - `admin-traces.js` — admin request references and bug reporting
 - `admin-feature-testers.js` — administrator approval of opted-in preview testers
@@ -1675,3 +1677,11 @@ motion text as needed. Keep paint and trim optional. Eleventy exposes the core t
 `src/_data/ipaceAppearance.js` for the editable **Add I-PACE details** button. Insert it
 once on request and leave existing drafts alone. Include all six sections in the
 `ipace-ev400-reference` media prompt record. Never include the private source photographs.
+
+### Dedicated story editors
+
+Keep `/member/stories/` and `/admin/member-stories/` as lists. Open member drafts at
+`/member/stories/edit/?id=<uuid>` and admin review at `/admin/member-stories/edit/?id=<story-id>`.
+Use the existing member and admin APIs and access rules. The claim-protected
+`GET /api/admin/stories?id=<story-id>` reads one story and its matching impact events
+and attributed registrations. Allow read-only inspection of deleted records. See prompt 21 for retry and media handling.

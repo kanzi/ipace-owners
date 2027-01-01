@@ -11,6 +11,24 @@ import (
 	"time"
 )
 
+func TestValidStoryUUID(t *testing.T) {
+	tests := []struct {
+		id    string
+		valid bool
+	}{
+		{"0f8fad5b-d9cb-469f-a165-70867728950e", true},
+		{"0f8fad5b-d9cb-469f-a165-70867728950E", true},
+		{"story-123", false},
+		{"0f8fad5b-d9cb-169f-a165-70867728950e", false},
+		{"0f8fad5b-d9cb-469f-7165-70867728950e", false},
+	}
+	for _, test := range tests {
+		if got := validStoryUUID(test.id); got != test.valid {
+			t.Errorf("validStoryUUID(%q) = %v, want %v", test.id, got, test.valid)
+		}
+	}
+}
+
 func TestStoryMediaBucketUsesDedicatedBucketOnly(t *testing.T) {
 	t.Setenv("MEMBER_STORY_MEDIA_BUCKET", "")
 	t.Setenv("CAMPAIGN_MEDIA_BUCKET", "campaign-media")
@@ -367,5 +385,66 @@ func TestPublicStoryMarkdownNeverUsesPrivateCaptions(t *testing.T) {
 		if _, ok := publicStoryMarkdown(body, labels); ok {
 			t.Fatal("unsafe or malformed media reference was accepted")
 		}
+	}
+}
+
+type memoryStoryStore map[string]memberStory
+
+func (m memoryStoryStore) newID() string { return "generated" }
+func (m memoryStoryStore) read(id string) (memberStory, time.Time, error) {
+	s, ok := m[id]
+	if !ok {
+		return s, time.Time{}, errStoryNotFound
+	}
+	return s, s.UpdatedAt, nil
+}
+func (m memoryStoryStore) create(s memberStory) error {
+	if _, exists := m[s.ID]; exists {
+		return errors.New("already exists")
+	}
+	m[s.ID] = s
+	return nil
+}
+func (m memoryStoryStore) update(s memberStory, version time.Time) error {
+	if old, ok := m[s.ID]; !ok || !old.UpdatedAt.Equal(version) {
+		return errors.New("wrong version")
+	}
+	m[s.ID] = s
+	return nil
+}
+
+func TestMemberStoryRetryPersistence(t *testing.T) {
+	store := memoryStoryStore{}
+	const id = "0f8fad5b-d9cb-469f-a165-70867728950e"
+	save := func(key, uid, body string, want int) {
+		t.Helper()
+		w := httptest.NewRecorder()
+		persistMemberStory(w, memberStory{ID: key, IdentityUserID: uid, Status: "draft", BodyMarkdown: body, UpdatedAt: time.Now().UTC()}, storySaveRequest{}, store)
+		if w.Code != want {
+			t.Fatalf("save %q: %d %s", key, w.Code, w.Body.String())
+		}
+	}
+	save(id, "owner", "First save", 200)
+	first := store[id]
+	if first.ID != id || first.CreatedAt.IsZero() {
+		t.Fatal("missing requested document")
+	}
+	save(id, "owner", "Retry", 200)
+	retry := store[id]
+	if len(store) != 1 || retry.BodyMarkdown != "Retry" || !retry.CreatedAt.Equal(first.CreatedAt) || len(retry.Revisions) != 1 {
+		t.Fatal("retry did not update original document")
+	}
+	save("not-a-uuid", "owner", "Invalid", 400)
+	save(id, "other", "Wrong owner", 403)
+	if len(store) != 1 || store[id].BodyMarkdown != "Retry" || store[id].IdentityUserID != "owner" {
+		t.Fatal("rejected save changed storage")
+	}
+}
+
+func TestAdminStoryLookupRequiresAdmin(t *testing.T) {
+	w := httptest.NewRecorder()
+	AdminStories(w, httptest.NewRequest(http.MethodGet, "/api/admin/stories?id=story-1", nil))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated detail returned %d", w.Code)
 	}
 }

@@ -445,22 +445,26 @@ async function checkMemberStories(viewport, screenshotName) {
     ]
   }) }));
   await page.goto(baseURL + '/member/stories/', { waitUntil: 'networkidle' });
-  await page.evaluate(() => {
-    window.ipaceGetIdentityToken = async () => 'visual-member-token';
-    document.querySelectorAll('[data-auth-content]').forEach((element) => { element.hidden = false; });
-    document.querySelectorAll('[data-auth-pending], [data-auth-login-gate], .cookie-notice').forEach((element) => { element.hidden = true; });
-    document.dispatchEvent(new CustomEvent('identity:login'));
-  });
-  await page.locator('[data-new-story]').waitFor({ state: 'attached' });
-  await page.evaluate(() => {
-    document.querySelectorAll('[data-auth-content]').forEach((element) => { element.hidden = false; });
-    document.querySelectorAll('[data-auth-pending], [data-auth-login-gate], .cookie-notice').forEach((element) => { element.hidden = true; });
-  });
+  async function revealMember() {
+    await page.evaluate(() => {
+      window.ipaceGetIdentityToken = async () => 'visual-member-token';
+      document.dispatchEvent(new CustomEvent('identity:login'));
+    });
+    await page.locator('[data-new-story], [data-story-form]').waitFor({ state: 'attached' });
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-auth-content]').forEach((element) => { element.hidden = false; });
+      document.querySelectorAll('[data-auth-pending], [data-auth-login-gate], .cookie-notice').forEach((element) => { element.hidden = true; });
+    });
+  }
+  await revealMember();
   await page.getByRole('button', { name: 'Write a new experience' }).waitFor({ state: 'visible' });
   assert.equal(await page.getByText('Published 28/10/2026').count(), 1);
   assert.equal(await page.getByRole('link', { name: 'View published experience' }).getAttribute('href'), '/member-stories/published-experience/');
   await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-list.png')), fullPage: true });
   await page.getByRole('button', { name: 'Write a new experience' }).click();
+  await page.waitForURL(/\/member\/stories\/edit\/\?id=/);
+  await revealMember();
+  await expect(page.locator('[data-story-form]')).toHaveAttribute('data-story-id', new URL(page.url()).searchParams.get('id'));
   await page.locator('[data-story-form]').waitFor({ state: 'visible' });
   await page.locator('[name="vehicleId"]').selectOption('vehicle-1', { force: true });
   await page.locator('#story-media').setInputFiles([
@@ -487,7 +491,11 @@ async function checkMemberStories(viewport, screenshotName) {
   await page.getByRole('button', { name: 'Close preview' }).click();
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Back to experiences' }).click();
+  await page.waitForURL('**/member/stories/');
+  await revealMember();
   await page.getByRole('button', { name: 'Edit' }).click();
+  await page.waitForURL('**/member/stories/edit/?id=story-1');
+  await revealMember();
   const insertImage = page.getByRole('button', { name: 'Insert image' });
   await insertImage.waitFor({ state: 'visible' });
   await insertImage.click();
@@ -499,7 +507,7 @@ async function checkAdminMemberStories(viewport, screenshotName) {
   const page = await browser.newPage({ viewport });
   await page.route('**/api/admin/stories**', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({
     promptVersion: 'member-story-editor-v1', impact: { 'story-1': { readers: 42, views: 57, engaged: 31, ctas: 9, shares: 6, registrations: 3, sharePlatforms: { facebook: 3, instagram: 2, copy: 1 } } }, stories: [{
-      id: 'story-1', title: 'Three modules and still waiting', bodyMarkdown: 'My I-PACE needed three battery modules replaced. One replacement later failed again.', displayName: 'Alex Owner', contactName: 'Alex Owner', contactEmail: 'alex@example.com', status: 'submitted',
+      id: 'story-1', title: 'Three modules and still waiting', bodyMarkdown: 'My I-PACE needed three battery modules replaced. One replacement later failed again.', displayName: 'Alex Owner', contactName: 'Alex Owner', contactEmail: 'alex@example.com', status: 'submitted', updatedAt: '2026-10-28T14:00:00Z',
       consent: { website: true, thirdParty: true, copyright: true, truthful: true }, evidence: { vehicleLabel: 'AB12 CDE', serviceEventCount: 3, sohReadingCount: 2 }, media: [{ id: 'photo-1', name: 'battery-module.jpg', contentType: 'image/jpeg', url: '/images/jlr-response-october-2026-hero.jpg' }], memberMessage: 'Please clarify the date of the repeat failure.',
       analysis: { promptVersion: 'member-story-editor-v1', sentiment: 'frustrated', keywords: ['battery modules', 'repeat failure'], grammar: ['No corrections suggested.'], structure: ['Clarify the dates if known.'], claims: ['Three modules were replaced.'], privacyFlags: [] }
     }], page: 1, pageSize: 20, total: 1, hasNext: false, hasPrevious: false
@@ -510,7 +518,22 @@ async function checkAdminMemberStories(viewport, screenshotName) {
     document.dispatchEvent(new CustomEvent('identity:login'));
   });
   await revealAdminState(page);
-  await page.locator('[data-open="story-1"]').first().waitFor({ state: 'visible' });
+  await page.getByRole('link', {name:'Open editorial page'}).first().waitFor({ state: 'visible' });
+  assert.ok(await page.locator('.admin-story-row p').first().evaluate(element => element.clientWidth >= 140));
+  await expect(page.locator('.admin-story-filters label').filter({hasText:'Sort direction'})).toBeVisible();
+  const bounds = await page.locator('.admin-story-filters input, .admin-story-filters select, [data-refresh]').evaluateAll(
+    controls => controls.map(control => control.getBoundingClientRect().toJSON())
+  );
+  assert.equal(bounds.length, 5);
+  for (const box of bounds) {
+    if (viewport.width >= 1024) {
+      assert.equal(box.bottom, bounds[0].bottom);
+      assert.equal(box.top, bounds[0].top);
+    } else if (viewport.width < 672) {
+      assert.equal(box.width, bounds[0].width);
+      assert.ok(box.right <= viewport.width);
+    }
+  }
   await page.locator('[data-select="story-1"]').check();
   assert.equal(await page.getByRole('button', { name: 'Approve selected' }).isEnabled(), true);
   await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-list.png')), fullPage: true });
@@ -518,7 +541,13 @@ async function checkAdminMemberStories(viewport, screenshotName) {
   await page.locator('[data-confirm-bulk-delete]').waitFor({ state: 'visible' });
   await page.screenshot({ path: path.join(outputDir, screenshotName.replace('.png', '-bulk-delete.png')), fullPage: true });
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await page.locator('[data-open="story-1"]').first().click();
+  await page.getByRole('link', {name:'Open editorial page'}).first().click();
+  await page.waitForURL('**/admin/member-stories/edit/?id=story-1');
+  await page.evaluate(() => {
+    window.ipaceGetIdentityToken = async () => 'visual-admin-token';
+    document.dispatchEvent(new CustomEvent('identity:login'));
+  });
+  await revealAdminState(page);
   await page.getByRole('button', { name: 'Run AI analysis' }).waitFor({ state: 'visible' });
   await page.getByLabel('Markdown reference for battery-module.jpg').waitFor({ state: 'visible' });
   assert.equal(await page.locator('[data-story-list-view]').isHidden(), true);

@@ -21,7 +21,7 @@
   function esc(value) {
     var node = document.createElement('div');
     node.textContent = value == null ? '' : String(value);
-    return node.innerHTML;
+    return node.innerHTML.replace(/"/g, '&quot;');
   }
 
   function checked(value) { return value ? ' checked' : ''; }
@@ -150,7 +150,7 @@
     return '<option value="' + esc(item.id) + '"' + (selected ? ' selected' : '') + '>' + esc(label) + '</option>';
   }
 
-  function render(editing) {
+  function render() {
     // Opening an editor supersedes any earlier background request.
     generation++;
     clearPreviews();
@@ -161,8 +161,15 @@
       return;
     }
 
-    var listOnly = !editing && (state.stories || []).length > 0;
-    editing = editing || {};
+    var listOnly = root.dataset.view !== 'editor';
+    var id = new URLSearchParams(location.search).get('id');
+    var editing = !listOnly && (state.stories || []).find(function (story) { return story.id === id; });
+    var existing = Boolean(editing);
+    if (!listOnly && !existing && !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id)) {
+      root.innerHTML = '<p>Experience unavailable. <a href="/member/stories/">Return to your experiences</a></p>';
+      return;
+    }
+    editing = editing || { id: id };
     editorMedia = (editing.media || []).filter(function (item) { return !removedMediaIDs[item.id]; });
     existingMediaUsage = editorMedia.filter(function (item) { return item.status === 'ready'; }).reduce(function (usage, item) {
       usage.bytes += Number(item.size) || 0;
@@ -187,20 +194,24 @@
       var message = story.memberMessage ? '<p class="story-member-message"><strong>More detail requested:</strong> ' + esc(story.memberMessage) + '</p>' : '';
       var sentiment = story.analysis && story.analysis.sentiment ? '<p class="form-hint"><strong>Editorial sentiment:</strong> ' + esc(story.analysis.sentiment) + '</p>' : '';
       var published = story.status === 'published' ? '<p class="form-hint">Published ' + esc(story.publishedAt ? new Date(story.publishedAt).toLocaleDateString('en-GB') : '') + ' · <a href="/member-stories/' + encodeURIComponent(story.slug || story.id) + '/">View published experience</a></p>' : '';
-      return '<li><div class="story-submission-list__summary"><strong>' + esc(story.title) + '</strong><span class="badge">' + esc(statusLabel(story.status)) + '</span></div>' + published + message + '<div class="cluster">' +
+      var media = (story.media || []).find(function (item) { return item.url; });
+      var preview = !media ? '<span aria-hidden="true">▤</span>' :
+        (media.contentType || '').startsWith('image/') ? '<img src="' + esc(media.url) + '" alt="" loading="lazy">' :
+          '<video src="' + esc(media.url) + '" muted preload="metadata"></video>';
+      return '<li class="story-list-card"><div class="story-list-card__preview">' + preview + '</div><div class="story-list-card__content"><div class="story-submission-list__summary"><strong>' + esc(story.title) + '</strong><span class="badge">' + esc(statusLabel(story.status)) + '</span></div>' + published + message + '<div class="cluster">' +
         sentiment +
         (editable ? '<button class="btn btn--secondary btn--sm" type="button" data-edit-story="' + esc(story.id) + '">Edit</button>' : '') +
-        (story.status !== 'draft' && story.status !== 'withdrawal-requested' ? '<button class="btn btn--secondary btn--sm" type="button" data-withdraw-story="' + esc(story.id) + '">Withdraw permission</button>' : '') + '<button class="btn btn--danger btn--sm" type="button" data-delete-story="' + esc(story.id) + '">Delete</button></div><form data-confirm-story-delete="' + esc(story.id) + '" hidden><p>Delete this experience? It will be removed from the website and retained securely for recovery.</p><label>Type DELETE to confirm <input name="confirmation" autocomplete="off" required></label><button class="btn btn--danger btn--sm" type="submit">Confirm deletion</button><button class="btn btn--secondary btn--sm" type="button" data-cancel-story-delete>Cancel</button><p role="status" data-delete-status></p></form></li>';
+        (story.status !== 'draft' && story.status !== 'withdrawal-requested' ? '<button class="btn btn--danger btn--sm" type="button" data-withdraw-story="' + esc(story.id) + '">Withdraw permission</button>' : '') + '<button class="btn btn--danger btn--sm" type="button" data-delete-story="' + esc(story.id) + '">Delete</button></div><form data-confirm-story-delete="' + esc(story.id) + '" hidden><p>Delete this experience? It will be removed from the website and retained securely for recovery.</p><label>Type DELETE to confirm <input name="confirmation" autocomplete="off" required></label><button class="btn btn--danger btn--sm" type="submit">Confirm deletion</button><button class="btn btn--secondary btn--sm" type="button" data-cancel-story-delete>Cancel</button><p role="status" data-delete-status></p></form></div></li>';
     }).join('');
 
     if (listOnly) {
-      root.innerHTML = '<section class="story-guidance"><div><h2>Your experiences</h2><p>Review your stories or share another experience.</p></div><button class="btn btn--primary" type="button" data-new-story>Write a new experience</button></section><section class="dashboard-panel story-submissions"><h2 class="visually-hidden">Your experiences</h2><ul class="story-submission-list">' + submissions + '</ul></section>';
-      root.querySelector('[data-new-story]').addEventListener('click', function () { render({}); root.querySelector('[data-story-editor]').focus(); });
+      root.innerHTML = '<section class="story-guidance"><div><h2>Your experiences</h2><p>Review your stories or share another experience.</p></div><button class="btn btn--primary" type="button" data-new-story>Write a new experience</button></section><section class="dashboard-panel story-submissions"><h2 class="visually-hidden">Your experiences</h2><ul class="story-list story-submission-list">' + submissions + '</ul></section>';
+      root.querySelector('[data-new-story]').addEventListener('click', function () { location.assign('/member/stories/edit/?id=' + crypto.randomUUID()); });
       bindStoryList();
       return;
     }
 
-    root.innerHTML = ((state.stories || []).length ? '<button class="btn btn--secondary btn--sm story-editor-back" type="button" data-cancel-edit>← Back to experiences</button>' : '') + '<section class="story-guidance"><div><h2>' + (editing.id ? 'Edit your experience' : 'Share your experience') + '</h2><p>Tell us what happened, how it affected you and what you want to happen next.</p></div><a href="/member/account/">My Account</a></section>' +
+    root.innerHTML = '<button class="btn btn--secondary btn--sm story-editor-back" type="button" data-cancel-edit>← Back to experiences</button>' + '<section class="story-guidance"><div><h2>' + (existing ? 'Edit your experience' : 'Share your experience') + '</h2><p>Tell us what happened, how it affected you and what you want to happen next.</p></div><a href="/member/account/">My Account</a></section>' +
       '<form class="member-form-panel story-form" data-story-form data-story-id="' + esc(editing.id || '') + '">' +
       '<div class="form-group"><label id="story-body-label">Your experience</label><div class="story-editor" data-story-editor-shell><div class="story-editor__toolbar" role="toolbar" aria-label="Text formatting"><button type="button" data-editor-command="bold" aria-label="Bold"><strong>B</strong><span class="visually-hidden">Bold</span></button><button type="button" data-editor-command="italic" aria-label="Italic"><em>I</em><span class="visually-hidden">Italic</span></button><button type="button" data-editor-command="insertUnorderedList" aria-label="Bulleted list"><span aria-hidden="true">☷</span><span class="visually-hidden">Bulleted list</span></button><button type="button" data-editor-command="insertOrderedList" aria-label="Numbered list"><span aria-hidden="true">☷</span><span class="visually-hidden">Numbered list</span></button><button type="button" data-editor-command="formatBlock" data-editor-value="blockquote" aria-label="Blockquote"><span aria-hidden="true">❝</span><span class="visually-hidden">Blockquote</span></button></div><div class="story-editor__surface" data-story-editor contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="story-body-label" data-placeholder="What happened? How did it affect you? What response did you receive?">' + markdownToEditorHTML(editing.bodyMarkdown || '') + '</div><div class="story-editor__footer"><span>Bold, italics, lists, quotes and your uploaded media</span><span data-story-character-count>0 / 20,000</span></div></div></div>' +
       '<div class="form-group"><label>Photos and short videos <span class="form-hint">(optional)</span></label><div class="story-media-picker" data-story-dropzone><label class="story-media-picker__button" for="story-media">Choose photos or videos<span>Use your photo library, camera roll or files</span></label><input class="visually-hidden" id="story-media" name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple><p>Up to 5 photos and 2 videos; 500 MB total. Select files here and use Insert to place them in your experience.</p><p class="form-hint">On Mac Photos, use <strong>File → Export → Export 1 Photo</strong> and choose JPEG or PNG. HEIC files need exporting first.</p></div>' + (existingMedia ? '<p class="form-hint">Uploaded media can be inserted into your experience. Select a photo to open the full version or play a video here.</p><div class="story-media-previews story-existing-media">' + existingMedia + '</div>' : '') + '<div class="story-media-previews" data-story-media-previews></div><p class="form-hint" data-story-media-status role="status"></p></div>' +
@@ -239,9 +250,7 @@
     if (cancel) cancel.addEventListener('click', function () {
       var changed = selectedFiles.length || JSON.stringify(payload(root.querySelector('[data-story-form]'), false)) !== initialData;
       if (changed && !window.confirm('Discard your unsaved changes and return to your experiences?')) return;
-      render();
-      var newButton = root.querySelector('[data-new-story]');
-      if (newButton) newButton.focus();
+      location.assign('/member/stories/');
     });
   }
 
@@ -249,7 +258,7 @@
     root.querySelectorAll('[data-edit-story]').forEach(function (button) {
       button.addEventListener('click', function () {
         var story = (state.stories || []).find(function (item) { return item.id === button.dataset.editStory; });
-        if (story) { render(story); root.querySelector('[data-story-editor]').focus(); window.scrollTo({ top: root.offsetTop - 24, behavior: 'auto' }); }
+        if (story) location.assign('/member/stories/edit/?id=' + encodeURIComponent(story.id));
       });
     });
     root.querySelectorAll('[data-delete-story]').forEach(function (button) {
@@ -515,7 +524,7 @@
         data.id = result.story.id;
         return api('/api/member/stories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       });
-    }).then(function () { status.textContent = submit ? 'Submitted for review.' : 'Draft saved.'; return load(); }).catch(function (error) { status.textContent = displayError(error); }).finally(function () {
+    }).then(function () { location.replace('/member/stories/'); }).catch(function (error) { status.textContent = displayError(error); }).finally(function () {
       saving = false;
       form.querySelectorAll('button, input[type="file"]').forEach(function (control) { control.disabled = false; });
     });

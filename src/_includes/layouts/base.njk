@@ -139,9 +139,10 @@
   <script src="/assets/js/member-export.js" defer></script>
   {% endif %}
   {% if memberProfile %}<script src="/assets/js/member-profile.js" defer></script>{% endif %}
-  {% if memberStories or memberStoryAdmin or memberStoriesPublic %}<script src="/assets/js/story-renderer.js" defer></script>{% endif %}
+  {% if memberStories or memberStoryAdmin or memberStoryAdminEditor or memberStoriesPublic %}<script src="/assets/js/story-renderer.js" defer></script>{% endif %}
   {% if memberStories %}<script src="/assets/js/member-stories.js" defer></script>{% endif %}
   {% if memberStoryAdmin %}<script src="/assets/js/admin-member-stories.js" defer></script>{% endif %}
+  {% if memberStoryAdminEditor %}<script src="/assets/js/admin-member-story-edit.js" defer></script>{% endif %}
   {% if adminMemberSearch %}<script src="/assets/js/admin-member-search.js" defer></script>{% endif %}
   {% if adminFeatureTesters %}<script src="/assets/js/admin-feature-testers.js" defer></script>{% endif %}
   {% if pressPage %}<script src="/assets/js/press.js" defer></script>{% endif %}

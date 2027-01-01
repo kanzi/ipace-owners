@@ -24,12 +24,12 @@ Build a member-experience workflow that turns personal experience into consented
 
 - Store drafts and submitted stories privately in Firestore.
 - Use the lifecycle: draft, submitted, needs-member-clarification, editing, approved and published.
-- Admins may edit the title, Markdown and attribution, keep private review notes, and send a separate clarification message visible to the member. Members may reopen drafts, submitted/in-progress stories and clarification requests, see the editorial sentiment summary, then resubmit them. Never expose private admin notes or detailed editorial analysis through the member API.
+- Admins may edit the title, Markdown and attribution, keep private review notes, and send a separate clarification message visible to the member. Keep the paged admin list at `/admin/member-stories/` and use `/admin/member-stories/edit/?id=<id>` for the separate editorial view. Members see their story list at `/member/stories/` and edit a specific story at `/member/stories/edit/?id=<uuid>`. Members may reopen drafts, submitted/in-progress stories and clarification requests, see the editorial sentiment summary, then resubmit them. Never expose private admin notes or detailed editorial analysis through the member API.
 - Retain story, consent and editorial revisions so changes can be audited.
 - AI analysis is admin-triggered only. Store the prompt version, model and result. It suggests grammar, structure and keywords, identifies sentiment, claims needing evidence, and possible privacy, safety or defamation concerns. It must preserve the author's language and never publish automatically.
 - The Owners’ stories catalogue, story content and signed media URLs use the single `owners-stories` entry in `MEMBER_FEATURE_ACCESS`. Both deployments use `public` for anonymous reading and signed-in member submissions; show public navigation without waiting for authentication. `/api/stories` must enforce the rule before fetching stories or issuing signed URLs and set private no-store caching. `public` permits anonymous viewing; `all` permits signed-in members. Authoring and uploads always require a verified user, including when the rule is `public` or `all`. Signed media URLs are bearer links valid for one hour. Only published, website-consented fields are returned. Never expose member UID, email, private name, review notes or private model analysis.
 - Store pending and completed objects under `pending/<storyId>/<mediaId>` and
-  `member-stories/<storyId>/<mediaId>` using Firestore-generated identifiers. Never include
+  `member-stories/<storyId>/<mediaId>` using opaque Firestore identifiers or UUID v4 story IDs. Never include
   a member UID or original filename. Before individual or bulk publication, copy legacy
   owner-keyed attachments to the private opaque location. Both publication routes share
   one transition. Leave the approved record and its references unchanged if any copy fails.
@@ -47,7 +47,7 @@ Build a member-experience workflow that turns personal experience into consented
 - Show a short, plain-text first meaningful paragraph on each public story card, omitting media references and formatting markup, and link to the full experience. Render media in place where it is referenced in the story; do not duplicate it below the article. If attachments were not placed in the Markdown, retain them in a collapsed “Additional attached media” disclosure. Keep the public experience grid and the editor wide on desktop, and use the same rounded green action-button treatment for member actions.
 - Give each published story a stable `/member-stories/<slug>/` URL, while retaining query-string links as a compatibility path. Firebase Hosting rewrites story paths directly to `/member-stories/index.html`; Eleventy’s development server uses middleware to serve the catalogue page for local slug routes too. Deployment smoke checks both the catalogue and a representative trailing-slash story URL. The client resolves the final path segment against the published story list. Members can see each submission's current review state, clarification message and published date/link.
 - The public story share control opens working share actions for Facebook, X, WhatsApp and LinkedIn, plus copy-link actions for Instagram and TikTok and the native device share sheet where supported. Platform actions are tracked as consent-gated share-link clicks; they do not claim that a post was completed.
-- The admin review workspace keeps the selected story open after a save and supports bulk archive, approval and publication actions for selected stories. Bulk publication applies the same approval and consent validation as the individual action.
+- The admin story list keeps selection for bulk approval, publication and archive actions; each row links to a separate editorial page. Bulk publication applies the same approval and consent validation as the individual action. Saving an editorial page keeps the admin on that story.
 - Call the member submission area “Member experiences” and the public catalogue “Owners’ stories”. Keep explanatory copy compact on mobile, and link directly back to My Data.
 - Show a concise “What you can do next” callout on both My Data pages explaining why experiences matter, with a direct “Share your experience” action. Keep it in one horizontal row when desktop space permits and compact on mobile. Repeat that action beside Vehicle history so members can move from recording events to describing their impact.
 - Make member callouts reusable, versioned and dismissible. Store dismissals against the authenticated account so they follow the member across devices; use a survey-specific ID so a later survey can appear even when an earlier one was dismissed.
@@ -113,3 +113,31 @@ planned requirement; the account departure workflow has not yet been implemented
 - Members with existing experiences see their list first and open either an existing experience or a new one in a separate editor; members without experiences start directly in the editor. Provide a back control to the list, confirm before discarding unsaved member edits, and preserve the separate admin review view.
 
 - The opt-in live staging journey reads the redacted example story from the committed test fixture and substitutes committed non-personal image and video fixtures for local paths. Keep the story in one private draft; verify text and media order, preview rendering, upload and save without logging the story or committing the original `docs/no-git` files. Disable smooth scrolling in the browser test for stable media controls and do not retry the live journey inside the ten-minute job, so failures retain actionable diagnostics.
+
+## Member story list and editorial workflow
+
+Extend the member experiences feature so managing stories remains clear as members create and revise several submissions.
+
+## Member routes
+
+- Keep `/member/stories/` as the member's private, feature-gated story list. Show each story's title, status, feedback, sentiment where available, published date/link, and an action to continue editing.
+- Put new and existing story forms on `/member/stories/edit/?id=<uuid>`. The edit page contains the editor only and links back to the list.
+- Generate a UUID v4 in the browser before creating a story. Keep it in the editor URL and send it with every save and media upload. If the first save response is lost, a retry must update the same Firestore document instead of creating a second story. The API accepts a previously unseen client ID only when it is a valid UUID v4; existing owned stories retain their current edit rules.
+- Prevent duplicate submissions while a save is in progress. Keep the form's stable ID on screen after errors.
+
+## Admin routes
+
+- `/admin/member-stories/` is a filterable, sortable, paged list with a small media preview, member, status, and updated time. Label Search, Status, Sort and Sort direction above the controls. Align Apply filters with the input row on desktop and stack full-width controls on phones. Keep bulk approve, publish, and archive actions here. Stack each row on phones so previews leave readable space for the story excerpt.
+- Link each item to `/admin/member-stories/edit/?id=<story-id>`. The editorial page uses the existing admin authorization and review API to display the full Markdown source, media, consent, analysis and impact, and supports save, analysis, clarification, approval, publication and archive actions.
+- Keep API reads and edits behind the existing administrator claim check. Load the detail page once via `GET /api/admin/stories?id=<story-id>`, including deleted records read-only. Scope event and registration reads to that ID. Fetch impact only for the exact-ID editor, never on list refresh. Guard simultaneous authentication events while loading. On logout or admin identity change, clear list controls, page, selections and editor contents, and ignore stale responses. Remember successful list filters, sort and page in tab storage scoped to the signed-in administrator and clear them on logout. The detail page uses the existing admin API; it must not expose member stories through a public route.
+
+## Media and action controls
+
+- Display pending and uploaded media with the same thumbnail card, with visible button controls for inserting an image/video and removing it.
+- Style destructive actions such as remove, withdraw permission and archive with the red danger button treatment. Keep ordinary insert, save and navigation actions on the existing standard button styles.
+- Do not override danger-button colours inside story media cards.
+
+## Verification
+
+- Test the two member routes, admin list/editor routes, UUID validation, retry-stable IDs, button classes and admin authorization boundaries.
+- Run `make test`, `make build`, `make lint`, `make audit`, plus responsive visual checks for the member list, member editor, admin list and admin editorial page.

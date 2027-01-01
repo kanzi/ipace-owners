@@ -89,11 +89,16 @@ async function verifyStoryUpload(page: Page) {
       if (!created.ok) throw new Error('Could not create the synthetic staging test vehicle.');
     }
   });
+  // The list and editor are separate documents. Keep media controls unobstructed
+  // on every visit without changing the member's cookie preferences.
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent = 'html { scroll-behavior: auto !important; } [data-cookie-notice] { display: none !important; }';
+      document.head.appendChild(style);
+    });
+  });
   await page.goto('/member/stories/');
-  // Keep Playwright's target stable when moving between distant media controls.
-  await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
-  // Cookie consent is covered separately; it must not obscure the media controls in this journey.
-  await page.locator('[data-cookie-notice]').evaluateAll((notices) => notices.forEach((notice) => { (notice as HTMLElement).hidden = true; }));
   const root = page.locator('[data-member-stories]');
   await expect(root.locator('[data-story-form], [data-new-story]'), 'The staging member needs story access, a name, display name and registered vehicle.').toBeVisible();
   const matches = root.locator('.story-submission-list li')
@@ -102,6 +107,7 @@ async function verifyStoryUpload(page: Page) {
   expect(await matches.count(), 'The dedicated account must have at most one test draft.').toBeLessThanOrEqual(1);
   if (await matches.count()) {
     await matches.getByRole('button', { name: 'Edit' }).click();
+    await expect(root.locator('[data-story-form]')).toBeVisible();
     const removeButtons = root.locator('[data-remove-existing-media]');
     while (await removeButtons.count()) await removeButtons.first().click();
     await root.locator('[data-save-story]').click();
@@ -111,6 +117,7 @@ async function verifyStoryUpload(page: Page) {
   } else if (await root.locator('[data-new-story]').count()) {
     await root.locator('[data-new-story]').click();
   }
+  await expect(root.locator('[data-story-form]')).toBeVisible();
   const vehicle = root.locator('#story-vehicle');
   if (await vehicle.count() && !await vehicle.inputValue()) await vehicle.selectOption({ index: 1 });
   const editor = root.locator('[data-story-editor]');

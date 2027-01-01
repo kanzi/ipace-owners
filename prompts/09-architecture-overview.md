@@ -797,3 +797,11 @@ motion text as needed. Keep paint and trim optional. Eleventy exposes the core t
 `src/_data/ipaceAppearance.js` for the editable **Add I-PACE details** button. Insert it
 once on request and leave existing drafts alone. Include all six sections in the
 `ipace-ev400-reference` media prompt record. Never include the private source photographs.
+
+### Dedicated story editors
+
+Keep `/member/stories/` and `/admin/member-stories/` as lists. Open member drafts at
+`/member/stories/edit/?id=<uuid>` and admin review at `/admin/member-stories/edit/?id=<story-id>`.
+Use the existing member and admin APIs and access rules. The claim-protected
+`GET /api/admin/stories?id=<story-id>` reads one story and its matching impact events
+and attributed registrations. Allow read-only inspection of deleted records. See prompt 21 for retry and media handling.

@@ -9,15 +9,15 @@ test('uploads a movie, retries a failure without duplicating the draft, and save
   await page.route('http://story.test/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main data-member-stories></main>' });
+    if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main data-member-stories data-view="editor"></main>' });
     if (url.pathname === '/api/member/stories' && request.method() === 'GET') return route.fulfill({ json: { eligible: true, displayName: 'Owner', vehicles: [{ id: 'car', vehicle: {} }], stories: [], limits: { images: 5, videos: 2, totalBytes: 524288000 } } });
-    if (url.pathname === '/api/member/stories') { const data = request.postDataJSON(); saves.push(data); if (data.bodyMarkdown.includes('story-media:movie-1') && !data.mediaIds.includes('movie-1')) return route.fulfill({ status: 400, json: { error: 'Media links may only reference photos or videos uploaded to this experience' } }); return route.fulfill({ json: { story: { id: 'draft-1' } } }); }
+    if (url.pathname === '/api/member/stories') { const data = request.postDataJSON(); saves.push(data); if (data.bodyMarkdown.includes('story-media:movie-1') && !data.mediaIds.includes('movie-1')) return route.fulfill({ status: 400, json: { error: 'Media links may only reference photos or videos uploaded to this experience' } }); return route.fulfill({ json: { story: { id: data.id } } }); }
     if (url.pathname === '/api/member/story-upload') return route.fulfill({ json: { mediaId: 'movie-1', uploadUrl: 'http://story.test/upload', contentType: 'video/quicktime' } });
     if (url.pathname === '/upload') { uploads++; return route.fulfill({ status: uploads === 1 ? 500 : 200, body: '' }); }
     if (url.pathname === '/api/member/story-upload-complete') return route.fulfill({ json: { ok: true } });
     return route.abort();
   });
-  await page.goto('http://story.test/');
+  await page.goto('http://story.test/?id=12345678-1234-4123-a123-123456789012');
   await page.evaluate(() => { (window as any).ipaceGetIdentityToken = () => Promise.resolve('token'); (window as any).ipaceIdentityUser = {}; });
   await page.addScriptTag({ path: path.resolve('src/assets/js/story-renderer.js') });
   await page.addScriptTag({ path: path.resolve('src/assets/js/member-stories.js') });
@@ -45,9 +45,7 @@ test('uploads a movie, retries a failure without duplicating the draft, and save
   await expect(page.locator('[data-story-status]')).toContainText('Could not upload');
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect.poll(() => saves.length).toBe(3);
-  expect(saves[0].id).toBe('');
-  expect(saves[1].id).toBe('draft-1');
-  expect(saves[2].id).toBe('draft-1');
+  expect(saves.map(save => save.id)).toEqual(Array(3).fill('12345678-1234-4123-a123-123456789012'));
   expect(saves[2].mediaIds).toEqual(['movie-1']);
   expect(saves[2].vehicleId).toBe('car');
   expect(saves[2].bodyMarkdown).toContain('![Video](story-media:movie-1)');
@@ -97,40 +95,26 @@ test('public cards show a clean first paragraph rather than media Markdown', asy
   await expect(card.getByRole('link', { name: 'Read this story' })).toHaveAttribute('href', '/member-stories/example/');
 });
 
-test('an unapproved visitor never requests story data', async ({ page }) => {
-  let storyRequests = 0;
+test('a denied public request never renders content from the error response', async ({ page }) => {
   await page.route('http://story.test/**', async route => {
     if (new URL(route.request().url()).pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main data-public-stories></main>' });
-    storyRequests++;
-    return route.fulfill({ json: { stories: [] } });
+    expect(route.request().headers().authorization).toBeUndefined();
+    return route.fulfill({ status: 403, json: { stories: [{ title: 'Private draft' }] } });
   });
   await page.goto('http://story.test/');
-  await page.evaluate(() => { (window as any).ipaceMemberFeatureEnabled = async () => false; });
   await page.addScriptTag({ path: path.resolve('src/assets/js/public-member-stories.js') });
-  await page.waitForTimeout(250);
-  expect(storyRequests).toBe(0);
+  await expect(page.locator('[data-public-stories]')).toContainText('temporarily unavailable');
+  await expect(page.getByText('Private draft')).toHaveCount(0);
 });
 
-test('story pages show the normal not-found page until the visitor is approved', async ({ page }) => {
-  const html = fs.readFileSync(path.resolve('src/member-stories.njk'), 'utf8').split('---').slice(2).join('---');
-  let allowed = false;
+test('a missing public story links back to the catalogue', async ({ page }) => {
   await page.route('http://story.test/**', async route => {
-    const pathname = new URL(route.request().url()).pathname;
-    if (pathname.startsWith('/member-stories/')) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
-    if (pathname === '/api/member/features') return route.fulfill({ headers: { 'cache-control': 'no-store' }, json: { features: { 'owners-stories': allowed } } });
-    if (pathname === '/api/stories') return route.fulfill({ json: { stories: [] } });
-    return route.abort();
+    if (new URL(route.request().url()).pathname === '/api/stories') return route.fulfill({ json: { stories: [] } });
+    return route.fulfill({ contentType: 'text/html', body: '<main data-public-stories></main>' });
   });
   await page.goto('http://story.test/member-stories/example/');
-  await page.evaluate(() => { (window as any).ipaceGetIdentityToken = async () => 'token'; });
-  await page.addScriptTag({ path: path.resolve('src/assets/js/member-features.js') });
   await page.addScriptTag({ path: path.resolve('src/assets/js/public-member-stories.js') });
-  await expect(page.getByRole('heading', { name: 'Page Not Found' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Owners’ stories' })).toBeHidden();
-  allowed = true;
-  await page.evaluate(() => document.dispatchEvent(new CustomEvent('identity:login')));
-  await expect(page.getByRole('heading', { name: 'Owners’ stories' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Page Not Found' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Browse published stories' })).toHaveAttribute('href', '/member-stories/');
 });
 
 test('an already signed-in admin can open stories after Firebase restores their session', async ({ page }) => {
@@ -188,7 +172,8 @@ test('admin must confirm before soft-deleting a story', async ({ page }) => {
   await page.route('http://story.test/**', async route => {
     const req = route.request();
     const pathname = new URL(req.url()).pathname;
-    if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main data-admin-stories></main>' });
+    if (pathname === '/' || pathname === '/admin/member-stories/') return route.fulfill({ contentType: 'text/html', body: '<main data-admin-stories></main>' });
+    if (pathname === '/admin/member-stories/edit/') return route.fulfill({ contentType: 'text/html', body: '<main data-admin-story-editor></main>' });
     if (pathname === '/api/admin/stories' && req.method() === 'GET') return route.fulfill({ json: { stories: deleted ? [] : [{ id: 'story-1', title: 'My experience', displayName: 'Owner', status: 'draft', bodyMarkdown: 'A story', consent: {}, media: [{ id: 'clip-1', name: 'repair-video.mp4', contentType: 'video/mp4', url: 'https://media.test/repair-video.mp4' }] }], total: deleted ? 0 : 1, page: 1, pageSize: 20 } });
     if (pathname === '/api/admin/stories' && req.method() === 'POST') {
       expect(req.postDataJSON()).toEqual({ id: 'story-1', action: 'delete', confirmation: 'DELETE' });
@@ -198,10 +183,18 @@ test('admin must confirm before soft-deleting a story', async ({ page }) => {
     return route.abort();
   });
   await page.goto('http://story.test/');
-  await page.evaluate(() => { (window as any).ipaceGetIdentityToken = () => Promise.resolve('token'); });
-  await page.addScriptTag({ path: path.resolve('src/assets/js/story-renderer.js') });
-  await page.addScriptTag({ path: path.resolve('src/assets/js/admin-member-stories.js') });
-  await page.getByRole('button', { name: 'My experience' }).click();
+  async function loadAdmin(editor = false) {
+    await page.evaluate(() => { (window as any).ipaceGetIdentityToken = () => Promise.resolve('token'); (window as any).ipaceIdentityUser = { uid: 'admin' }; });
+    await page.addScriptTag({ path: path.resolve('src/assets/js/story-renderer.js') });
+    await page.addScriptTag({ path: path.resolve('src/assets/js/' + (editor ? 'admin-member-story-edit.js' : 'admin-member-stories.js')) });
+  }
+  async function openStory() {
+    await page.getByRole('link', { name: 'My experience', exact: true }).click();
+    await page.waitForURL('**/admin/member-stories/edit/?id=story-1');
+    await loadAdmin(true);
+  }
+  await loadAdmin();
+  await openStory();
   await expect(page.locator('[data-story-list-view]')).toBeHidden();
   await expect(page.getByLabel('Markdown reference for repair-video.mp4')).toHaveValue('![Video](story-media:clip-1)');
   await page.locator('[data-story-detail] [name=title]').fill('Unsaved admin edit');
@@ -215,8 +208,10 @@ test('admin must confirm before soft-deleting a story', async ({ page }) => {
   await expect(page.locator('[data-story-list-view]')).toBeHidden();
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Back to experiences' }).click();
+  await page.waitForURL('**/admin/member-stories/');
+  await loadAdmin();
   await expect(page.locator('[data-story-list-view]')).toBeVisible();
-  await page.getByRole('button', { name: 'My experience' }).click();
+  await openStory();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByLabel('Type DELETE to confirm').fill('delete');
   await page.getByRole('button', { name: 'Confirm deletion' }).click();
@@ -224,6 +219,8 @@ test('admin must confirm before soft-deleting a story', async ({ page }) => {
   expect(deleted).toBe(false);
   await page.getByLabel('Type DELETE to confirm').fill('DELETE');
   await page.getByRole('button', { name: 'Confirm deletion' }).click();
+  await page.waitForURL('**/admin/member-stories/');
+  await loadAdmin();
   await expect(page.getByText('No experiences match these filters.')).toBeVisible();
   expect(deleted).toBe(true);
 });
@@ -259,7 +256,7 @@ test('admin must confirm before soft-deleting selected experiences', async ({ pa
   expect(deleted).toBe(true);
 });
 
-test('dismissed empty-survey notice stays hidden while a new survey appears', async ({ page }) => {
+test('dismissing a survey notice does not hide a new survey', async ({ page }) => {
   let dismissed: string[] = [];
   let hasSurvey = false;
   await page.route('http://story.test/**', async route => {
@@ -270,7 +267,7 @@ test('dismissed empty-survey notice stays hidden while a new survey appears', as
       if (req.method() === 'POST') dismissed.push(req.postDataJSON().id);
       return route.fulfill({ json: { dismissed } });
     }
-    if (pathname === '/api/member/surveys') return route.fulfill({ json: { surveys: hasSurvey ? [{ canRespond: true, survey: { id: 'new-survey', title: 'New survey' } }] : [] } });
+    if (pathname === '/api/member/surveys') return route.fulfill({ json: { surveys: hasSurvey ? [{ canRespond: true, survey: { id: 'new-survey', title: 'New survey' } }] : [{ canRespond: true, survey: { id: 'first', title: 'First survey' } }] } });
     return route.abort();
   });
   await page.goto('http://story.test/');
@@ -282,10 +279,10 @@ test('dismissed empty-survey notice stays hidden while a new survey appears', as
   await page.addScriptTag({ path: path.resolve('src/assets/js/surveys.js') });
   await page.evaluate(() => document.dispatchEvent(new CustomEvent('member:data')));
   const notice = page.locator('[data-member-survey-summary]');
-  await expect(notice).toContainText('There are no open surveys');
+  await expect(notice).toContainText('First survey');
   await notice.getByRole('button', { name: 'Dismiss this notice' }).click();
   await expect(notice).toBeHidden();
-  expect(dismissed).toEqual(['survey:none:v1']);
+  expect(dismissed).toEqual(['survey:open:first']);
   hasSurvey = true;
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(notice).toBeVisible();
@@ -293,20 +290,31 @@ test('dismissed empty-survey notice stays hidden while a new survey appears', as
 });
 
 test('members with stories open a separate editor and return to their list', async ({ page }) => {
-  await page.route('http://story.test/**', async route => {
-    if (new URL(route.request().url()).pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main data-member-stories></main>' });
+  await page.route('https://story.test/**', async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/' || pathname === '/member/stories/') return route.fulfill({ contentType: 'text/html', body: '<main data-member-stories data-view="list"></main>' });
+    if (pathname === '/member/stories/edit/') return route.fulfill({ contentType: 'text/html', body: '<main data-member-stories data-view="editor"></main>' });
     return route.fulfill({ json: { eligible: true, displayName: 'Owner', vehicles: [{ id: 'car', vehicle: {} }], stories: [{ id: 'story-1', title: 'First story', status: 'draft', bodyMarkdown: 'Existing experience' }], limits: { images: 5, videos: 2, totalBytes: 524288000 } } });
   });
-  await page.goto('http://story.test/');
-  await page.evaluate(() => { (window as any).ipaceGetIdentityToken = () => Promise.resolve('token'); (window as any).ipaceIdentityUser = {}; });
-  await page.addScriptTag({ path: path.resolve('src/assets/js/member-stories.js') });
+  await page.goto('https://story.test/');
+  async function loadMember() {
+    await page.evaluate(() => { (window as any).ipaceGetIdentityToken = () => Promise.resolve('token'); (window as any).ipaceIdentityUser = {}; });
+    await page.addScriptTag({ path: path.resolve('src/assets/js/member-stories.js') });
+  }
+  await loadMember();
   await expect(page.getByText('First story')).toBeVisible();
   await expect(page.locator('[data-story-form]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.waitForURL('**/member/stories/edit/?id=*');
+  await loadMember();
   await expect(page.locator('[data-story-editor]')).toContainText('Existing experience');
   await expect(page.getByText('First story', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Back to experiences' }).click();
+  await page.waitForURL('**/member/stories/');
+  await loadMember();
   await page.getByRole('button', { name: 'Write a new experience' }).click();
+  await page.waitForURL('**/member/stories/edit/?id=*');
+  await loadMember();
   await expect(page.locator('[data-story-editor]')).toBeEmpty();
   await page.locator('[data-story-editor]').fill('Unsaved change');
   page.once('dialog', dialog => dialog.dismiss());
@@ -314,6 +322,8 @@ test('members with stories open a separate editor and return to their list', asy
   await expect(page.locator('[data-story-editor]')).toContainText('Unsaved change');
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Back to experiences' }).click();
+  await page.waitForURL('**/member/stories/');
+  await loadMember();
   await expect(page.getByText('First story')).toBeVisible();
 });
 
@@ -324,13 +334,13 @@ test('the example story retains its image and video positions in preview', async
   await page.route('http://story.test/**', async route => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
-    if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main data-member-stories></main>' });
+    if (pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<main data-member-stories data-view="editor"></main>' });
     if (pathname === '/api/member/stories' && request.method() === 'POST') { saves.push(request.postDataJSON()); return route.fulfill({ json: { story: { id: 'draft' } } }); }
     if (pathname === '/api/member/story-upload') { mediaNumber++; return route.fulfill({ json: { mediaId: 'media-' + mediaNumber, uploadUrl: 'http://story.test/upload', contentType: request.postDataJSON().contentType } }); }
     if (pathname === '/upload' || pathname === '/api/member/story-upload-complete') return route.fulfill({ json: { ok: true } });
     return route.fulfill({ json: { eligible: true, displayName: 'Owner', vehicles: [{ id: 'car', vehicle: {} }], stories: [], limits: { images: 5, videos: 2, totalBytes: 524288000 } } });
   });
-  await page.goto('http://story.test/');
+  await page.goto('http://story.test/?id=12345678-1234-4123-a123-123456789012');
   await page.evaluate(() => { (window as any).ipaceGetIdentityToken = () => Promise.resolve('token'); (window as any).ipaceIdentityUser = {}; });
   await page.addScriptTag({ path: path.resolve('src/assets/js/story-renderer.js') });
   await page.addScriptTag({ path: path.resolve('src/assets/js/member-stories.js') });
@@ -350,4 +360,98 @@ test('the example story retains its image and video positions in preview', async
   expect(Array.from(saved.matchAll(/story-media:([a-z0-9-]+)/g), match => match[1])).toEqual(['media-1', 'media-2', 'media-1']);
   const actualText = saved.replace(/!\[[^\]]*\]\(story-media:[^)]+\)/g, '').replace(/\s+/g, ' ');
   for (const paragraph of body.split(/E2EMEDIAPOSITION\d+END/)) expect(actualText).toContain(paragraph.replace(/\s+/g, ' ').trim());
+});
+
+test('admin lookup loads once, keeps deleted records read-only and restores filtered results', async ({page}) => {
+  let lookups = 0;
+  let latest = new URLSearchParams();
+  await page.route('https://story.test/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname !== '/api/admin/stories') {
+      const attr = url.pathname.endsWith('/edit/') ? 'data-admin-story-editor' : 'data-admin-stories';
+      return route.fulfill({contentType:'text/html', body:'<main ' + attr + '></main>'});
+    }
+    expect(route.request().headers().authorization).toBe('Bearer token');
+    if (url.searchParams.has('id')) {
+      expect(url.search).toBe('?id=story-1');
+      lookups++;
+    } else latest = url.searchParams;
+    return route.fulfill({json:{page:Number(latest.get('page')),hasNext:true,total:50,stories:[{id:'story-1',title:'Deleted story',status:'deleted',bodyMarkdown:'Original text'}]}});
+  });
+  async function load(editor = false) {
+    await page.evaluate(() => {
+      (window as any).ipaceIdentityUser = {uid:'reviewer'};
+      (window as any).ipaceGetIdentityToken = async () => 'token';
+    });
+    await page.addScriptTag({path:path.resolve('src/assets/js/' + (editor ? 'admin-member-story-edit.js' : 'admin-member-stories.js'))});
+  }
+  await page.goto('https://story.test/admin/member-stories/');
+  await load();
+  await page.locator('[name=q]').fill('search');
+  await page.locator('[name=status]').selectOption('deleted');
+  await page.locator('[name=sort]').selectOption('title');
+  await page.locator('[name=direction]').selectOption('asc');
+  await page.locator('[data-page=next]').click();
+  await expect(page.getByText(/Page 2 of/)).toBeVisible();
+  await page.getByRole('link',{name:'Open editorial page'}).click();
+  await page.waitForURL('**/edit/?id=story-1');
+  await load(true);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('identity:login'));
+    document.dispatchEvent(new Event('admin:data'));
+  });
+  await expect(page.locator('[name=bodyMarkdown]')).toHaveValue('Original text');
+  await expect(page.locator('[name=bodyMarkdown]')).not.toBeEditable();
+  await expect(page.locator('[name=title]')).not.toBeEditable();
+  await expect(page.locator('[data-action], [data-delete-story]')).toHaveCount(0);
+  expect(lookups).toBe(1);
+  await page.locator('[data-back-to-stories]').click();
+  await page.waitForURL('**/admin/member-stories/');
+  await load();
+  await expect(page.getByText(/Page 2 of/)).toBeVisible();
+  expect(Object.fromEntries(latest)).toMatchObject({page:'2',q:'search',status:'deleted',sort:'title',direction:'asc'});
+  await page.locator('[data-select="story-1"]').check();
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('identity:logout'));
+    (window as any).ipaceIdentityUser = {uid:'another'};
+    document.dispatchEvent(new Event('identity:login'));
+  });
+  await expect(page.getByText(/Page 1 of/)).toBeVisible();
+  await expect(page.locator('[data-select="story-1"]')).not.toBeChecked();
+  expect(Object.fromEntries(latest)).toMatchObject({page:'1',q:'',status:'',sort:'updatedAt',direction:'desc'});
+});
+
+test('editor drops unsaved edits and late responses across admin sessions', async ({page}) => {
+  await page.route('https://story.test/**', route => route.fulfill({contentType:'text/html',body:'<main data-admin-story-editor></main>'}));
+  await page.goto('https://story.test/?id=story');
+  await page.evaluate(() => {
+    const w = window as any;
+    w.ipaceIdentityUser = {uid:'first'};
+    w.ipaceGetIdentityToken = async () => w.ipaceIdentityUser.uid;
+    w.fetch = async (_url: string, options: any) => {
+      const title = options.headers.Authorization;
+      if (title === 'Bearer second') await new Promise(resolve => {w.release = resolve;});
+      return Response.json({stories:[{id:'story',title,status:'draft'}]});
+    };
+  });
+  await page.addScriptTag({path:path.resolve('src/assets/js/admin-member-story-edit.js')});
+  const title = page.locator('[name=title]');
+  await title.fill('Unsaved text');
+  await page.evaluate(() => {
+    (window as any).ipaceIdentityUser = {uid:'second'};
+    document.dispatchEvent(new Event('identity:login'));
+  });
+  await page.waitForFunction(() => !!(window as any).release);
+  await expect(title).toHaveCount(0);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('identity:logout'));
+    (window as any).ipaceIdentityUser = {uid:'third'};
+    document.dispatchEvent(new Event('identity:login'));
+  });
+  await expect(title).toHaveValue('Bearer third');
+  await page.evaluate(async () => {
+    (window as any).release();
+    await new Promise(resolve => setTimeout(resolve,0));
+  });
+  await expect(title).toHaveValue('Bearer third');
 });
