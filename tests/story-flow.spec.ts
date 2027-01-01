@@ -361,3 +361,53 @@ test('the example story retains its image and video positions in preview', async
   const actualText = saved.replace(/!\[[^\]]*\]\(story-media:[^)]+\)/g, '').replace(/\s+/g, ' ');
   for (const paragraph of body.split(/E2EMEDIAPOSITION\d+END/)) expect(actualText).toContain(paragraph.replace(/\s+/g, ' ').trim());
 });
+
+test('admin lookup loads once, keeps deleted records read-only and restores filtered results', async ({page}) => {
+  let lookups = 0;
+  let latest = new URLSearchParams();
+  await page.route('https://story.test/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname !== '/api/admin/stories') {
+      const attr = url.pathname.endsWith('/edit/') ? 'data-admin-story-editor' : 'data-admin-stories';
+      return route.fulfill({contentType:'text/html', body:'<main ' + attr + '></main>'});
+    }
+    expect(route.request().headers().authorization).toBe('Bearer token');
+    if (url.searchParams.has('id')) {
+      expect(url.search).toBe('?id=story-1');
+      lookups++;
+    } else latest = url.searchParams;
+    return route.fulfill({json:{page:Number(latest.get('page')),hasNext:true,total:50,stories:[{id:'story-1',title:'Deleted story',status:'deleted',bodyMarkdown:'Original text'}]}});
+  });
+  async function load(editor = false) {
+    await page.evaluate(() => {
+      (window as any).ipaceIdentityUser = {uid:'reviewer'};
+      (window as any).ipaceGetIdentityToken = async () => 'token';
+    });
+    await page.addScriptTag({path:path.resolve('src/assets/js/' + (editor ? 'admin-member-story-edit.js' : 'admin-member-stories.js'))});
+  }
+  await page.goto('https://story.test/admin/member-stories/');
+  await load();
+  await page.locator('[name=q]').fill('search');
+  await page.locator('[name=status]').selectOption('deleted');
+  await page.locator('[name=sort]').selectOption('title');
+  await page.locator('[name=direction]').selectOption('asc');
+  await page.locator('[data-page=next]').click();
+  await expect(page.getByText(/Page 2 of/)).toBeVisible();
+  await page.getByRole('link',{name:'Open editorial page'}).click();
+  await page.waitForURL('**/edit/?id=story-1');
+  await load(true);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('identity:login'));
+    document.dispatchEvent(new Event('admin:data'));
+  });
+  await expect(page.locator('[name=bodyMarkdown]')).toHaveValue('Original text');
+  await expect(page.locator('[name=bodyMarkdown]')).not.toBeEditable();
+  await expect(page.locator('[name=title]')).not.toBeEditable();
+  await expect(page.locator('[data-action], [data-delete-story]')).toHaveCount(0);
+  expect(lookups).toBe(1);
+  await page.locator('[data-back-to-stories]').click();
+  await page.waitForURL('**/admin/member-stories/');
+  await load();
+  await expect(page.getByText(/Page 2 of/)).toBeVisible();
+  expect(Object.fromEntries(latest)).toMatchObject({page:'2',q:'search',status:'deleted',sort:'title',direction:'asc'});
+});

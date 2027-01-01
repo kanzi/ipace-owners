@@ -11,10 +11,40 @@
       return fetch('/api/admin/stories' + (options.query || ''), options);
     }).then(function (response) { return response.json().then(function (data) { if (!response.ok) throw new Error(data.error || 'Request failed'); return data; }); });
   }
+  // Keep search text out of URLs and restore only the current admin's tab.
+  var listKey = 'admin-story-results';
+  var requestNumber = 0;
+  document.addEventListener('identity:logout', function () {
+    requestNumber++;
+    try { sessionStorage.removeItem(listKey); } catch { /* Storage is optional. */ }
+  });
   function list() {
-    var p = new URLSearchParams({ page: state.page, pageSize: state.pageSize, q: (root.querySelector('[name=q]') || {}).value || '', status: (root.querySelector('[name=status]') || {}).value || '', sort: (root.querySelector('[name=sort]') || {}).value || 'updatedAt', direction: (root.querySelector('[name=direction]') || {}).value || 'desc' });
-    state.filters = Object.fromEntries(p);
-    api({ query: '?' + p }).then(function (data) { state.data = data; state.stories = data.stories || []; render(); }).catch(function (error) { root.textContent = error.message; });
+    var request = ++requestNumber;
+    var uid = window.ipaceIdentityUser && window.ipaceIdentityUser.uid;
+    var filters = { q: '', status: '', sort: 'updatedAt', direction: 'desc' };
+    if (root.querySelector('[name=q]')) {
+      Object.keys(filters).forEach(function (name) { filters[name] = root.querySelector('[name=' + name + ']').value; });
+    } else if (uid) {
+      try {
+        var saved = JSON.parse(sessionStorage.getItem(listKey));
+        if (saved && saved.uid === uid) {
+          Object.keys(filters).forEach(function (name) { filters[name] = saved.filters[name]; });
+          if (Number.isSafeInteger(saved.page) && saved.page > 0) state.page = saved.page;
+        }
+      } catch { /* Fall back to the default list. */ }
+    }
+    var page = state.page;
+    var p = new URLSearchParams(Object.assign({page: page, pageSize: state.pageSize}, filters));
+    api({ query: '?' + p }).then(function (data) {
+      if (request !== requestNumber) return;
+      if (uid) {
+        try { sessionStorage.setItem(listKey, JSON.stringify({uid: uid, filters: filters, page: page})); } catch { /* Storage is optional. */ }
+      }
+      state.filters = filters;
+      state.data = data;
+      state.stories = data.stories || [];
+      render();
+    }).catch(function (error) { if (request === requestNumber) root.textContent = error.message; });
   }
   function displayDate(value) { var date = new Date(value); return value && !isNaN(date.getTime()) ? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
   function row(story) {

@@ -25,7 +25,9 @@ test('member story admin workspace is paged, filterable and supports bulk archiv
   assert.match(editor, /Story \(Markdown source\)/);
   assert.match(editor, /story-markdown-editor/);
   assert.match(editor, /Sentiment:/);
-  assert.match(editor, /findStory\(page \+ 1\)/);
+  assert.ok(editor.includes("query: '?id=' + encodeURIComponent(storyID)"));
+  assert.ok(go.includes('events.Where("storyId", "==", id)'));
+  assert.ok(go.includes('submissions.Where("attribution.storyId", "==", id)'));
   assert.match(js, /btn--danger btn--sm" data-bulk-action="archive"/);
   assert.match(editor, /Markdown reference/);
   assert.match(editor, /Copy Markdown/);

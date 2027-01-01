@@ -397,18 +397,60 @@ func memberStoriesSave(w http.ResponseWriter, r *http.Request, user *firebaseUse
 	}
 	now := time.Now().UTC()
 	story := memberStory{ID: cleanString(input.ID, 100), IdentityUserID: user.UID, ContactName: contactName, ContactEmail: user.Email, DisplayName: displayName, Title: input.Title, BodyMarkdown: input.BodyMarkdown, Status: "draft", Evidence: evidence, UpdatedAt: now}
-	previousStatus := ""
 	story.Consent = memberStoryConsent{Website: input.WebsiteConsent, ThirdParty: input.ThirdPartyConsent, Copyright: input.CopyrightConfirmed, Truthful: input.TruthfulConfirmed, Version: storyConsentVersion, RecordedAt: now}
-	var ref *firestore.DocumentRef
+	persistMemberStory(w, story, input, firestoreStoryStore{r.Context(), db})
+}
+
+type storySaveStore interface {
+	newID() string
+	read(id string) (memberStory, time.Time, error)
+	create(story memberStory) error
+	update(story memberStory, version time.Time) error
+}
+
+type firestoreStoryStore struct {
+	ctx context.Context
+	db  *firestore.Client
+}
+
+func (s firestoreStoryStore) newID() string { return s.db.Collection("memberStories").NewDoc().ID }
+
+func (s firestoreStoryStore) read(id string) (memberStory, time.Time, error) {
+	var story memberStory
+	doc, err := s.db.Collection("memberStories").Doc(id).Get(s.ctx)
+	if status.Code(err) == codes.NotFound {
+		return story, time.Time{}, errStoryNotFound
+	}
+	if err != nil {
+		return story, time.Time{}, err
+	}
+	err = doc.DataTo(&story)
+	return story, doc.UpdateTime, err
+}
+
+func (s firestoreStoryStore) create(story memberStory) error {
+	_, err := s.db.Collection("memberStories").Doc(story.ID).Create(s.ctx, story)
+	return err
+}
+
+func (s firestoreStoryStore) update(story memberStory, version time.Time) error {
+	return writeStoryVersion(s.ctx, s.db, s.db.Collection("memberStories").Doc(story.ID), story, version)
+}
+
+func persistMemberStory(w http.ResponseWriter, story memberStory, input storySaveRequest, store storySaveStore) {
+	now := story.UpdatedAt
+	previousStatus := ""
 	var version time.Time
 	if story.ID == "" {
-		ref = db.Collection("memberStories").NewDoc()
-		story.ID = ref.ID
+		story.ID = store.newID()
 		story.CreatedAt = now
 	} else {
-		ref = db.Collection("memberStories").Doc(story.ID)
-		doc, e := ref.Get(r.Context())
-		if status.Code(e) == codes.NotFound {
+		if strings.Contains(story.ID, "/") {
+			writeJSON(w, 400, map[string]any{"error": "Invalid story ID"})
+			return
+		}
+		previous, updatedAt, e := store.read(story.ID)
+		if errors.Is(e, errStoryNotFound) {
 			if !validStoryUUID(story.ID) {
 				writeJSON(w, 400, map[string]any{"error": "New stories require a valid story ID"})
 				return
@@ -418,9 +460,8 @@ func memberStoriesSave(w http.ResponseWriter, r *http.Request, user *firebaseUse
 			writeJSON(w, 500, map[string]any{"error": "Could not load story"})
 			return
 		} else {
-			version = doc.UpdateTime
-			var previous memberStory
-			if doc.DataTo(&previous) != nil || previous.IdentityUserID != user.UID || (previous.Status != "draft" && previous.Status != "submitted" && previous.Status != "editing" && previous.Status != "needs-member-clarification") {
+			version = updatedAt
+			if previous.IdentityUserID != story.IdentityUserID || (previous.Status != "draft" && previous.Status != "submitted" && previous.Status != "editing" && previous.Status != "needs-member-clarification") {
 				writeJSON(w, 403, map[string]any{"error": "This story cannot be edited"})
 				return
 			}
@@ -471,10 +512,11 @@ func memberStoriesSave(w http.ResponseWriter, r *http.Request, user *firebaseUse
 			story.Status = "editing"
 		}
 	}
+	var err error
 	if version.IsZero() {
-		_, err = ref.Create(r.Context(), story)
+		err = store.create(story)
 	} else {
-		err = writeStoryVersion(r.Context(), db, ref, story, version)
+		err = store.update(story, version)
 	}
 	if err != nil {
 		writeJSON(w, 500, map[string]any{"error": "Could not save story"})
@@ -854,6 +896,31 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
+		if r.URL.Query().Has("id") {
+			id := r.URL.Query().Get("id")
+			if id == "" || len(id) > 100 || strings.Contains(id, "/") {
+				writeJSON(w, 400, map[string]any{"error": "Invalid story ID"})
+				return
+			}
+			story, _, err := (firestoreStoryStore{r.Context(), db}).read(id)
+			if errors.Is(err, errStoryNotFound) {
+				writeJSON(w, 404, map[string]any{"error": "Story not found"})
+				return
+			}
+			if err != nil || story.ID != id {
+				writeJSON(w, 500, map[string]any{"error": "Could not load story"})
+				return
+			}
+			impact, err := loadStoryImpact(r.Context(), db, id)
+			if err != nil {
+				writeJSON(w, 500, map[string]any{"error": "Could not load story impact"})
+				return
+			}
+			visible := []memberStory{story}
+			addStoryMediaURLs(r.Context(), visible, true)
+			writeJSON(w, 200, map[string]any{"stories": visible, "impact": impact, "promptVersion": storyPromptVersion})
+			return
+		}
 		stories := []memberStory{}
 		if readCollection(r.Context(), db.Collection("memberStories").OrderBy("updatedAt", firestore.Desc), &stories) != nil {
 			writeJSON(w, 500, map[string]any{"error": "Could not load stories"})
@@ -914,7 +981,7 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 		}
 		visible := append([]memberStory(nil), filtered[start:end]...)
 		addStoryMediaURLs(r.Context(), visible, true)
-		impact, _ := loadStoryImpact(r.Context(), db)
+		impact, _ := loadStoryImpact(r.Context(), db, "")
 		writeJSON(w, 200, map[string]any{"stories": visible, "impact": impact, "promptVersion": storyPromptVersion, "page": page, "pageSize": pageSize, "total": len(filtered), "hasNext": end < len(filtered), "hasPrevious": page > 1 && start > 0})
 		return
 	}
@@ -1291,10 +1358,16 @@ func validStorySharePlatform(platform string) bool {
 	return map[string]bool{"facebook": true, "x": true, "whatsapp": true, "linkedin": true, "instagram": true, "tiktok": true, "copy": true, "native": true}[platform]
 }
 
-func loadStoryImpact(ctx context.Context, db *firestore.Client) (map[string]storyImpactSummary, error) {
+func loadStoryImpact(ctx context.Context, db *firestore.Client, id string) (map[string]storyImpactSummary, error) {
 	impact := map[string]storyImpactSummary{}
 	readers := map[string]map[string]bool{}
-	iter := db.Collection("storyImpactEvents").Documents(ctx)
+	events := db.Collection("storyImpactEvents").Query
+	submissions := db.Collection("joinSubmissions").Query
+	if id != "" {
+		events = events.Where("storyId", "==", id)
+		submissions = submissions.Where("attribution.storyId", "==", id)
+	}
+	iter := events.Documents(ctx)
 	defer iter.Stop()
 	for {
 		doc, err := iter.Next()
@@ -1333,7 +1406,7 @@ func loadStoryImpact(ctx context.Context, db *firestore.Client) (map[string]stor
 		impact[event.StoryID] = summary
 	}
 	joins := []joinRecord{}
-	if err := readCollection(ctx, db.Collection("joinSubmissions").OrderBy("createdAt", firestore.Desc), &joins); err != nil {
+	if err := readCollection(ctx, submissions, &joins); err != nil {
 		return nil, err
 	}
 	for _, join := range joins {

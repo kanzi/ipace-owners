@@ -3,7 +3,7 @@
   var root = document.querySelector('[data-admin-story-editor]');
   if (!root) return;
   var storyID = new URLSearchParams(window.location.search).get('id') || '';
-  var state = { data: {} };
+  var state = { data: {}, loading: false };
 
   function esc(value) { var node = document.createElement('div'); node.textContent = value == null ? '' : String(value); return node.innerHTML.replace(/"/g, '&quot;'); }
   function api(options) {
@@ -13,29 +13,30 @@
       return fetch('/api/admin/stories' + (options.query || ''), options);
     }).then(function (response) { return response.json().then(function (data) { if (!response.ok) throw new Error(data.error || 'Request failed'); return data; }); });
   }
-  function findStory(page) {
-    var query = new URLSearchParams({ page: page, pageSize: 50, sort: 'updatedAt', direction: 'desc' });
-    return api({ query: '?' + query }).then(function (data) {
-      state.data = data;
-      var story = (data.stories || []).find(function (item) { return item.id === storyID; });
-      if (story) return story;
-      if (data.hasNext) return findStory(page + 1);
-      throw new Error('Story not found. Return to the experience list and try again.');
-    });
-  }
   function load(message) {
     if (!storyID) {
       root.innerHTML = '<div class="callout callout--warning"><p>Select an experience from the review list first.</p><a class="btn btn--primary" href="/admin/member-stories/">Experience list</a></div>';
       return;
     }
     root.innerHTML = '<p>Loading experience…</p>';
-    findStory(1).then(function (story) { render(story, message); }).catch(function (error) { root.innerHTML = '<div class="callout callout--warning"><p>' + esc(error.message) + '</p><a class="btn btn--secondary" href="/admin/member-stories/">Back to experiences</a></div>'; });
+    state.loading = true;
+    api({ query: '?id=' + encodeURIComponent(storyID) }).then(function (data) {
+      var story = (data.stories || [])[0];
+      if (!story || story.id !== storyID) throw new Error('Experience unavailable.');
+      state.data = data;
+      render(story, message);
+    }).catch(function (error) {
+      root.innerHTML = '<div class="callout callout--warning"><p>' + esc(error.message) + '</p><a class="btn btn--secondary" href="/admin/member-stories/">Back to experiences</a></div>';
+    }).finally(function () { state.loading = false; });
   }
 
   function render(story, message) {
     root.innerHTML = '<section class="dashboard-panel admin-story-detail" data-story-detail>' + detail(story) + '</section>';
+    if (story.status === 'deleted') {
+      root.querySelectorAll('input, textarea').forEach(function (field) { field.readOnly = true; });
+    }
     bindDetail(story);
-    if (message) root.querySelector('[data-status]').textContent = message;
+    if (message && story.status !== 'deleted') root.querySelector('[data-status]').textContent = message;
   }
   function mediaMarkdown(item) {
     var isVideo = (item.contentType || '').indexOf('video/') === 0;
@@ -56,7 +57,7 @@
     var media = mediaAssets(story);
     var platforms = impact.sharePlatforms || {};
     var platformSummary = Object.keys(platforms).sort().map(function (name) { return name + ': ' + Number(platforms[name] || 0); }).join(', ');
-    return '<button class="btn btn--secondary btn--sm admin-story-back" type="button" data-back-to-stories>← Back to experiences</button><div class="dashboard-panel__header"><div><h2>' + esc(story.title) + '</h2><p>' + esc(story.contactName || '') + ' · ' + esc(story.contactEmail || '') + '</p></div><span class="badge">' + esc(story.status) + '</span></div><p><strong>Impact:</strong> ' + Number(impact.readers || 0) + ' readers, ' + Number(impact.views || 0) + ' views, ' + Number(impact.engaged || 0) + ' engaged, ' + Number(impact.ctas || 0) + ' CTA clicks, ' + Number(impact.shares || 0) + ' share link clicks.</p>' + (platformSummary ? '<p><strong>Share clicks by platform:</strong> ' + esc(platformSummary) + '</p>' : '') + media + '<label>Published name<input name="displayName" value="' + esc(story.displayName) + '"></label><label>Title<input name="title" value="' + esc(story.title) + '"></label><label>Story (Markdown source)<textarea class="story-markdown-editor" name="bodyMarkdown" rows="14" spellcheck="false">' + esc(story.bodyMarkdown) + '</textarea><span class="form-hint">Edit the Markdown source directly. Uploaded media uses <code>![alt text](story-media:id)</code>.</span></label><button class="btn btn--secondary" type="button" data-preview-story aria-expanded="false">Preview story</button><section class="story-preview" data-story-preview hidden aria-label="Story preview"></section><label>Message to member<textarea name="memberMessage" rows="3">' + esc(story.memberMessage || '') + '</textarea></label><label>Private admin notes<textarea name="adminNotes" rows="4">' + esc(story.adminNotes || '') + '</textarea></label><p><strong>Permissions:</strong> website ' + (story.consent.website ? 'yes' : 'no') + ', third party ' + (story.consent.thirdParty ? 'yes' : 'no') + ', copyright ' + (story.consent.copyright ? 'yes' : 'no') + ', truthful ' + (story.consent.truthful ? 'yes' : 'no') + '.</p>' + (story.analysis ? '<details open><summary>Editorial analysis · ' + esc(analysis.promptVersion) + '</summary><p><strong>Sentiment:</strong> ' + esc(analysis.sentiment) + '</p><p><strong>Keywords:</strong> ' + esc((analysis.keywords || []).join(', ')) + '</p></details>' : '<p class="form-hint">No editorial analysis yet.</p>') + (story.status === 'deleted' ? '<p class="form-hint">This experience has been deleted.</p>' : '<div class="cluster"><button class="btn btn--primary" data-action="analyse">Run AI analysis</button><button class="btn btn--primary" data-action="save">Save edit</button><button class="btn btn--primary" data-action="request-changes">Request clarification</button><button class="btn btn--primary" data-action="approve">Approve</button><button class="btn btn--primary" data-action="publish">Publish</button><button class="btn btn--danger" data-action="archive">Archive</button><button class="btn btn--danger" type="button" data-delete-story>Delete</button></div><form data-confirm-delete hidden><p>Delete this experience? It will be removed from the website and retained for recovery.</p><label>Type DELETE to confirm <input name="deleteConfirmation" autocomplete="off" required></label><button class="btn btn--danger btn--sm" type="submit">Confirm deletion</button><button class="btn btn--secondary btn--sm" type="button" data-cancel-delete>Cancel</button></form><p data-status role="status"></p>');
+    return '<button class="btn btn--secondary btn--sm admin-story-back" type="button" data-back-to-stories>← Back to experiences</button><div class="dashboard-panel__header"><div><h2>' + esc(story.title) + '</h2><p>' + esc(story.contactName || '') + ' · ' + esc(story.contactEmail || '') + '</p></div><span class="badge">' + esc(story.status) + '</span></div><p><strong>Impact:</strong> ' + Number(impact.readers || 0) + ' readers, ' + Number(impact.views || 0) + ' views, ' + Number(impact.engaged || 0) + ' engaged, ' + Number(impact.ctas || 0) + ' CTA clicks, ' + Number(impact.shares || 0) + ' share link clicks.</p>' + (platformSummary ? '<p><strong>Share clicks by platform:</strong> ' + esc(platformSummary) + '</p>' : '') + media + '<label>Published name<input name="displayName" value="' + esc(story.displayName) + '"></label><label>Title<input name="title" value="' + esc(story.title) + '"></label><label>Story (Markdown source)<textarea class="story-markdown-editor" name="bodyMarkdown" rows="14" spellcheck="false">' + esc(story.bodyMarkdown) + '</textarea><span class="form-hint">Edit the Markdown source directly. Uploaded media uses <code>![alt text](story-media:id)</code>.</span></label><button class="btn btn--secondary" type="button" data-preview-story aria-expanded="false">Preview story</button><section class="story-preview" data-story-preview hidden aria-label="Story preview"></section><label>Message to member<textarea name="memberMessage" rows="3">' + esc(story.memberMessage || '') + '</textarea></label><label>Private admin notes<textarea name="adminNotes" rows="4">' + esc(story.adminNotes || '') + '</textarea></label><p><strong>Permissions:</strong> website ' + ((story.consent || {}).website ? 'yes' : 'no') + ', third party ' + ((story.consent || {}).thirdParty ? 'yes' : 'no') + ', copyright ' + ((story.consent || {}).copyright ? 'yes' : 'no') + ', truthful ' + ((story.consent || {}).truthful ? 'yes' : 'no') + '.</p>' + (story.analysis ? '<details open><summary>Editorial analysis · ' + esc(analysis.promptVersion) + '</summary><p><strong>Sentiment:</strong> ' + esc(analysis.sentiment) + '</p><p><strong>Keywords:</strong> ' + esc((analysis.keywords || []).join(', ')) + '</p></details>' : '<p class="form-hint">No editorial analysis yet.</p>') + (story.status === 'deleted' ? '<p class="form-hint">This experience has been deleted.</p>' : '<div class="cluster"><button class="btn btn--primary" data-action="analyse">Run AI analysis</button><button class="btn btn--primary" data-action="save">Save edit</button><button class="btn btn--primary" data-action="request-changes">Request clarification</button><button class="btn btn--primary" data-action="approve">Approve</button><button class="btn btn--primary" data-action="publish">Publish</button><button class="btn btn--danger" data-action="archive">Archive</button><button class="btn btn--danger" type="button" data-delete-story>Delete</button></div><form data-confirm-delete hidden><p>Delete this experience? It will be removed from the website and retained for recovery.</p><label>Type DELETE to confirm <input name="deleteConfirmation" autocomplete="off" required></label><button class="btn btn--danger btn--sm" type="submit">Confirm deletion</button><button class="btn btn--secondary btn--sm" type="button" data-cancel-delete>Cancel</button></form><p data-status role="status"></p>');
   }
   function bindDetail(story) {
     var panel = root.querySelector('[data-story-detail]');
@@ -103,7 +104,7 @@
   }
 
   function start() {
-    if (!window.ipaceGetIdentityToken || root.querySelector('[data-story-detail]')) return;
+    if (state.loading || !window.ipaceGetIdentityToken || root.querySelector('[data-story-detail]')) return;
     load();
   }
   document.addEventListener('admin:data', start);

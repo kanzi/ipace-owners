@@ -792,4 +792,6 @@ once on request and leave existing drafts alone. Include all six sections in the
 
 Keep `/member/stories/` and `/admin/member-stories/` as lists. Open member drafts at
 `/member/stories/edit/?id=<uuid>` and admin review at `/admin/member-stories/edit/?id=<story-id>`.
-Use the existing member and admin APIs and access rules. See prompt 21 for retry and media handling.
+Use the existing member and admin APIs and access rules. The claim-protected
+`GET /api/admin/stories?id=<story-id>` reads one story and its matching impact events
+and attributed registrations. Allow read-only inspection of deleted records. See prompt 21 for retry and media handling.
