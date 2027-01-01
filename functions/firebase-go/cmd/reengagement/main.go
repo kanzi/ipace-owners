@@ -9,7 +9,7 @@ import (
 	"cloud.google.com/go/firestore"
 	firebase "firebase.google.com/go/v4"
 	"firebase.google.com/go/v4/auth"
-	"github.com/dgem/ipace-owners/functions/firebase-go/internal/authlink"
+	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/authlink"
 )
 
 func main() {

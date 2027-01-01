@@ -2,17 +2,22 @@
 layout: page.njk
 title: About Us
 eyebrow: About the Group
-subtitle: "A UK-led, independent voice for Jaguar I-PACE owners."
+subtitle: "An independent, UK-led, not-for-profit group for Jaguar I-PACE owners."
 description: "Learn about the I-PACE Owners' Advocacy Group — our purpose, UK-led scope, principles and goals."
 date: Last Modified
 ---
 
 ## Who we are
 
-The I-PACE Owners' Advocacy Group is an informal, independent collective bringing Jaguar I-PACE
-owners together around their shared concerns and priorities. The immediate focus is I-PACE
+We’re an independent group of Jaguar I-PACE owners. We operate on a **not-for-profit basis**.
+
+On 15 December 2026, we registered [I-PACE Owners Advocacy Group Limited](https://find-and-update.company-information.service.gov.uk/company/17637439)
+with Companies House in the UK. Our company number is **17637439**. We’re a private company
+limited by guarantee, with no share capital.
+
+Our immediate priorities are I-PACE
 traction battery faults, recall and customer notice work, warranty uncertainty, and inconsistent
-support. It is UK-led because UK owners share the same market context, consumer framework, and
+support. The group is UK-led because UK owners share the same market context, consumer framework, and
 likely route to JLR. Our aim is to give JLR a direct route to understand what owners need and
 shape a fair offer that works for as many UK owners as possible.
 
@@ -93,18 +98,14 @@ We are not a law firm. We do not provide legal advice. Legal expertise within th
 inform the organising process, but joining this group does not create any legal relationship
 with a lawyer or consumer rights body.
 
-We are not formally incorporated as a legal entity at this stage. We are an informal
-owners' initiative unless and until a formal structure is created.
-
 We do not claim that any submitted data is independently verified. Our methodology page
 explains exactly how data is collected and what verification levels we apply.
 
 ## Get involved
 
-The group is free to join. For launch, we are asking owners only to register with their name
-and email address so we can show that UK I-PACE owners are organised. We expect to ask for
-vehicle details and more structured information in the coming weeks, but that will be explained
-separately and is not required to join now.
+The group is free to join. You can join without adding a car. Once signed in, you can register
+each I-PACE under **Vehicles** with its VIN or registration number. Even if your car has
+been fault-free, it helps us compare experiences across the group.
 
 - [Join the Group](/join/)
 - [Read the FAQ](/faq/)

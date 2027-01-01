@@ -1,15 +1,12 @@
 package ipace
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
-	"io"
 	"net/http"
 	"os"
 	"regexp"
@@ -20,24 +17,34 @@ import (
 
 	"cloud.google.com/go/firestore"
 	"firebase.google.com/go/v4/auth"
+	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/mailroute"
+	"github.com/resend/resend-go/v4"
 	"google.golang.org/api/iterator"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 const (
-	marketingMessageMarkdownMax     = 20000
-	marketingMessageBatchSize       = 100
-	marketingMessageKind            = "marketing-message"
-	postMeetingNextStepsTemplateID  = "post-meeting-next-steps"
-	jlrResponseOctoberTemplateID    = "jlr-response-october-2026"
-	whatNextOctoberTemplateID       = "what-next-october-2026"
-	communicationsConsentCollection = "communicationsConsents"
+	marketingMessageMarkdownMax      = 20000
+	marketingMessageBatchSize        = 100
+	marketingMessageKind             = "marketing-message"
+	postMeetingNextStepsTemplateID   = "post-meeting-next-steps"
+	jlrResponseOctoberTemplateID     = "jlr-response-october-2026"
+	whatNextOctoberTemplateID        = "what-next-october-2026"
+	yearInReviewTemplateID           = "year-in-review-2026"
+	journeyImpactMembersID           = "journey-impact-members"
+	memberProgressDecemberTemplateID = "member-progress-december-2026"
+	memberProgressNovemberTemplateID = "member-progress-november-2026"
+	communicationsConsentCollection  = "communicationsConsents"
 )
 
 var marketingMessagePlaceholderRegexp = regexp.MustCompile(`\{\{[^}]+\}\}`)
 
 type marketingMessageRequest struct {
+	PartialDigest    string `json:"partialDigest,omitempty"`
+	NewYearHero      bool   `json:"newYearHero,omitempty"`
+	PreviewDigest    string `json:"previewDigest,omitempty"`
+	ImportID         string `json:"importId,omitempty"`
 	CampaignID       string `json:"campaignId"`
 	TemplateID       string `json:"templateId"`
 	Name             string `json:"name"`
@@ -58,14 +65,16 @@ type marketingMessageTemplate struct {
 }
 
 type marketingMessagePreview struct {
-	PreviewOnly  bool   `json:"previewOnly,omitempty"`
-	CampaignID   string `json:"campaignId"`
-	Eligible     int    `json:"eligible"`
-	Subject      string `json:"subject"`
-	HTML         string `json:"html"`
-	Text         string `json:"text"`
-	Confirmation string `json:"confirmation"`
-	Notice       string `json:"notice"`
+	TestOnly      bool   `json:"testOnly,omitempty"`
+	PreviewDigest string `json:"previewDigest,omitempty"`
+	PreviewOnly   bool   `json:"previewOnly,omitempty"`
+	CampaignID    string `json:"campaignId"`
+	Eligible      int    `json:"eligible"`
+	Subject       string `json:"subject"`
+	HTML          string `json:"html"`
+	Text          string `json:"text"`
+	Confirmation  string `json:"confirmation"`
+	Notice        string `json:"notice"`
 }
 
 type marketingMessageSent struct {
@@ -95,21 +104,26 @@ type marketingMessageDelivery struct {
 }
 
 type marketingMessageRecord struct {
-	CampaignID string    `firestore:"campaignId"`
-	Kind       string    `firestore:"kind"`
-	TemplateID string    `firestore:"templateId,omitempty"`
-	Name       string    `firestore:"name"`
-	Subject    string    `firestore:"subject"`
-	Markdown   string    `firestore:"markdown"`
-	Eligible   int       `firestore:"eligible"`
-	Sent       int       `firestore:"sent"`
-	Failed     int       `firestore:"failed"`
-	Remaining  int       `firestore:"remaining"`
-	BatchCount int       `firestore:"batchCount"`
-	Status     string    `firestore:"status"`
-	CreatedAt  time.Time `firestore:"createdAt"`
-	UpdatedAt  time.Time `firestore:"updatedAt"`
-	LastSentAt time.Time `firestore:"lastSentAt,omitempty"`
+	PartialDigest string    `firestore:"partialDigest,omitempty"`
+	Broadcast     bool      `firestore:"broadcast,omitempty"`
+	Segment       string    `firestore:"segment,omitempty"`
+	ImportID      string    `firestore:"importId,omitempty"`
+	Digest        string    `firestore:"digest,omitempty"`
+	CampaignID    string    `firestore:"campaignId"`
+	Kind          string    `firestore:"kind"`
+	TemplateID    string    `firestore:"templateId,omitempty"`
+	Name          string    `firestore:"name"`
+	Subject       string    `firestore:"subject"`
+	Markdown      string    `firestore:"markdown"`
+	Eligible      int       `firestore:"eligible"`
+	Sent          int       `firestore:"sent"`
+	Failed        int       `firestore:"failed"`
+	Remaining     int       `firestore:"remaining"`
+	BatchCount    int       `firestore:"batchCount"`
+	Status        string    `firestore:"status"`
+	CreatedAt     time.Time `firestore:"createdAt"`
+	UpdatedAt     time.Time `firestore:"updatedAt"`
+	LastSentAt    time.Time `firestore:"lastSentAt,omitempty"`
 }
 
 type marketingJoinConsent struct {
@@ -118,9 +132,10 @@ type marketingJoinConsent struct {
 }
 
 type communicationsConsentRecord struct {
-	Contact   bool      `firestore:"contact"`
-	Source    string    `firestore:"source"`
-	UpdatedAt time.Time `firestore:"updatedAt"`
+	DeliveryBlocked bool      `firestore:"deliveryBlocked"`
+	Contact         bool      `firestore:"contact"`
+	Source          string    `firestore:"source"`
+	UpdatedAt       time.Time `firestore:"updatedAt"`
 }
 
 var marketingMessageAudience = loadMarketingMessageAudience
@@ -160,6 +175,7 @@ func AdminMarketingMessagePreview(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		return
 	}
+	preview.HTML = previewHeroHTML(preview.HTML, r.Header.Get("Origin"))
 	writeJSON(w, http.StatusOK, preview)
 }
 
@@ -186,6 +202,21 @@ func AdminMarketingMessageSend(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not calculate the consented audience"})
 		return
+	}
+	if broadcastTestOnly(len(audience)) {
+		handleBroadcast(w, r, input, audience)
+		return
+	}
+	if broadcastEnabled() {
+		enabled, err := useBroadcast(r.Context(), input)
+		if err != nil {
+			writeJSON(w, 503, map[string]any{"error": "Cannot check campaign history."})
+			return
+		}
+		if enabled {
+			handleBroadcast(w, r, input, audience)
+			return
+		}
 	}
 	if input.Confirmation != fmt.Sprintf("SEND %d", len(audience)) {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "Confirmation did not match; no message was sent.", "eligible": len(audience), "confirmation": fmt.Sprintf("SEND %d", len(audience))})
@@ -294,6 +325,23 @@ func previewMarketingMessage(ctx context.Context, input marketingMessageRequest)
 	if err != nil {
 		return marketingMessagePreview{}, err
 	}
+	if broadcastTestOnly(len(audience)) {
+		return testBroadcastPreview(input, len(audience)), nil
+	}
+	if broadcastEnabled() {
+		enabled, err := useBroadcast(ctx, input)
+		if err != nil {
+			return marketingMessagePreview{}, errors.New("Cannot check campaign history.")
+		}
+		if enabled {
+			content, err := broadcastCSV(audience)
+			if err != nil {
+				return marketingMessagePreview{}, err
+			}
+			payload := broadcastPayload(input, "")
+			return marketingMessagePreview{PreviewDigest: broadcastDigest(input, content), CampaignID: marketingMessageCampaignID(input), Eligible: len(audience), Subject: payload.Subject, HTML: payload.Html, Text: payload.Text, Confirmation: fmt.Sprintf("PREPARE %d", len(audience)), Notice: "Preparing shares email addresses only with Resend. Sending requires a separate confirmation. Everyone receives the same greeting."}, nil
+		}
+	}
 	previewRecipient := campaignRecipient{Name: "Member", Email: "member@example.com"}
 	if len(audience) > 0 {
 		previewRecipient = audience[0]
@@ -301,12 +349,14 @@ func previewMarketingMessage(ctx context.Context, input marketingMessageRequest)
 	markdown := renderMarketingMessageMarkdown(input.Markdown, previewRecipient)
 	previewUnsubscribeURL := "https://ipace-owners.org/api/email-unsubscribe?campaign=preview&token=preview-token"
 	notice := fmt.Sprintf("All registered members are included unless they have opted out of group communications. Emails are sent in resumable batches of %d; previewing never sends email.", marketingMessageBatchSize)
-	if isSurveyReminderTemplate(input.TemplateID) {
+	if input.TemplateID == impactEarlyAccessTemplateID {
+		notice = "Only currently opted-in, access-enabled, verified members who consent to group email are included. Preferences and access are checked before each batch. Previewing never sends email."
+	} else if isSurveyReminderTemplate(input.TemplateID) {
 		notice = "Only members eligible for group communications who have not submitted this survey are included. Responses and opt-outs are checked again before each batch; changes require fresh confirmation. Previewing never sends email."
-	} else if input.TemplateID == postMeetingNextStepsTemplateID || input.TemplateID == jlrResponseOctoberTemplateID {
+	} else if input.TemplateID == postMeetingNextStepsTemplateID || input.TemplateID == jlrResponseOctoberTemplateID || input.TemplateID == memberProgressNovemberTemplateID {
 		notice = fmt.Sprintf("Only communication-consented members with a verified account are included. Verification and opt-outs are checked again before each batch. Emails are sent in resumable batches of %d; previewing never sends email.", marketingMessageBatchSize)
 	}
-	return marketingMessagePreview{CampaignID: marketingMessageCampaignID(input), Eligible: len(audience), Subject: strings.TrimSpace(input.Subject), HTML: marketingMessageHTML(markdown, input.TemplateID, previewUnsubscribeURL), Text: marketingMessageText(markdown, previewUnsubscribeURL), Confirmation: fmt.Sprintf("SEND %d", len(audience)), Notice: notice}, nil
+	return marketingMessagePreview{CampaignID: marketingMessageCampaignID(input), Eligible: len(audience), Subject: strings.TrimSpace(input.Subject), HTML: marketingMessageHTML(markdown, input.artworkID(), previewUnsubscribeURL), Text: marketingMessageText(markdown, previewUnsubscribeURL), Confirmation: fmt.Sprintf("SEND %d", len(audience)), Notice: notice}, nil
 }
 
 func validateMarketingMessage(input marketingMessageRequest) error {
@@ -438,7 +488,7 @@ func marketingAudienceFromSources(joins map[string]marketingJoinConsent, legacyA
 
 func marketingRecipientContactAllowed(email string, preferences map[string]communicationsConsentRecord) bool {
 	preference, exists := preferences[emailFingerprint(strings.TrimSpace(email))]
-	return !exists || preference.Contact
+	return !exists || preference.Contact && !preference.DeliveryBlocked
 }
 
 func loadMarketingJoinConsents(ctx context.Context, db *firestore.Client) (map[string]marketingJoinConsent, error) {
@@ -526,6 +576,31 @@ func renderMarketingMessageMarkdown(markdown string, person campaignRecipient) s
 	}
 	return strings.ReplaceAll(markdown, "{{firstName}}", first)
 }
+
+// Custom edits leave the prepared campaign and retain only its approved artwork.
+// This choice never changes audience selection or resets the delivery ledger.
+func (input marketingMessageRequest) artworkID() string {
+	if input.TemplateID == "" && input.NewYearHero {
+		return yearInReviewTemplateID
+	}
+	return input.TemplateID
+}
+
+var stagingMailOrigin = regexp.MustCompile(`^https://ipace-owners-staging--pr-[0-9]+-[a-z0-9]+[.]web[.]app$`)
+
+// Only layout previews and verified-admin tests may use PR-hosted assets.
+func previewHeroHTML(body, origin string) string {
+	if !stagingMailOrigin.MatchString(origin) || !firebasePreviewOriginAllowed(origin) {
+		return body
+	}
+	for _, attr := range []string{`src="`, `srcset="`} {
+		for _, base := range []string{"https://ipace-owners.org", emailAssetBaseURL("https://ipace-owners.org")} {
+			body = strings.ReplaceAll(body, attr+base+"/images/new-year-2027.", attr+origin+"/images/new-year-2027.")
+		}
+	}
+	return body
+}
+
 func marketingMessageHTML(markdown, templateID, unsubscribeURL string) string {
 	body := markdownToEmailHTML(markdown)
 	if isSurveyReminderTemplate(templateID) {
@@ -533,7 +608,11 @@ func marketingMessageHTML(markdown, templateID, unsubscribeURL string) string {
 	}
 	hero := ""
 	if template, ok := marketingMessageTemplateSource(templateID); ok && template.HeroImage != "" {
-		hero = `<img src="` + emailAssetBaseURL(unsubscribeURL) + template.HeroImage + `" width="640" alt="` + htmlEscape(template.HeroImageAlt) + `" style="display:block;width:100%;max-width:640px;height:auto;border:0;border-radius:10px;margin:0 0 24px;">`
+		base := emailAssetBaseURL(unsubscribeURL)
+		hero = `<img src="` + base + template.HeroImage + `" width="640" alt="` + htmlEscape(template.HeroImageAlt) + `" style="display:block;width:100%;max-width:640px;height:auto;border:0;border-radius:10px;margin:0 0 24px;">`
+		if template.ID == yearInReviewTemplateID {
+			hero = `<picture><source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="` + base + `/images/new-year-2027.webp">` + hero + `</picture>`
+		}
 	}
 	return `<!doctype html><html><body style="margin:0;padding:24px;background:#f7f8fb;font-family:Arial,sans-serif;"><main style="max-width:640px;margin:auto;background:#fff;padding:32px;border-radius:12px;">` + hero + body + `<hr style="border:0;border-top:1px solid #dbe3ec;margin:28px 0 16px;"><p style="font-size:13px;color:#4b5563;">You are receiving this because you chose to receive group communications. <a href="` + htmlEscape(unsubscribeURL) + `">Unsubscribe</a>.</p></main></body></html>`
 }
@@ -552,6 +631,9 @@ func sendMarketingMessageBatch(ctx context.Context, input marketingMessageReques
 	record, err := loadOrCreateMarketingMessageRecord(ctx, db, input, len(audience))
 	if err != nil {
 		return marketingMessageSent{}, err
+	}
+	if record.Broadcast {
+		return marketingMessageSent{}, errors.New("Cannot send a broadcast as individual emails.")
 	}
 	// A resumed prepared campaign retains its delivery ledger, but each remaining
 	// recipient must receive the current server-controlled copy.
@@ -602,7 +684,7 @@ func sendMarketingMessageBatch(ctx context.Context, input marketingMessageReques
 		}
 		deliveries[fingerprint] = "attempting"
 		markdown := renderMarketingMessageMarkdown(record.Markdown, person)
-		htmlBody := marketingMessageHTML(markdown, record.TemplateID, unsubscribeURL)
+		htmlBody := marketingMessageHTML(markdown, input.artworkID(), unsubscribeURL)
 		textBody := marketingMessageText(markdown, unsubscribeURL)
 		resendID, err := sendMarketingMessagePayload(ctx, person.Email, record.Subject, htmlBody, textBody, record.CampaignID, unsubscribeURL)
 		if err != nil {
@@ -660,8 +742,8 @@ func loadOrCreateMarketingMessageRecord(ctx context.Context, db *firestore.Clien
 		return legacy[0], nil
 	}
 	now := time.Now().UTC()
-	record := marketingMessageRecord{CampaignID: id, Kind: marketingMessageKind, TemplateID: strings.TrimSpace(input.TemplateID), Name: strings.TrimSpace(input.Name), Subject: strings.TrimSpace(input.Subject), Markdown: input.Markdown, Eligible: eligible, Remaining: eligible, Status: "draft", CreatedAt: now, UpdatedAt: now}
-	if _, err := doc.Set(ctx, record); err != nil {
+	record := marketingMessageRecord{Broadcast: broadcastEnabled(), CampaignID: id, Kind: marketingMessageKind, TemplateID: strings.TrimSpace(input.TemplateID), Name: strings.TrimSpace(input.Name), Subject: strings.TrimSpace(input.Subject), Markdown: input.Markdown, Eligible: eligible, Remaining: eligible, Status: "draft", CreatedAt: now, UpdatedAt: now}
+	if _, err := doc.Create(ctx, record); err != nil {
 		return marketingMessageRecord{}, err
 	}
 	return record, nil
@@ -960,46 +1042,16 @@ func marketingUnsubscribeURL(campaignID, token string) string {
 }
 
 func sendMarketingMessagePayload(ctx context.Context, email, subject, htmlBody, text, campaignID, unsubscribeURL string) (string, error) {
-	payload := map[string]any{
-		"from": strings.TrimSpace(os.Getenv("RESEND_FROM")), "to": []string{email}, "subject": subject,
-		"html": htmlBody,
-		"text": text,
-		"tags": []map[string]string{
-			{"name": "category", "value": marketingMessageKind},
-			{"name": "campaign_id", "value": campaignID},
-		},
-		"headers": map[string]string{"List-Unsubscribe": "<" + unsubscribeURL + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"},
+	request := &resend.SendEmailRequest{From: mailroute.Automated(), To: []string{email}, Subject: subject, Html: htmlBody, Text: text,
+		Tags:    []resend.Tag{{Name: "category", Value: marketingMessageKind}, {Name: "campaign_id", Value: campaignID}},
+		Headers: map[string]string{"List-Unsubscribe": "<" + unsubscribeURL + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"},
 	}
-	if reply := strings.TrimSpace(os.Getenv("RESEND_REPLY_TO")); reply != "" {
-		payload["reply_to"] = reply
-	}
-	body, _ := json.Marshal(payload)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.resend.com/emails", bytes.NewReader(body))
+
+	response, err := newResendEmailClient(strings.TrimSpace(os.Getenv("RESEND_API_KEY"))).Emails.SendWithOptions(ctx, request, &resend.SendEmailOptions{IdempotencyKey: campaignID + "/" + campaignEmailFingerprint(email)})
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(os.Getenv("RESEND_API_KEY")))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Idempotency-Key", campaignID+"/"+campaignEmailFingerprint(email))
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer res.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(res.Body, 4096))
-	if err != nil {
-		return "", err
-	}
-	if res.StatusCode < 200 || res.StatusCode > 299 {
-		return "", fmt.Errorf("resend returned %d", res.StatusCode)
-	}
-	var output struct {
-		ID string `json:"id"`
-	}
-	if err := json.Unmarshal(data, &output); err != nil {
-		return "", err
-	}
-	return output.ID, nil
+	return response.Id, nil
 }
 
 // MarketingMessageUnsubscribe is deliberately unauthenticated: a recipient must be
@@ -1105,8 +1157,8 @@ func marketingMessageTemplates(ctx context.Context) ([]marketingMessageTemplate,
 	if err != nil {
 		return nil, err
 	}
-	result := make([]marketingMessageTemplate, 0, 9)
-	for _, id := range []string{whatNextOctoberTemplateID, jlrResponseOctoberTemplateID, postMeetingNextStepsTemplateID, surveyClosingReminderTemplateID, surveyReminderTemplateID, "survey-september-2026", "jlr-contact", "find-members", "reach-1000"} {
+	result := make([]marketingMessageTemplate, 0, 14)
+	for _, id := range []string{yearInReviewTemplateID, memberProgressDecemberTemplateID, journeyImpactMembersID, impactEarlyAccessTemplateID, memberProgressNovemberTemplateID, whatNextOctoberTemplateID, jlrResponseOctoberTemplateID, postMeetingNextStepsTemplateID, surveyClosingReminderTemplateID, surveyReminderTemplateID, "survey-september-2026", "jlr-contact", "find-members", "reach-1000"} {
 		template, ok := marketingMessageTemplateSource(id)
 		if !ok {
 			continue
@@ -1122,15 +1174,20 @@ func marketingMessageTemplates(ctx context.Context) ([]marketingMessageTemplate,
 
 func marketingMessageTemplateSource(id string) (marketingMessageTemplate, bool) {
 	file := map[string]string{
-		whatNextOctoberTemplateID:       whatNextOctoberTemplateID,
-		jlrResponseOctoberTemplateID:    jlrResponseOctoberTemplateID,
-		postMeetingNextStepsTemplateID:  postMeetingNextStepsTemplateID,
-		surveyClosingReminderTemplateID: surveyClosingReminderTemplateID,
-		surveyReminderTemplateID:        surveyReminderTemplateID,
-		"survey-september-2026":         "survey-september-2026",
-		"jlr-contact":                   "jlr-contact",
-		"find-members":                  "member-referral",
-		"reach-1000":                    "all-members-drive",
+		journeyImpactMembersID:           journeyImpactMembersID,
+		yearInReviewTemplateID:           yearInReviewTemplateID,
+		memberProgressDecemberTemplateID: memberProgressDecemberTemplateID,
+		impactEarlyAccessTemplateID:      impactEarlyAccessTemplateID,
+		memberProgressNovemberTemplateID: memberProgressNovemberTemplateID,
+		whatNextOctoberTemplateID:        whatNextOctoberTemplateID,
+		jlrResponseOctoberTemplateID:     jlrResponseOctoberTemplateID,
+		postMeetingNextStepsTemplateID:   postMeetingNextStepsTemplateID,
+		surveyClosingReminderTemplateID:  surveyClosingReminderTemplateID,
+		surveyReminderTemplateID:         surveyReminderTemplateID,
+		"survey-september-2026":          "survey-september-2026",
+		"jlr-contact":                    "jlr-contact",
+		"find-members":                   "member-referral",
+		"reach-1000":                     "all-members-drive",
 	}[id]
 	if file == "" {
 		return marketingMessageTemplate{}, false
@@ -1140,15 +1197,20 @@ func marketingMessageTemplateSource(id string) (marketingMessageTemplate, bool) 
 		return marketingMessageTemplate{}, false
 	}
 	description := map[string]string{
-		whatNextOctoberTemplateID:       "Publish JLR's letter and invite verified members to set the group's next priority in the what-next survey.",
-		jlrResponseOctoberTemplateID:    "Summarise JLR's 2 October letter, the Executive Office contact route, and the outstanding group-wide request.",
-		postMeetingNextStepsTemplateID:  "Explain the post-meeting request and 2 October deadline to verified, communication-consented members.",
-		surveyClosingReminderTemplateID: "Closing-day reminder only for members who have not answered the September survey. Live counts and targeting are rechecked before every batch.",
-		surveyReminderTemplateID:        "Final-week reminder only for members who have not answered the September survey. Live counts are calculated at preview; targeting is rechecked before every batch.",
-		"survey-september-2026":         "Invite every consented member to the September preferred-outcomes survey.",
-		"jlr-contact":                   "Share the JLR meeting update and ask members to strengthen the evidence.",
-		"find-members":                  "Ask members to help another I-PACE owner find the group.",
-		"reach-1000":                    "Ask all consented members to share the group and grow the evidence base.",
+		impactEarlyAccessTemplateID:      "Welcome approved, opted-in, verified early-access testers who consent to group email. Preview and send recheck access and preferences.",
+		journeyImpactMembersID:           "Announce phased access to all members who accept group emails.",
+		yearInReviewTemplateID:           "Thank all consenting members for their work in 2026 and invite them to contribute in 2027.",
+		memberProgressDecemberTemplateID: "Update all consented members on H572, legal preparations and how to help.",
+		memberProgressNovemberTemplateID: "Summarise the member survey direction and the group's legal preparation, stories, evidence and regional coordination work.",
+		whatNextOctoberTemplateID:        "Publish JLR's letter and invite verified members to set the group's next priority in the what-next survey.",
+		jlrResponseOctoberTemplateID:     "Summarise JLR's 2 October letter, the Executive Office contact route, and the outstanding group-wide request.",
+		postMeetingNextStepsTemplateID:   "Explain the post-meeting request and 2 October deadline to verified, communication-consented members.",
+		surveyClosingReminderTemplateID:  "Closing-day reminder only for members who have not answered the September survey. Live counts and targeting are rechecked before every batch.",
+		surveyReminderTemplateID:         "Final-week reminder only for members who have not answered the September survey. Live counts are calculated at preview; targeting is rechecked before every batch.",
+		"survey-september-2026":          "Invite every consented member to the September preferred-outcomes survey.",
+		"jlr-contact":                    "Share the JLR meeting update and ask members to strengthen the evidence.",
+		"find-members":                   "Ask members to help another I-PACE owner find the group.",
+		"reach-1000":                     "Ask all consented members to share the group and grow the evidence base.",
 	}[id]
 	return marketingMessageTemplate{ID: id, Name: source.Name, Description: description, Subject: source.Subject, Markdown: source.Markdown, HeroImage: source.HeroImage, HeroImageAlt: source.HeroImageAlt}, true
 }

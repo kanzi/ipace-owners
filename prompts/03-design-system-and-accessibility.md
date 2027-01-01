@@ -2,9 +2,21 @@
 
 Refine the visual system and accessibility baseline for the I-PACE Owners' Advocacy Group website.
 
+## Responsive images
+
+Use responsive picture sources with sizes matching the homepage columns, page container and update article width. Prioritise hero images, preserve alt text and defer inline story photos with native lazy loading.
+
 ## Goal
 
 Create a calm, credible, technical-feeling public site that is mobile-first, accessible, and easy to maintain without a CSS framework.
+
+## Page spacing
+
+On standard pages and forms, leave 20px on phones and up to 32px on wider screens
+between the page header or hero and the start of the content at default text size.
+Avoid adding a first heading margin to the section padding. Keep later heading
+spacing and the separate update article layout. Check About Us and Join at 390,
+1085 and 1440px with VISUAL_FOCUS=spacing make test-visual.
 
 ## CSS rules
 
@@ -105,3 +117,7 @@ and behavioural assertions.
 - Run `make build`.
 - Manually review narrow and desktop layouts.
 - Check keyboard access for header navigation, mobile nav, forms, and auth-gated actions.
+
+## Cookie notice
+
+Keep the heading and explanation above the wrapping row of privacy and consent controls at every viewport width. Preserve the desktop bottom-right position and allow scrolling on small screens.

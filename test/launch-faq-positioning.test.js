@@ -13,8 +13,8 @@ test('launch FAQ sets UK-led scope and keeps legal participation deliberate', fu
   assert.match(faq, /What issues is the group focused on first/);
   assert.match(faq, /traction battery faults, recall and customer notice work/);
   assert.match(faq, /Can non-UK owners register interest/);
-  assert.match(faq, /For launch, we only ask for your name, email address/);
-  assert.match(faq, /At launch we are only asking owners to register/);
+  assert.match(faq, /your name, email address and country or region/);
+  assert.match(faq, /VIN or registration number/);
   assert.match(faq, /this is a UK-led initiative/);
   assert.match(faq, /Do you have legal counsel/);
   assert.match(faq, /legal counsel within the group to help test the process/);
@@ -30,8 +30,23 @@ test('about page describes aligned advocacy rather than an open forum', function
   assert.match(about, /UK-led because UK owners\s+share the same market context/);
   assert.match(about, /legal counsel within the group to help test the process/);
   assert.match(about, /does not\s+mean the group is currently running a legal claim/);
-  assert.match(about, /For launch, we are asking owners only to register/);
+  assert.match(about, /You can join without adding a car/);
   assert.doesNotMatch(about, /Submit Vehicle Data/);
   assert.match(about, /not building an open comment board/);
   assert.match(about, /recording overseas interest separately/);
+});
+
+test('UK company details are consistent across the public pages', function () {
+  const terms = fs.readFileSync(path.join(repoRoot, 'src', 'terms.md'), 'utf8');
+  const privacy = fs.readFileSync(path.join(repoRoot, 'src', 'privacy.md'), 'utf8');
+  for (const page of [about, terms]) {
+    assert.ok(page.includes('[I-PACE Owners Advocacy Group Limited](https://find-and-update.company-information.service.gov.uk/company/17637439)'));
+    assert.match(page, /limited by guarantee,? with no share capital/);
+    assert.match(page, /not-for-profit basis/);
+  }
+  assert.match(about, /15 December 2026/);
+  assert.match(terms, /We speak for members, guided by surveys and shared evidence/);
+  assert.match(terms, /does not authorise us to act as your legal representative/);
+  assert.match(terms, /start proceedings\s+or incur costs on your behalf/);
+  assert.doesNotMatch([about, terms, faq, privacy].join(' '), /informal|not (?:formally |currently )?incorporated/i);
 });

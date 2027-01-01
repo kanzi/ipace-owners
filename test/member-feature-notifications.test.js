@@ -13,11 +13,11 @@ test('member experience entry points share the server-resolved feature gate', ()
   const dashboard = read('src/assets/js/member-dashboard.js');
   const navigation = JSON.parse(read('src/_data/navigation.json'));
 
-  assert.match(callout, /data-member-feature="member-experiences"/);
-  assert.match(account, /data-member-feature="member-experiences"/);
-  assert.match(stories, /data-member-feature-denied="member-experiences"/);
-  assert.match(dashboard, /data-member-feature="member-experiences"/);
-  assert.equal(navigation.member.find((item) => item.url === '/member/stories/').feature, 'member-experiences');
+  assert.match(callout, /data-member-feature="owners-stories"/);
+  assert.match(account, /data-member-feature="owners-stories"/);
+  assert.match(stories, /data-member-feature-denied="owners-stories"/);
+  assert.match(dashboard, /data-member-feature="owners-stories"/);
+  assert.equal(navigation.member.find((item) => item.url === '/member/stories/').feature, 'owners-stories');
 });
 
 test('member calls to action and surveys have reusable versioned dismissal identities', () => {
@@ -28,6 +28,8 @@ test('member calls to action and surveys have reusable versioned dismissal ident
   assert.match(callout, /data-notification-id="cta:member-experiences:v1"/);
   assert.match(surveys, /survey:open:/);
   assert.match(surveys, /survey:upcoming:/);
+  assert.doesNotMatch(surveys, /survey:none:v1|There are no open surveys/);
+  assert.doesNotMatch(callout, /What you can do next/);
   assert.match(layout, /member-notifications\.js/);
   assert.match(layout, /member-features\.js/);
 });
@@ -53,10 +55,9 @@ test('deployment passes member feature rules to functions', () => {
   const productionWorkflow = read('.github/workflows/gcp-firebase-production.yml');
 
   assert.match(moduleActions, /MEMBER_FEATURE_ACCESS_/);
-  assert.match(staging, /member-experiences\s*=\s*"all"/);
-  assert.match(production, /member-experiences\s*=\s*"admin,member-experiences-preview"/);
-  assert.match(stagingWorkflow, /MEMBER_FEATURE_ACCESS_STAGING[\s\S]*member-experiences.*all/);
-  assert.match(productionWorkflow, /MEMBER_FEATURE_ACCESS_PRODUCTION[\s\S]*member-experiences.*admin,member-experiences-preview/);
+  for (const value of [staging, production, stagingWorkflow, productionWorkflow]) {
+    assert.match(value, /owners-stories[\s\S]*public/);
+  }
 });
 
 test('member experiences use the membership display name', () => {
@@ -72,6 +73,7 @@ test('member experiences use the membership display name', () => {
 test('member experience editor inserts uploaded images instead of arbitrary links', () => {
   const stories = read('src/assets/js/member-stories.js');
   const publicStories = read('src/assets/js/public-member-stories.js');
+  const renderer = read('src/assets/js/story-renderer.js');
 
   assert.match(stories, /data-insert-story-image/);
   assert.match(stories, /data-insert-story-media/);
@@ -85,11 +87,11 @@ test('member experience editor inserts uploaded images instead of arbitrary link
   assert.match(stories, /story.analysis && story.analysis.sentiment/);
   assert.doesNotMatch(stories, /window\.prompt\('Paste a web link/);
   assert.doesNotMatch(stories, /data-editor-link/);
-  assert.match(publicStories, /story-inline-image/);
+  assert.match(renderer, /story-inline-image/);
   assert.match(publicStories, /pathname.split\('\/'\)/);
   assert.match(publicStories, /member-stories\/'\s*\+\s*encodeURIComponent/);
-  assert.match(publicStories, /<video src=/);
-  assert.match(publicStories, /<blockquote>/);
+  assert.match(renderer, /<video src=/);
+  assert.match(renderer, /<blockquote>/);
 });
 
 test('member and admin story lists link to separate editors and new story IDs are retry-stable', () => {

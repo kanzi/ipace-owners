@@ -1,22 +1,20 @@
-# I-PACE Owners' Advocacy Group
-
-Application-generated Resend sign-in and registration-reminder emails use the authorized
-site origin at `/auth/action?...`. Firebase Hosting returns a fixed 302 to `/__/auth/action`
-on that same origin, preserving the Firebase query and continuation URL. The shared
-`internal/authlink` helper also covers the re-engagement CLI; preview links stay on their PR
-origin. No Cloud Function handles or logs the one-time code. Hosting applies no-store and
-no-referrer headers to `/auth/**`. Deployment smoke checks use dummy parameters and never
-follow the sign-in redirect. Firebase's direct fallback email service is unchanged and may
-still use a default Firebase URL. Domain branding addresses Resend's mismatch warning but
-does not guarantee delivery; inspect the recipient server's bounce reason before retrying.
+# I-PACE Owners
 
 An independent advocacy group for Jaguar I-PACE owners affected by traction battery faults,
 H441/H448 and H57x recall or customer-notice work, battery degradation, and warranty
 uncertainty.
 
+See the [data map and Mermaid diagrams](doc/README.md) for collected fields, access, sharing and deletion.
+
 **Website:** [ipace-owners.org](https://ipace-owners.org) (live since 17 July 2026)
 
+**Source code** · [kanzi/ipace-owners](https://github.com/kanzi/ipace-owners)
+
 ---
+
+## Responsive images
+
+Eleventy uses Sharp to resize local JPEG and PNG heroes during the build. Keep originals in public/images for social previews and browser fallback. The generated WebP files in _site/images/responsive are disposable.
 
 ## Project overview
 
@@ -39,12 +37,12 @@ Static, mobile-first, accessible website built with:
 
 ### Prerequisites
 
-- Node.js 24 LTS
-- npm 9+
-- Go 1.26+
+- Node.js 26 LTS
+- npm 11 (bundled with Node 26)
+- Go 1.27.5+
 - Make
-- Firebase CLI, installed through `npm install`
-- OpenTofu 1.12.3+ for infrastructure changes
+- Firebase CLI 16, installed through `npm install` (Java 25+ for emulators)
+- OpenTofu 1.13+ for infrastructure changes
 
 Most local and CI tasks are exposed through `make`. Run this to list available targets:
 
@@ -61,7 +59,25 @@ make install
 
 Node-backed Make targets verify that the active Node major matches `.nvmrc` and stop with a
 clear error if another runtime is selected. GitHub Actions also reads `.nvmrc`, keeping local,
-CI and deployment work on Node 24 LTS.
+CI and deployment work on Node 26 LTS.
+
+### Try the H572 calculator locally
+
+Run `make dev-impact` and open [the calculator](http://127.0.0.1:8090/member/dashboard/#journey-impact-calculator)
+or start from the [sample account](http://127.0.0.1:8090/member/account/).
+This builds the site once. Restart after edits. Set `IMPACT_PORT` to change the port.
+
+1. Download the sample CSV from the widget and select it in the file picker.
+   You can also choose your own InControl CSV batches or portal JSON.
+2. Choose **Analyse**, then **Adjust assumptions**. For the sample, enter 200 miles and 50 mph and choose **Analyse again**.
+   With a 10% reserve the distances are 180 and 160 miles. One day exceeds both.
+3. Simulate sharing. Refresh to verify no trips were saved. Use Save Privately to test restoring trips.
+
+The member, feature approval and EXAMPLE car are simulated. The actual dashboard,
+parser and calculator run in your browser. Saved records and simulated counts use tab session
+storage. The preview has no Firebase sign-in, Go API, group contribution or other
+account editing. Use staging to check those services. With the preview running,
+`node scripts/test-dev-impact.mjs` exercises the flow at mobile and desktop widths.
 
 ### Development server
 
@@ -96,10 +112,10 @@ and server-side authorization continue to protect member and admin data.
 Use the latest stable, supported version that is appropriate for production, not simply the
 highest preview or Current release number:
 
-- Node.js uses the latest Active LTS major in `.nvmrc` and `package.json`. Node 24 is the
-  production line; Node 26 remains a Current release until it reaches LTS.
+- Node.js uses the latest Active LTS major in `.nvmrc` and `package.json`. Node 26 is the
+  production line.
 - Go uses the latest runtime supported by second-generation Google Cloud Functions. The
-  module and deployments currently use Go 1.26 / `go126`.
+  module and deployments currently use Go 1.27 / `go127`.
 - OpenTofu uses the current stable release line. Provider constraints follow the latest
   supported major, while `.terraform.lock.hcl` pins the exact reviewed provider versions.
 - npm and Go dependencies use current compatible stable releases recorded in their lock or
@@ -130,9 +146,10 @@ make audit
 Runs the Node audit gate and pinned `govulncheck` analysis for reachable Go vulnerabilities.
 The Node gate warns about the reviewed, upstream-only advisory URLs in
 `security/npm-audit-baseline.json`, and fails on new high or critical findings or a severity
-increase in an accepted finding. GitHub Actions additionally runs CodeQL and dependency review
+increase in an accepted finding. The December 2026 refresh cleared all previous exceptions. GitHub Actions additionally runs CodeQL and dependency review
 on pull requests and a weekly schedule. Firebase PR previews receive a blocking passive OWASP
-ZAP baseline scan after deployment smoke tests pass. `package.json` may pin narrow transitive
+ZAP baseline scan after deployment smoke tests pass; it runs in parallel with the opt-in live
+member journey. `package.json` may pin narrow transitive
 security overrides when a maintained direct dependency has not yet widened its range to a
 patched release; keep those overrides locked, test the affected CLI/build paths, and remove
 them when an upstream release makes them unnecessary.
@@ -151,12 +168,15 @@ Output is written to `_site/`.
 
 ### Tests
 
+After `make install` and `npx playwright install chromium firefox webkit`, run `make test-security-local` with port 4173 free. The signed-out browser checks start a fresh local server, clear the remote base URL and Firebase web key, and restrict browser requests to loopback. No real member session, target URL or external AI service is needed. Toolchain and dependency downloads may still need network access.
+
+Check pinned workflow actions, Hosting policies, private page visibility and absence of private API requests while signed out. Deployment smoke checks also verify headers on public, member and admin HTML. Keep the blocking passive ZAP preview baseline. Run Go race detection and two bounded synthetic privacy fuzz tests locally and in scheduled/manual Security runs. Normal Go tests replay seeds. Use `make test-go-fuzz FUZZ_TIME=2m` for longer runs per target. Preserve opt-outs, delivery blocks and tester eligibility even with duplicate accounts. Require ten samples independently for publication of group statistics and age.
+
 ```bash
 make test
 ```
 
-For layout, navigation, responsive, or visibility changes, keep `make dev` running in another
-terminal and run `make test-visual`. Inspect the screenshots written to `visual-artifacts/`.
+`make test` includes desktop and mobile visual checks. You can also run `make test-visual` on its own; it builds and serves the site automatically, or uses an existing site when `VISUAL_BASE_URL` is set. Inspect the screenshots written to `visual-artifacts/`.
 
 Playwright adds real browser coverage for the public responsive journeys:
 
@@ -181,6 +201,16 @@ environment variable `PLAYWRIGHT_AUTH_E2E_ENABLED` is `true` and the
 `E2E_RESEND_INBOX_STAGING` and dedicated `E2E_RESEND_API_KEY_STAGING` secrets are configured.
 The auth project deliberately records no trace, screenshot or video, and never prints the magic
 link or inbox address.
+
+To exercise a real staging story video upload after the independent magic-link check has passed, set the staging variable
+`PLAYWRIGHT_STORY_E2E_ENABLED` to `true` as well. Read the staging flag inside **playwright-member-auth** and run the upload as a second step after successful authentication; locally use `make test-e2e-member-story`. The test uses the redacted story fixture and substitutes non-personal media fixtures for its local image and video paths. The dedicated staging-only member must have
+a contact name, display name and access to member experiences
+(staging normally grants this to all members). If the test member has no vehicle, the test creates one synthetic staging vehicle. The test reuses one private draft titled
+“Automated staging private media draft”. Match both title and Draft status. Never reuse a record in review. Do not submit or edit the fixture. Each run removes the previous
+media references and uploads small image and video fixtures. It records the website, truthfulness and media-copyright confirmations needed for an administrator to manually test approval and publication, but keeps the story as a private draft and does not submit or publish it. It verifies the example text and media order. Removed objects remain in the private, versioned
+story bucket because the application does not yet delete detached media; arrange periodic
+cleanup of this test account's detached objects. For local runs set `E2E_STORY_UPLOAD_ENABLED=true`
+and `E2E_STORY_ALLOWED_ORIGIN` to the exact staging preview origin along with the auth variables.
 
 Runs the Node test suite for form wiring, auth UI behaviour, deployment configuration, and
 the Go Cloud Function tests. They can also be run separately:
@@ -224,9 +254,11 @@ src/
       member-dashboard.js # Vehicle tabs, SoH graph and service/fault editing
       member-export.js    # Authenticated CSV/Excel account downloads
       member-stories.js   # Member experience editor, evidence links and private-media submission
+      story-renderer.js    # Shared public and editor story rendering
       public-member-stories.js # Published story rendering and consented impact events
-      admin-member-stories.js # Paged admin story list and bulk actions
-      admin-member-story-edit.js # Separate admin editorial page using authorized list data
+      press.js            # Public press coverage and admin editor
+      admin-member-stories.js # Paged admin list and bulk actions
+      admin-member-story-edit.js # Admin editorial, AI analysis and publication workflow
       admin-member-search.js # Server-backed member lookup
       multistep-form.js  # Multi-step form controller
       outreach-assistant.js # Facebook search-link and reply helper; no automation
@@ -309,9 +341,13 @@ from `FIREBASE_PROJECT_ID` if the new GitHub environment variable has not been p
 
 Every pull request runs read-only lint, test, and build validation. GitHub requires a
 maintainer to approve workflows from every external contributor. Only pull requests authored
-by the repository owner whose head branch belongs to this repository proceed automatically
+by `dgem` (GitHub user ID `630761`) whose head branch belongs to this repository proceed automatically
 to the `staging` environment and request deployment credentials; all other pull requests stop
 after validation.
+
+The GitHub organisation `kanzi` owns the repository. Set `github_owner = "kanzi"` in both
+local environment tfvars files. Follow the [repository transfer checks](prompts/17-operations-ci-and-troubleshooting.md#repository-transfers)
+before deploying. The Go module is `github.com/kanzi/ipace-owners/functions/firebase-go`.
 
 PR deployments do not depend on `stage.ipace-owners.org`. The staging workflow first
 creates the PR's Firebase Hosting preview channel and adds the generated hostname to
@@ -332,7 +368,7 @@ GitHub deployer a custom role containing only `firebaseauth.configs.get` and
 `firebaseauth.configs.update`; apply staging infrastructure after changing these permissions
 and before rerunning the preview workflow.
 
-When a same-repository, repository-owner pull request is merged, the staging workflow deletes
+When a same-repository, trusted-author pull request is merged, the staging workflow deletes
 its `pr-<number>` Firebase Hosting preview channel. Closed but unmerged PRs and external PRs are
 left untouched.
 
@@ -479,9 +515,15 @@ sending it through a separately selected transactional email provider.
 
 ### Marketing messages
 
-`/admin/marketing-messages/` is labelled **Mass Mailings** in the admin UI and is the single purpose-built path for group-wide member updates. It includes source-controlled prepared campaigns for the September survey invitation, final-week reminder and closing-day reminder, JLR meeting update and 2 October response, member referral and evidence-growth drive, plus a blank message for new copy. The prior per-recipient versions are no longer routable from the admin API, so group-wide sends cannot accidentally bypass Resend's provider-managed unsubscribe behaviour. Before sending, an administrator sees the current number of canonical-email-deduplicated registered members and must type the exact `SEND <count>` confirmation. The preview has no Resend side effect. Each send attempt writes a privacy-safe Cloud log event with its campaign ID and aggregate delivery counts (accepted, held/failed and remaining), plus the administrator's auth trace code when supplied; recipient addresses and provider message IDs are kept out of Cloud Logging.
+`/admin/marketing-messages/` is labelled **Mass Mailings** in the admin UI and is the single purpose-built path for group-wide member updates. It includes source-controlled prepared campaigns for the September survey invitation, final-week reminder and closing-day reminder, JLR meeting update and 2 October response, November and December 2026 member updates, member referral and evidence-growth drive, plus a blank message for new copy. The prior per-recipient versions are no longer routable from the admin API, so group-wide sends cannot accidentally bypass Resend's provider-managed unsubscribe behaviour. Previewing never contacts Resend.
 
-On confirmation, the Function reads the live audience of verified historic Firebase Auth accounts and modern Join registrations, deduplicated by canonical email, then sends the message through Resend's normal email API in resumable batches of 100. All historic accounts were created through a required-contact-consent membership flow; an explicit withdrawal in a Join record, member preferences, or the email unsubscribe link overrides that historic consent. Every continuation rechecks that live audience while the recipient ledger skips anyone already recorded for the same prepared message. Before calling Resend, it atomically reserves each recipient in Firestore; an `attempting` or failed record is never retried automatically, including after a provider timeout or 502. This prevents a whole batch — or an uncertain recipient — being replayed. Aggregate failure counters left by pre-ledger versions are audit warnings only: they cannot identify a recipient, so delivery continues exclusively from the per-recipient ledger. The admin UI shows the masked delivery ledger so an operator can reconcile recorded failures before deciding on any manual follow-up. Only a member's email address and first name are sent to Resend; no vehicle, survey, evidence, or Firebase identity data is transferred. The message may use `{{firstName}}`; every email includes an opaque, recipient-specific unsubscribe link that updates the member's communications consent without requiring sign-in.
+**New production campaigns** use the official Resend Go SDK and `RESEND_BROADCASTS=true`. The existing runtime key needs access to Contacts, Imports, Segments and Broadcasts, with a verified sender and sufficient Marketing allowance. Use a verified admin account to send yourself a test. The test unsubscribe link leads to Privacy.
+
+1. Type `PREPARE <count>` to import just eligible email addresses into a dedicated reusable segment. No names, vehicles or opt-in overrides are sent. The greeting uses “member”.
+2. Type `BROADCAST <count>` to submit immediately after import. The Function compares the entire segment to the approved list and rechecks Firestore eligibility. Resend opt-outs observed during verification are copied to communicationsConsents. This remains a fallback alongside signed contact updates. If membership, content or consent changes, preview and prepare again.
+3. Check recent delivery statistics under Mass mailings and reconcile with Resend Broadcasts. Firestore stores the import, segment, broadcast ID and submission state. An uncertain submission stays locked for manual reconciliation. Never replay through the individual email path or manually send a prepared segment.
+
+**Existing direct production campaigns** retain `SEND <count>`. On confirmation, the Function reads the live audience of verified historic Firebase Auth accounts and modern Join registrations, deduplicated by canonical email, then sends the message through Resend's normal email API in resumable batches of 100. All historic accounts were created through a required-contact-consent membership flow; an explicit withdrawal in a Join record, member preferences, or the email unsubscribe link overrides that historic consent. Every continuation rechecks that live audience while the recipient ledger skips anyone already recorded for the same prepared message. Before calling Resend, it atomically reserves each recipient in Firestore; an `attempting` or failed record is never retried automatically, including after a provider timeout or 502. This prevents a whole batch — or an uncertain recipient — being replayed. Aggregate failure counters left by pre-ledger versions are audit warnings only: they cannot identify a recipient, so delivery continues exclusively from the per-recipient ledger. The admin UI shows the masked delivery ledger so an operator can reconcile recorded failures before deciding on any manual follow-up. Only a member's email address and first name are sent to Resend; no vehicle, survey, evidence, or Firebase identity data is transferred. The message may use `{{firstName}}`; every email includes an opaque, recipient-specific unsubscribe link that updates the member's communications consent without requiring sign-in.
 
 `GET` and `POST /api/email-unsubscribe` are intentionally public signed-link endpoints: the GET presents a confirmation page so link scanners cannot silently opt people out, while a direct list-unsubscribe POST performs the same withdrawal. Neither response reveals the recipient email.
 
@@ -539,9 +581,53 @@ email-sending domain and does not serve Hosting assets.
 content to a human-controlled generation and publishing tool. `POST /api/admin/instagram-generate`
 starts one idempotent, billable Veo job only after the exact
 `GENERATE VIDEO` confirmation. `POST /api/admin/instagram-generation-status` advances the
-long-running operation from an eight-second native-audio opening into Veo 3.1's seven-second
-video extension, then promotes the resulting 15-second candidate from `work/` to the versioned
+job to a private master. The default is one eight-second generation. Choosing 15 seconds
+adds a billable seven-second extension. Only the selected result moves from `work/` to the versioned
 `masters/` prefix. Generation never invokes Meta.
+
+The model selector lists Veo 3.1 Standard (quality), Fast (value) and Lite (lowest cost).
+Prices estimate the first eight seconds at 1080p with sound in USD. Check Google Cloud
+pricing when updating the options. Model changes clear the billing confirmation.
+The server validates `modelId` and keeps the selected model for polling and extension.
+Clients omitting it use `VEO_MODEL_ID`.
+
+The prompt starts blank. Optional I-PACE and UK road details insert editable text.
+All requested stages receive the same trimmed prompt, with no hidden scene, sound or negative prompt.
+Veo can depict adults. Its own safety filters still apply. Editing the prompt or duration clears the
+billing confirmation. A filtered job does not change the selected video or publish anything.
+Check the selected path before review, especially after a failed generation.
+
+For the Christmas letter, download the completed **8-second** MP4 using the admin link.
+With FFmpeg (libx264) and ffprobe installed, run
+`bash scripts/finish-christmas-reel.sh input.mp4 finished.mp4`.
+This local step labels the scene as a dramatisation and appends four seconds of the
+Christmas QR card, giving a 12-second MP4. It refuses a different duration or an existing
+output. Watch the result and scan the code. The editor does not replace the private source
+in the admin form. To publish the edit, use the approved site-relative export workflow
+below and preview the finished file.
+
+The authenticated Instagram history includes **New Year 2027 — Together Stronger** as a
+prepared draft with ID `instagram-new-year-2027`. Preserve the 15-second public Reel
+`public/i-pace-new-year-2027-laurels.mp4` and embedded caption `functions/firebase-go/instagram-new-year-2027.txt`.
+History reads do not persist this draft. **Save draft** or a reviewed preview saves it under
+the same ID. Embed `functions/firebase-go/instagram-new-year-2027-prompt.txt` for the
+editable Step 1 video and sound prompt. For this draft only, supply the prepared prompt and
+Step 2 caption independently when blank or matching a shipped default from 4680b89,
+7d22b60, 952a22a or 94992cb after trimming. Correct those exact default campaign names to Together Stronger.
+Keep manual edits, other fields and non-draft records unchanged. Opening the draft
+must never start generation or approve charges. Dashboard totals count persisted records only.
+Opening the draft selects its video in Step 2 and leaves review unchecked. New campaigns retain
+the launch Reel default. The public player must never show the launch Reel for a different selection.
+
+Save unfinished work using **Save draft** in either step. The admin-only
+`POST /api/admin/instagram-preview` accepts `saveOnly: true` without review, caption or video.
+Persist prompt, modelId, durationSeconds, name, caption and mediaPath on the Firestore
+`instagramCampaigns` record. Drafts appear first. Edit in place by campaignId and clone
+published records by sourceCampaignId. Save-only records have needsPreview set and no
+publication confirmation. Only a fresh reviewed preview clears this gate. Never retain
+billing or publication approvals. To replace an expired link for a completed master, use
+`restoreOnly: true` on the admin generation status route, then save again. Renewal
+invalidates the previous link and cannot start or advance generation.
 
 Completed jobs receive a short-lived, unguessable `/api/instagram-media/**` delivery URL. The
 Function validates its hashed token and expiry before range-streaming the private master for
@@ -654,7 +740,7 @@ records delivery status and the Resend message ID incrementally. Re-run dry mode
 before any campaign because the eligible count falls as members complete sign-in. Check the Resend
 plan's daily quota before sending; a free transactional plan cannot deliver 150 messages in one day.
 
-GitHub Actions automatically deploys repository-owner same-repository PRs to Firebase Hosting preview channels and
+GitHub Actions automatically deploys trusted-author same-repository PRs to Firebase Hosting preview channels and
 deploys `main` to the production Firebase Hosting site. Production deployments are serialized
 without cancellation so closely timed merges cannot race Cloud Functions operations.
 
@@ -693,6 +779,55 @@ No documented Fasthosts DNS API, RFC 2136 endpoint, or maintained OpenTofu provi
 found, so the configuration deliberately does not automate changes in Fasthosts. Moving
 authoritative DNS to Cloud DNS would make the records fully manageable in OpenTofu, but is
 not required for Firebase Hosting and would require a careful migration of every DNS record.
+
+### Moving ipace-owners.org to Cloud DNS and Resend
+
+The optional public DNS module creates a parallel zone in ipace-owners-production.
+It does not update delegation or change mail providers. Standard Cloud DNS usage
+charges start when the zone is created. Keep one authoritative production state.
+
+1. Export the complete Fasthosts zone and inventory aliases, forwards, catch-all
+   behaviour, mailbox contents, renewal and DNSSEC delegation. Preserve a verified
+   archive of old mail separately. Public DNS lookups alone cannot list every record.
+2. In the private production.tfvars, set `public_dns_records` to the reviewed list.
+   Use one object per record set, grouping all values of a type at a name. For
+   example, the current inbound record alone would be
+   `{ name = "ipace-owners.org.", type = "MX", ttl = 3600, rrdatas = ["10 mailserver.livemail.co.uk."] }`.
+   Use actual source TTLs and Google record syntax. Preserve web, auth, ACME, staging,
+   wildcard, DKIM, SPF, DMARC and delegated records. Exclude provider-managed apex
+   SOA and NS. Keep any signed delegation coordinated with DNSSEC key changes.
+3. Run `make infra-plan ENV=production` and review all changes. Apply only the
+   reviewed plan through the existing production workflow. Verify each record on
+   every server in `public_dns_nameservers` against the source servers, including
+   all TXT values and long DKIM strings. Continue mirroring changes on both sides.
+4. Switch delegation at the registrar only after parity. Keep the old servers
+   available through propagation and monitor HTTPS, sign-in, inbound and outgoing
+   mail. Restore the old delegation if needed. Do not remove the records variable
+   after adoption. The zone has deletion protection.
+5. Once delegation is stable, enable Forge for stage.ipace-owners.org in Resend.
+   The pinned Resend provider manages the sending domain but has no Forge switch.
+   Check the [Forge response](https://resend.com/changelog/activate-forge-api)
+   for a CNAME to `send.forge.rmta.net`. If the owner is `mail.stage`, set
+   `resend_forge_labels = { staging = "mail" }` in production.tfvars. Use the
+   actual single label for each domain. Stop if the target differs. Leave these
+   aliases out of public_dns_records. Check that the production plan adds only
+   the expected 300-second alias. Apply, check each authoritative server with
+   `dig @SERVER mail.stage.ipace-owners.org CNAME +short`, verify Forge in Resend
+   and test staging delivery. Repeat for production, retaining the staging entry
+   and adding the confirmed production label. Preserve the legacy sending records
+   and apex MX. Coordinate any rollback with Resend before removing a verified alias.
+6. Separately test Resend Inboxes using forwarding while retaining LiveMail copies.
+   Verify team and API key access, especially for staging and data protection.
+   Restrict automated access before forwarding real correspondence. Keep support
+   and privacy addresses unpublished until individually tested and monitored.
+   Reconcile all aliases before enabling domain receiving. Use the exact inbound
+   MX supplied by Resend, preserving the separate send subdomain. Restore the
+   previous apex MX if delivery fails. Check historical mail and late deliveries
+   before retiring LiveMail. Retain registration until an external registrar
+   transfer preserving the new delegation is complete.
+
+Run `tofu -chdir=infra/opentofu/env test` after initialisation for offline
+mock-provider coverage. Minimum record checks cannot prove complete zone parity.
 
 ### Submission storage
 
@@ -800,6 +935,7 @@ behind the single Go `Api` Cloud Function:
   the configured Firebase-default or Admin-SDK/Resend delivery path. This lets claim-managed
   staging administrators sign in even when preview data has no copied Join record, while the
   generic browser response continues to conceal registration state.
+- When a sign-in link opens without a remembered address, **Finish signing in** asks for the recipient address. This completes the existing link even if the browser blocks local storage, provided Firebase can complete the session. A rejected link restores the fresh-link form. The `email-required` event helps support recognise this step.
 - `auth-diagnostics` records only bounded passwordless lifecycle events under an opaque,
   session-scoped support code. The code is carried through the passwordless email-link hand-off
   and attached to every authenticated API request. The shared server authorization guards log
@@ -831,11 +967,10 @@ behind the single Go `Api` Cloud Function:
   A committed fictional workbook demonstrates the production export format without exposing
   member data. Regenerate it after workbook-layout changes with
   `cd functions/firebase-go && GENERATE_MEMBER_EXPORT_SAMPLE=1 go test ./... -run '^TestGeneratePublicSampleWorkbook$' -count=1`.
-- `member/stories` provides a private Member experiences list; `/member/stories/edit/?id=<uuid>` contains the separate editor. Saves reuse the same UUID so retries do not create duplicate stories. Member-authored stories use the account's display-name preference; contact and legal names remain private.
+- `member/stories` lists member experiences. `member/stories/edit` provides the editor and saves drafts and consented submissions linked to records owned by the member. Member-authored stories use the account's display-name preference; contact and legal names remain private.
   `member/story-upload` and `member/story-upload-complete` provide bounded direct uploads to
   private storage; `member/story-withdraw` removes publication permissions immediately.
-- `admin/members` provides server-backed member search. `admin/stories` provides a paged review list
-  with previews, and `/admin/member-stories/edit/?id=<id>` provides the separate editorial page for
+- `admin/members` provides server-backed member search. `admin/stories` provides editorial review,
   manual AI suggestions, approval, publication and impact totals.
 - `stories` returns only public experience fields and expiring media URLs. `story-event` records
   consent-gated pseudonymous views, engagement, CTA clicks and shares.
@@ -846,7 +981,11 @@ behind the single Go `Api` Cloud Function:
 - `public-stats` serves a cacheable aggregate snapshot. Its registered-member headline is
   refreshed from the complete paginated Firebase Auth user list; vehicle, SoH, and
   service/fault record counts remain consent-filtered and exclude records marked out of
-  public reporting.
+  public reporting. The latest eligible SoH reading per car supplies the mean, median, all tied
+  repeated modes and mode frequency; fixed measurement-mileage/model-year/combined cohorts publish
+  count, mean and median only with at least ten eligible cars. Approximate median age uses the
+  measurement year minus model year, only for groups with ten age estimates.
+- The admin-only Evidence Dashboard at `/evidence-dashboard/` uses `GET /api/admin/evidence` with a verified Firebase admin token and private, no-store responses. Link it only from Admin. Keep mileage, combined cohorts and distributions as empty arrays on the public v7 endpoint. Retain totals and model-year estimates for public summaries and the journey calculator.
 
 Member/account JSON snapshots are regenerated after signed-in Join, vehicle, SoH, and
 service-event changes, written to Firestore and optionally Cloud Storage, then served only
@@ -926,12 +1065,16 @@ Remove unwanted administrators from the map and apply before disabling managemen
 
 ## Known limitations
 
-Member-facing releases can be staged with the non-secret `MEMBER_FEATURE_ACCESS` JSON object.
-Rules accept `all`, `off`, `admin`, or comma-separated Firebase custom roles. Staging enables
-`member-experiences` for all members; production initially limits it to admins and the
-`member-experiences-preview` role. Functions enforce the same rule as the browser through
-`GET /api/member/features`. Versioned member callout dismissals are read and saved through
-`GET/POST /api/member/notifications` so they follow the signed-in member across devices.
+The non-secret `MEMBER_FEATURE_ACCESS` JSON object controls Owners’ stories viewing and
+member authoring through the single `owners-stories` rule. Staging and production use
+`public` so signed-out visitors see Owners’ stories and can read published accounts.
+`all` limits viewing to signed-in members. Published media use private, signed links
+with random story and media IDs. Keep account IDs and original filenames out of those links.
+Generate public inline labels from media type and position. Older editor captions can contain
+filenames, so retain those captions only in private records. Authoring and media uploads always require
+a signed-in member. `off` disables access. `GET /api/member/features` resolves the rule for
+the current visitor. Versioned member callout dismissals are saved
+through `GET/POST /api/member/notifications`.
 
 The following features are **not yet implemented** in this version:
 
@@ -984,10 +1127,18 @@ the deployment value to enable lookup; without it, manual entry works.
 - `member-dashboard.js` — vehicle tabs, SoH history and service/fault editing
 - `member-export.js` — authenticated CSV-bundle and Excel-report downloads
 - `member-stories.js` — member story drafts, linked evidence, consent and private media uploads
-- `public-member-stories.js` — safe Markdown story rendering and consented impact measurement
-- `admin-member-stories.js` — paged admin story list, filters, selection and bulk actions
-- `admin-member-story-edit.js` — separate editorial page for review, analysis, approval and publication
+- `story-renderer.js` — shared safe Markdown and media rendering for published stories and editor previews
+- `public-member-stories.js` — published stories and consented impact measurement
+- `press.js` — public press coverage and private editorial and outreach tools
+- `admin-member-stories.js` — admin story list and bulk actions
+- `admin-member-story-edit.js` — admin editing, manual AI analysis, approval and publication
 - `admin-member-search.js` — server-backed member search by identity, vehicle and preferences
+- `admin-traces.js` — admin request references and bug reporting
+- `admin-feature-testers.js` — administrator approval of opted-in preview testers
+
+`POST /api/admin/feature-testers` requires an administrator claim and grants or removes the
+member-experiences preview role; it preserves unrelated claims and resolves an existing Firebase
+account by email when a Join record has no UID.
 - `multistep-form.js` — generic multi-step form (data-attribute driven)
 - `outreach-assistant.js` — admin-only Facebook search-link and editable reply helper; no retrieval or posting automation
 - `instagram-campaigns.js` — admin-only asynchronous Veo generation, full-media review, and
@@ -995,6 +1146,10 @@ the deployment value to enable lookup; without it, manual entry works.
 - `admin-campaign-summary.js` — admin-only email, Instagram, and Facebook capability summary
 - `marketing-messages.js` — admin-only marketing-message preview, masked delivery ledger, and exact-confirmation resumable batch delivery
 - `public-stats.js` — homepage and evidence-dashboard aggregate rendering
+- `public-survey-results.js` — public October survey aggregate chart
+
+Published media is served through one-hour signed bearer URLs, which can be shared until
+they expire. Changing access does not invalidate already issued URLs.
 - `survey-participation.js` — public September survey participation count, retaining the dated fallback when unavailable
 
 The `survey-reminder-september-2026` and `survey-closing-reminder-september-2026` marketing templates target consented members who have
@@ -1053,8 +1208,7 @@ extended in a controlled order:
   readiness, Instagram generation/publishing, and reconstruction requirements.
 - `20-instagram-campaign-publishing.md` defines the creative, generation, review, and
   controlled-publishing boundary.
-- `21-member-stories-and-impact.md` and `22-member-story-editor-workflow.md` define story
-  submission, impact, stable IDs and separate editorial routes.
+- `22-support-and-tracing.md` covers in-site support and API traces.
 - `23-clean-room-reconstruction-contract.md` is the final
   route/API/schema/configuration and acceptance contract for rebuilding the product from
   scratch. It must remain the highest-numbered prompt as more feature prompts are added.
@@ -1082,6 +1236,29 @@ prompt files, approved public assets, and separately secured configuration in a 
 repository, then run the full acceptance checklist and record every manual intervention.
 
 ---
+
+## Support and trace correlation
+
+Follow `22-support-and-tracing.md`. The shared `error-panel.njk` and `support.js` accept signed-out sign-in problems
+only. Require a reply email and store it as unverified. Return a trace reference only. Admins
+may open an email draft manually. The calculator, Support page and footer offer “Report a bug” only. Omit the feature
+suggestion selector and send kind Bug. Existing feature requests remain readable.
+General reports require a Firebase ID
+token. POST `/api/support` binds member creates, reads and replies to the verified UID and
+a 256-bit locator from the saved link. Existing ownerless threads are admin-only. Keep the
+original incident trace or fall back to the report trace. Record only approved sign-in hosts
+and paths in diagnostics, never full links, query parameters or codes.
+
+At `/admin/support/` the server verifies an admin claim on POST `/api/admin/support` for list,
+reply, close and reopen. Keep Firestore `supportTickets` (memberThread, replyEmail, area, kind, traceId, authTrace, status,
+version, updated, messages) private and include them in restricted recovery backups.
+`supportLimits` holds transient minute counters. Never publish these collections in snapshots.
+
+Provision telemetry.googleapis.com and cloudtrace.googleapis.com plus roles/telemetry.tracesWriter and roles/serviceusage.serviceUsageConsumer
+on the runtime account before rollout. The Go Api uses OTLP, W3C context with Cloud Run fallback,
+X-Trace-Id, structured error logs and traceId on JSON errors. Keep secrets out of spans.
+To verify, run `make dev` and `VISUAL_FOCUS=support make test-visual`, then check an authorised
+staging failure in Cloud Logging using its reference. Sampling can omit spans.
 
 ## Contributing
 
@@ -1159,3 +1336,339 @@ The download prevents duplicate clicks and reports failures or a 60-second timeo
 Member Excel exports use worksheet filters and explicit alternating row fills (not
 structured tables) to avoid Excelize’s GO-2026-6452 shared-string-reader path. Data,
 charts and frozen headers are preserved; the security audit remains enabled.
+
+The mocked story upload browser test runs with `npm run test:e2e:stories` after installing the Playwright Chromium browser. It exercises the editor and upload API handoff without using a member account.
+
+Members can soft-delete an experience after typing DELETE. Deleted experiences are hidden from member lists, exports and public output; administrators can inspect them with the deleted status filter and can soft-delete stories after confirmation.
+
+Home and My Account remain direct links. Use their adjacent controls to open submenus,
+or hover on desktop. Home groups About, FAQ and full-mode evidence pages. My Account
+groups Vehicles, Surveys, My story (when enabled) and Sign out. Account actions include
+Support (`/support/`) and Add or Edit contact details.
+
+My Account (`/member/account/`) keeps contact details, membership preferences and both
+export formats. Its Vehicles button and the signed-in desktop and mobile navigation
+link to My I-PACE Data (`/member/dashboard/`). This page groups vehicle details, editing,
+deletion, journeys, battery health and history under each vehicle tab. Neither page
+shows a survey notice unless a survey is open or upcoming.
+
+## InControl journey impact
+
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
+
+Under My I-PACE Data, choose a vehicle. The 90% comparison opens automatically for signed-in members. `journey-analysis.js`
+combines app CSV batches (up to 300 records each), previously downloaded InControl
+JSON arrays and the seven-column InControl format (ID, start date/time, end date/time, two addresses)
+locally. That format has no distance or energy measurements.
+For matched returns needing a top-up at 90%, simulate the gaps between recorded trips locally.
+Compare 2.3, 7, 11, 50 and 100 kW (including a 150 kW post limited to 100 kW), assuming
+90% efficiency. Model AC at constant power. For DC integrate a two-minute linear ramp
+and approximate EVKX I-PACE bands at 60/100/80/70/60/50/35 kW up to 10/40/50/60/70/80/90%
+of usable capacity, limited by the post. State the assumption of a working charger at
+each stop. Show 15-minute examples starting at 20%, all
+journeys covered and the newly affected subset. Respect trip order, reachability, the 90%
+ceiling and final reserve. Require original timings and never save breaks or change shared
+totals based on hypothetical charging. Explain availability and taper. Only show the optional
+11 kW AC comparison for known MY2021 or later, subject to onboard support and three-phase supply.
+
+Use editable UK examples in GBP/kWh: 0.2632 home (Ofgem GB Direct Debit Oct–Dec 2026),
+0.54 public below 50 kW or 0.83 from 50 kW (Zapmap PAYG Nov 2026). Preserve manual
+overrides. Include 10% charging losses in costs. Keep prices local.
+Lead with the collapsible, initially expanded “What will the 90% capacity limit mean for me?” section in the same style
+as its neighbours. Lead with “42 new return journeys now need top-ups under the 90% cap”
+using the actual additional count without a denominator. Keep the zero case, show both totals and
+place an Adjust Assumptions pill beside the labelled assumptions. Under What if I needed to get home? estimate
+direct round trips from the most frequent departure address (unique winner, at least two
+starts). Double the highest recorded outward energy per distinct destination and keep
+the selected daily reserve on arrival at either starting charge. Explain that the reserve aims to ease
+range anxiety and leave enough for an essential local trip or two.
+Head the long-drive section “Destinations over 50 miles from home”. Include recorded
+outward trips strictly over 50 miles, then
+show all destinations for context. Count distinct destinations by peak energy within
+each group. Count each long visit separately using its own energy. Include percentages
+and highlight a unique most visited long destination with repeat visits when there
+are several destinations. Never send these results or address labels.
+In Adjust assumptions provide a 5–30% Daily and home reserve slider in 1% steps.
+Default to 10% of usable capacity. Display its estimated miles or km from current
+full range while dragging and recalculate when released. Subtract the same reserve
+from both starting charges in the daily, individual distance and direct home checks. No extra mileage allowance applies.
+This local comparison is independent of the main arrival reserve. Keep address hints in memory only.
+Give each question a separate disclosure, including “Could I charge during my usual stops?”.
+Follow with Arrival Estimates, Daily Distance Check, How we counted your trips, Battery Capacity and Arrival
+Reserve, then Charging Costs. Show minimum extra charging time versus 100% for scenarios
+and repeated journeys, assuming 90% efficiency at an editable 7 kW default, capped at 100 kW.
+Default Minimum top-up to 25 percentage points of current usable capacity. Allow whole
+percentages from 0 (just enough) to 90. Apply the floor to required top-ups for costs
+and time in both scenarios, bounded by each limit. Ignore breaks that cannot supply the
+minimum or lack battery space. Keep this preference local and the arrival reserve separate.
+After analysis open the impact summary and Save options. Expand all sections toggles the
+remaining results independently of Save options. Close a previous saved summary when showing
+a new analysis. Place **Share my results** first, with an outlined **Save Privately** alongside.
+Keep **Share my results** independent of **Save Privately**. Preview the exact JSON
+body for either action as plain text without sending it or displaying credentials.
+Private history includes vehicleId, revision, rows and null summary. Use numeric
+`capLimit` (100 unrestricted, 90, 80, 72 or null if unknown). Map legacy before to
+100 and ambiguous legacy limits to null. Exclude legacy summaries from admin totals.
+Sharing defaults to counts. An unchecked research option adds `research.profiles`
+with at least five deduplicated trips per starting country (derived locally from
+the final location component, never vehicle registration), crossBorder (null when
+unknown), season (DJF, MAM, JJA, SON across years) and capLimit. Use unknown
+for absent location or date context, including private-only history. Send trips,
+total seconds and sum/count pairs with five or more readings for metres, energyWh,
+regenWh, speedKmh, temperatureC, gainM and lossM. Only use explicit temperature
+and elevation fields, never geocode or send coordinates. Optional latestSohBand
+is the latest recorded reading rounded down to five points. Validate the strict
+schema, up to 256 groups and 30,000 trips. Do not expose individual profiles in
+admin totals. Replace the whole contribution by private code and drop research
+when sharing without opting in. No submission time in the document. Database
+metadata and logs can have timestamps. Different codes cannot be deduplicated.
+The default contribution sends `dailyReserve` fixed at 10, `estimated`, groups of capLimit, trips, days, extraDays, longDays,
+extraTrips and longTrips, plus returns, distanceFull and arrivalCharge10 together
+when available. Recompute standard day and trip counts at a 10% reserve for sharing.
+Exclude old contributions missing this baseline. Never submit the personal slider
+setting, destination counts or visit frequency. Reject extra fields. Never send trip keys, rows, assumptions or
+vehicle IDs in contributions. Deduplicate locally. Require feature access and sign-in
+for POST/DELETE `/api/member/journeys?contribution=1`. Send a random 32-byte
+hex code via X-Journey-Receipt. Key `journeyContributions` by SHA-256 of this
+code alone. Store counts and optional grouped research without account links. Never log codes. Keep the
+code per car in localStorage and offer explicit backup, restore and confirmed
+withdrawal within Save options, including without a journey import. Only show
+backup and withdrawal when a code is stored. Otherwise offer code recovery
+from another device by pasting the saved code. Sharing replaces counts for that code. Private history changes and
+vehicle deletion leave counts alone. Warn about lost codes, duplicate submissions
+across devices and possible identification via logs or rare counts. Admin totals
+count contributions, not unique cars.
+In the preview, distinguish same-area legs from unmatched departures from the most frequent
+starting area. For those departures with energy readings, model an equal-energy return at
+100% and 90% with the selected reserve. Exclude these hypothetical comparisons and departure
+classifications from saved records and group counts. Keep daily totals unchanged.
+Explain extra charging in plain language. Put trip matching, exclusions and assumptions
+under “How we counted your trips”. Omit empty categories and keep results expanded.
+
+Offer **Analyse** immediately after import. Keep file details collapsed and saving optional after preview.
+Use the first distance unit available (otherwise miles), weighted trip consumption and speed where available.
+Use editable fallbacks of 40 kWh/100 miles and 30 mph when needed. Estimate current range from
+84.7 kWh usable capacity, SoH and consumption. Leave the cap date unknown. Show assumptions with
+results and offer **Adjust assumptions** and **Analyse again** without reimporting or overwriting edits.
+Speed can be cleared.
+Without it, exclude days with missing distances from range comparisons while retaining
+private records and complete returns. Consumption can estimate missing kWh.
+Use the selected car’s latest SoH or an editable estimate from the public SoH snapshot (same-model-year median where at least ten cars reported, otherwise all-model-year median or mean; 95% illustrative fallback). Do not override manual changes or an existing reading. Scale range when new
+by SoH once. A real current range already reflects wear. SoH adjustments stay local. Headered
+exports can provide Start Date, Start Time, End Date, End Time, Distance (km) or
+Distance (miles), and Energy Used (kWh). Dates are day first or ISO. Use 24-hour times.
+Pick or drop files in stages. The browser shows time coverage and counts for each
+file, merges matching start/end pairs and fills missing readings from overlaps.
+Saved journeys are included automatically. Reimport older summary-only exports
+once to seed the history. No Jaguar credentials or API access are needed.
+The app’s Efficiency field and the portal’s averageEnergyConsumption represent
+kWh per 100 miles or km. Multiply by distance in the matching unit and divide by
+100. Report regeneration separately. Summaries include recorded trip speed counts
+below 20, from 20 to below 45 and at least 45 mph, with equivalent metric labels.
+
+The browser matches consecutive legs back to the most frequent departure area across
+files and midnight. It uses city or address labels locally and ignores coordinates.
+A gap in area continuity breaks a chain. This heuristic can miss local trips, split a
+return early or join unrelated legs. Unmatched legs are excluded when returns exist.
+Otherwise label comparisons as individual legs. Reimport overlapping files together
+to link older ungrouped records. A linked return uses one full start and no charging
+between legs. Exclude a return if a distance is missing and no speed was provided.
+
+Use a 10% charge reserve by default, based on Jaguar’s first low-charge warning. Also offer 20% charge, 40, 20, 10 miles or a custom distance of at least one selected unit. Label zero miles as battery depletion in the comparison table. Convert distance presets
+to equivalent km. Show arrival bands of 40+, 20 to under 40, over 10 to under 20,
+zero through 10 and insufficient energy. These are planning thresholds, independent
+of vehicle warnings. Multiply original usable kWh (Jaguar’s 84.7 kWh specification, editable) by current
+SoH and starting charge (100%, 90%, 80% or 72%). For a percentage reserve, reserve that fraction of each scenario’s charge budget; for distance, add reserve distance times the
+return’s total kWh divided by distance to energy demand. If energy is incomplete,
+use entered consumption or capacity at current SoH divided by current full range.
+Count only crossings from sufficient at 100% to insufficient at the selected limit
+as new top-ups. Compare shortfalls in kWh including increased existing deficits.
+
+Run `node --test test/journey-calculator-reference.test.js` for independent
+literal arithmetic examples and the downloadable fictional CSV. The suite checks
+all four charge limits, battery health, reserve boundaries, incremental deficits,
+unit conversion, incomplete measurements and repeated returns. The expected
+numbers are independently checkable and do not establish actual vehicle range
+or safety.
+
+`journey-widget.js` compares each trip and each start day's total against the original
+range and 90% of that same range, less the daily reserve in both cases. Days between the two
+thresholds might need extra charging under a full-start, no-top-up scenario. These are
+estimates. The file cannot establish actual charge levels or stops. Trip durations use
+the exported local clock times and can be affected by clock changes.
+
+Only explicit saving sends selected fields to `POST /api/member/journeys?history=1`.
+GET and DELETE take `vehicleId`. All methods check feature access and ownership.
+Private saving keeps up to 30,000 journeys per vehicle. No file, GPS, address,
+raw date, time of day or time offset is submitted. Keyed day and journey hashes
+match repeat imports. Treat the resulting records as personal data.
+The admin dashboard reads aggregate summaries via `GET /api/admin/journeys`.
+See prompt 16 for the data contract and [data map](doc/README.md#incontrol-preview).
+
+Optional row field `outing` points to the one-based import index of the first leg
+of a linked return. Require a self-referencing first leg and at least two rows.
+A contribution may include `returns`, five integers comprising matched comparable
+returns and newly affected counts at 40, 20, 10 and zero miles versus 90% charge. Also store optional `arrivalCharge10`: three integers (matched comparable returns, below 10% at 100%, below 10% at 90%). Count only new crossings; percentage reserves are a fraction of each scenario’s usable budget. Keep legacy summaries out of the percentage denominator.
+Store optional `distanceFull` with four full-charge top-up counts in descending reserve order.
+Show arrival reserve, totals at 100% and 90%, and additional top-ups. Add the corresponding
+`returns` difference to each baseline for the capped total. Require both series to be bounded
+by the matched total and non-increasing as the reserve falls. Differences may fluctuate.
+Require all three comparison arrays together for new contributions.
+Each count is independent and bounded by the matched total. Aggregate by distance
+source. Individual leg fallback, custom reserve, prices and arrival bands stay local.
+
+Group recurring returns by distance rounded to the nearest 10 miles or km.
+Cost uses additional kWh times public minus home price. Charging time is a lower bound.
+
+Show the H572 Journey Calculator link next to Vehicles on Account for all signed-in members. The link opens `/member/dashboard/#journey-impact-calculator` and expands the selected car’s calculator when both vehicle data and access are ready. Explain that a first vehicle is needed if none is registered.
+
+## Public RSS feeds
+
+Offer RSS 2.0 links and HTML autodiscovery on Updates and In the press.
+Eleventy builds `/updates/rss.xml` from the newest-first updates collection.
+Exclude drafts, noindex posts and full-only content in launch mode. Firebase serves
+the XML as application/rss+xml. GET `/api/press.xml` uses the same validated,
+published articles as the public press API and links directly to publishers.
+Link this public feed from the admin press toolbar. Never include drafts, contacts,
+notes or outreach status. Use absolute links as stable GUIDs, escaped summaries
+and UTC publication dates. No additional storage or sign-in is needed.
+
+## In the press
+
+Anonymous visitors can search /in-the-press/ and filter published coverage by explicit group mentions or related reporting. GET `/api/press` returns only the article URL, headline, publication, date, author, summary and mention category, newest first.
+
+At /admin/press/ administrators can add HTTPS links, request an AI draft, review the source, edit details, publish or withdraw coverage and record outreach. The existing Api function verifies admin access for GET and POST `/api/admin/press`. Firestore `pressReferences` overrides the embedded defaults in `functions/firebase-go/press-seed.json`. Keep drafts, contact details, outreach status and outcome notes private.
+
+Offer manual entry when a site blocks access. For the analyse action fetch only HTTPS HTML with bounded time, size and redirects. Reject non-public IPv4 answers and pin each HTTPS request to a checked address, repeating validation after redirects. Verify TLS against the publisher hostname. Alternatively accept a supplied excerpt. Use the existing Vertex AI configuration for structured suggestions. Treat source text as untrusted, check contact and mention evidence against it and let an administrator review before saving. Never store source text or send outreach automatically.
+
+In All coverage, group matching reports from newest to oldest. Each group includes its newest publication date and the previous calendar day. Show direct mentions first, then related reporting, keeping newest first within each category. Single-category filters stay chronological.
+
+### Public story links
+
+Show Owners’ stories in public desktop and mobile navigation before authentication.
+Request `/api/stories` anonymously without credentials. Only retry with a member
+token if the server requires one. Keep submissions, uploads and private records
+protected. Only published stories with website consent may appear.
+Hosting serves the same HTML for the catalogue and every story slug. Give it an
+indexable Owners’ stories title, description and social card without a fixed
+canonical or og:url that would collapse shared links to the catalogue. Never bake
+member content or temporary media URLs into this HTML. Set the browser title after
+matching a published story. Show a link back to the catalogue for unavailable stories.
+Check both paths before JavaScript in deployment smoke tests.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+### Early-access rollout
+
+After the integrated release passes review, staging checks and production smoke tests,
+open `/admin/feature-testers/`, load the complete paginated interest register and
+approve all pending opted-in members. Approval rechecks the member's own current
+preference and verified, enabled account; existing unrelated claims are preserved.
+Unknown accounts and failed approvals are held for manual review. The prepared
+Journey Impact Calculator campaign in `/admin/marketing-messages/` is locked and targets only
+currently interested, verified, feature-enabled members who consent to group mail.
+Preview the live audience, confirm `SEND <count>` and check delivery totals.
+No email is sent by deployment or by access approval. Members sign out/in to refresh
+claims, use the calculator on their vehicle dashboard, and report feedback in-app.
+
+## Mail addresses and DNS
+
+Keep `contact@ipace-owners.org` for volunteer-read press and personal correspondence. Derive noreply from the verified RESEND_FROM domain for automated sends. Mass mailings omit Reply-To. Sign-in and registration support use RESEND_SUPPORT_REPLY_TO with the existing monitored RESEND_REPLY_TO as fallback. Admin support replies open the operator’s mail client. Choose the monitored sender there.
+
+Provision and test each incoming mailbox at LiveMail before setting the corresponding GitHub variable to true and redeploying. SUPPORT_INBOX_READY_PRODUCTION publishes `support@ipace-owners.org` and routes sign-in replies there. PRIVACY_INBOX_READY_PRODUCTION publishes `dataprotection@ipace-owners.org`. Neither switch changes DNS.
+
+For a future Cloud DNS move, export the complete Fasthosts zone and inventory registrar delegation and DNSSEC first. Build a parallel zone with OpenTofu, retaining LiveMail MX, Resend and Firebase authentication, web and verification records. Compare answers from every new nameserver before changing delegation. Keep the old zone through TTL expiry for rollback. Migrate mail hosting separately.
+
+## Resend SDK
+
+The Functions and re-engagement CLI use the official `github.com/resend/resend-go/v4`
+module for sending and paginating sent-email feedback. Pin the release in go.mod and
+go.sum. Preserve the per-recipient ledger, idempotency keys, category tags, reply-to
+and one-click unsubscribe headers. SDK tests use an in-process transport.
+
+With RESEND_BROADCASTS=preview, staging previews the broadcast layout and permits only TEST to the verified signed-in administrator. Never import contacts or send to a list on staging. With zero eligible recipients use the same test-only controls in production. Keep layout-only previews without send controls when audience data is unavailable.
+
+## Resend unsubscribes
+
+Subscribe the production endpoint to `contact.updated` as well as email events. Verify a signed unsubscribe with a test contact and check the member preference before enabling mailings. Replay missed opt-outs. Contact events have no sender domain. Ignore them outside production, ignore opt-ins and never infer consent. Apply withdrawals atomically to communicationsConsents by email fingerprint and to matching joinSubmissions. Ignore updates older than the recorded choice. Honour current withdrawals when serving cached member preferences, preparing marketing audiences and sending reminders. Keep account access and other consents independent. Retain the segment check before a broadcast.
+
+## Email delivery reports
+
+Verify signed Resend requests at `POST /api/resend/events` against the raw body and the environment’s sending domain. Keep independent event timestamps per email ID in `mailDeliveryEvents`. Set a 30-day Firestore TTL from the latest new event. Retain the address only for delivery issues. Never store message content, sign-in links, tracking URLs or raw server responses. Permanent bounces and complaints set `communicationsConsents.deliveryBlocked` by email fingerprint independently of consent. Exclude blocked addresses from marketing and reminders. Sign-in stays available. Use admin-only `POST /api/admin/mail-report` from Mass mailings to show recent broadcast milestones and searchable issues including sign-in failures. Reporting starts when webhooks are enabled.
+
+Apply the environment’s OpenTofu changes for the TTL, Secret Manager container and runtime access. Register a separate Resend webhook per environment at its stable API origin under /api/resend/events. Filter staging by its sending domain. Production must receive team-wide contact updates. The handler checks the sender domain for email events. Subscribe to email.sent, email.delivered, email.delivery_delayed, email.failed, email.bounced, email.suppressed and email.complained. Only subscribe to email.opened and email.clicked where tracking is already permitted. Keep sign-in tracking disabled. Store the signing secret as a version of `resend-webhook-secret` outside git and state. Set `resend_webhook_enabled = true` in that environment, apply and redeploy to bind `RESEND_WEBHOOK_SECRET`. Verify a signed delivery and replay it to confirm counts stay stable. Replay missed events from Resend. Turning off the flag and redeploying disables ingestion without clearing suppression.
+
+OpenTofu manages the GitHub environment flags when manage_github_actions is enabled. Keep resend_webhook_enabled, support_inbox_ready and privacy_inbox_ready false until tested. The latter two control production publication independently. The local bootstrap reads RESEND_WEBHOOK_SECRET_STAGING or RESEND_WEBHOOK_SECRET_PRODUCTION only for the matching project. Supply these through a private process environment, never tfvars. Provision the version first, then enable the flag. Without managed GitHub environments set RESEND_WEBHOOK_ENABLED_STAGING or RESEND_WEBHOOK_ENABLED_PRODUCTION directly.
+
+Keep the existing impact-early-access-boxing-day template ID and approved audience. Link to the calculator and /updates/90-percent-charge-limit/#how-to-use. Explain InControl date-range exports by email, up to 300 journeys each. Split full exports into shorter overlapping ranges. Deduplicate matching start and end times across imports and private saves. Keep older JSON files readable without promoting portal exports.
+
+Pair the 31 December 2026 update at `/updates/year-in-review-2026/` with the prepared
+`year-in-review-2026` Mass mailing for all members who accept group emails. Keep the
+dated milestone of over 3,500 members in both versions and link the email to the review.
+Preserve `public/images/new-year-2027.jpg` for the email fallback and responsive still, and
+`public/images/new-year-2027.webp` as a separate five-second animation that loops continuously.
+Set the subject to “2026 - Look how far we came, and where we are heading in 2027”.
+Keep the approved artwork on custom edits via `newYearHero`, independent of the delivery ledger and audience. Include the artwork choice in broadcast preview verification.
+Use the validated staging PR origin for the year-end preview and admin test images only. Keep live mail on production assets.
+The admin preview disables the animated source when the parent requests reduced motion, even if the sandbox misses that preference. Test both the standalone email and the iframe with motion preferences set before navigation.
+In year-end HTML email only, offer the WebP via a motion-aware picture source with an absolute HTTPS URL and keep the JPEG img fallback with alt text.
+The optional update `heroAnimation` source precedes static candidates only for
+`prefers-reduced-motion: no-preference`. Keep animated heroes at 16:9. Do not resize the
+animation through the static hero pipeline or replace the earlier convoy assets.
+Both pieces announce the evening release of the Journey Impact Calculator to all members.
+Verify `incontrol-journeys` access with an ordinary member account before publication and sending.
+Selecting the campaign does not send or schedule it.
+
+Keep the standard `journey-impact-members` campaign for all consenting members separate from the approved tester invitation. Use the calculator update’s seaside hero, explain phased access, signing out and back in, overlapping InControl exports and bug reporting. Selecting a template never sends or schedules email.
+
+For local `make infra-config`, `infra-plan` and `infra-apply`, select `ENV=staging` or `ENV=production` explicitly. Read only the matching `_STAGING` or `_PRODUCTION` settings from the root `.env` as data. Scoped shell settings take precedence, then scoped file settings, then existing unsuffixed shell defaults for VIN_PEPPER, RESEND_API_KEY, IDEAL_POSTCODES_API_KEY and INSTAGRAM_ACCESS_TOKEN. RESEND_WEBHOOK_SECRET stays scoped. FIREBASE_ADMIN_USERS is a comma-separated authoritative email list plus the permanent admin. Avoid combining it with an explicit firebase_admin_users map. Check counts and input names with infra-config before applying. Never log secret values.
+
+For completed imports with failed rows, compare the actual segment against the fresh consented list. Only allow a nonempty subset when all missing addresses exactly account for failed rows and created plus updated matches the verified count. Block skipped rows, duplicates, unknown members, opt-outs, incomplete imports and eligibility changes. Return a private no-store review with `missing`, `mailCount`, `partialDigest` and `confirmation` to the authenticated admin. Show the missing addresses as text beside the send controls. Never log them or infer corrections. No send occurs at this step.
+Require a fresh `BROADCAST X OF N` confirmation for the smaller list. Under the segment lock recheck the import, exact omissions, content and full current audience. Bind the submitted digest to the prepared campaign, import and omissions via `emailCampaigns.partialDigest`. Clear it on preparation. Record `mailCount` and `importFailed` on reservation and retain the omitted count in `remaining` after submission. Keep uncertain submissions locked and never retry automatically. Show failures and support references beside the send button.
+
+On signed-in admin pages, load `admin-traces.js` before admin requests. Show the latest successful and failed same-origin admin API responses separately with HTTP status, OTel trace ID, Copy ID and Report a bug. Keep the error visible across background successes. Attach the selected trace to the existing support dialog. Never capture request or response bodies, query strings, contact addresses or mailing content in reports.
+
+Production reserves two existing app-only Resend segments in the production workflow. Use `RESEND_SMALL_SEGMENT_ID` for up to 100 recipients and `RESEND_MEMBER_SEGMENT_ID` otherwise. Never use General, create a segment per campaign, delete contacts or reset subscriptions. PREPARE removes at most 100 stale memberships per pass, then imports eligible addresses. Repeat preparation if prompted. A newer preparation supersedes earlier confirmations for that segment. Check exact membership and consent before BROADCAST. Keep staging test-only.
+
+Serialise operations in Firestore `broadcastSegments/{segmentId}` using busy, importId and broadcastId with update-time preconditions. Wait for import completion or failure and confirmed sent status before reuse. If busy persists after a crash or uncertain response, reconcile Resend logs, imports and broadcasts against emailCampaigns before manually repairing the reservation. Never clear it solely because time passed.
+
+### Parallel PR checks
+
+Run `make test-visual` without filters locally for full coverage. Staging splits the same checks across four `VISUAL_SHARD` values (workspace, mail, admin, public), with separate screenshot artifacts. Keep Go-rendered email fixtures and their previews together. The stable `visual-check` gate requires every shard to pass unless the complete merge diff contains only explicitly allowlisted nonvisual paths in `scripts/visual-scope.mjs`. Include deletions and both sides of renames. Unknown changes run all checks. Source validation, responsive browsers and security still run.
+
+Cancel superseded read-only checks per PR and shard. Keep shared staging deployments, live member testing and cleanup globally serialised. ZAP runs alongside the live member job. Sign-in and the optional private story upload share one Chromium installation and run sequentially with the same staging inbox. Never pass staging credentials to visual shards.
+
+## Media prompt archive
+
+Preserve `assets/image-prompts/archive.json`, the source notes and attribution in
+`assets/image-prompts/README.md`, and the separately embedded New Year video brief.
+Record hero and Reel prompts with stable IDs, asset paths and provenance. Distinguish
+recovered prompts from proposed briefs. Exclude private photos, logs and local paths.
+Reject symlinked inputs, unsafe document IDs and private references before uploading any records.
+Run `node scripts/sync-media-prompts.mjs staging` and the corresponding `production`
+command using application default credentials to create and verify versioned
+`mediaPrompts/{id}-{sha256}` records (id, assets, source, prompts) in the named project
+databases. Include this collection in Firestore backups. Preserve old versions, keep
+admin access restricted and never change campaign history or publish as part of a sync.
+
+## Reusable I-PACE appearance
+
+Keep the owner-photo-derived exterior reference in `assets/image-prompts/ipace-ev400.json`.
+Use the core for stills and video, adding the relevant front, side, rear, owner finish or
+motion text as needed. Keep paint and trim optional. Eleventy exposes the core through
+`src/_data/ipaceAppearance.js` for the editable **Add I-PACE details** button. Insert it
+once on request and leave existing drafts alone. Include all six sections in the
+`ipace-ev400-reference` media prompt record. Never include the private source photographs.
+
+### Dedicated story editors
+
+Keep `/member/stories/` and `/admin/member-stories/` as lists. Open member drafts at
+`/member/stories/edit/?id=<uuid>` and admin review at `/admin/member-stories/edit/?id=<story-id>`.
+Use the existing member and admin APIs and access rules. See prompt 21 for retry and media handling.

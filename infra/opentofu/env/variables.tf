@@ -122,7 +122,7 @@ variable "allowed_origins" {
 }
 
 variable "member_feature_access" {
-  description = "Member frontend feature access rules: all, off, or comma-separated Firebase roles."
+  description = "Owners stories access: public (anonymous viewing), all (signed-in members), off, or comma-separated Firebase roles. Authoring always requires sign-in."
   type        = map(string)
   default     = {}
 }
@@ -240,4 +240,25 @@ variable "manage_github_actions" {
   description = "Whether this module should create/update GitHub Actions environments, variables and secrets."
   type        = bool
   default     = true
+}
+
+variable "resend_webhook_enabled" {
+  description = "Bind the signing secret after its version has been provisioned."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "support_inbox_ready" {
+  description = "Publish the tested support mailbox in production."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
+variable "privacy_inbox_ready" {
+  description = "Publish the tested data protection mailbox in production."
+  type        = bool
+  default     = false
+  nullable    = false
 }

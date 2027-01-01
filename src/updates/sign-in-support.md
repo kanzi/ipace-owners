@@ -27,7 +27,7 @@ Please send us:
   address, or any other personal information.
 
 Please do **not** forward the email sign-in link itself. It is private and can be used to sign in.
-Send the details to [contact@ipace-owners.org](mailto:contact@ipace-owners.org).
+Send the details to [{{ mailboxes.support }}](mailto:{{ mailboxes.support }}).
 
 ## If the site looks out of date
 

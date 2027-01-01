@@ -4,6 +4,10 @@ Use this prompt when changing GitHub Actions, Firebase Hosting preview deploymen
 production deployment, smoke tests, operational documentation, or passwordless email-link
 troubleshooting.
 
+## Public DNS migration
+
+Follow the README Cloud DNS migration procedure. Export the complete source zone and mailbox inventory. Check every authoritative server, DNSSEC and rollback before delegation. Keep LiveMail MX during DNS migration. Test forwarding and verify staging API key isolation and inbox permissions before sending real mail into Resend. Back up historical mail and test all aliases before changing apex MX. Do not publish unmonitored addresses.
+
 ## Goal
 
 Keep local and CI operations reproducible through `make`, avoid skipped or misleading
@@ -18,8 +22,7 @@ requires the current campaign ID, exact audience count, and `SEND <count>` confi
 and records a hashed Firestore delivery ledger with Resend idempotency keys. Re-preview between
 batches and stop to investigate any provider or ledger error.
 
-All group-wide messages use `/admin/marketing-messages/` and resumable direct Resend email batches, never the
-resumable reminder batches. Prepared source-controlled templates cover the September survey, JLR
+All group-wide messages use `/admin/marketing-messages/`. Existing direct production campaigns retain the following batch flow. Prepared source-controlled templates cover the September survey, JLR
 meeting update, finding more owners and growing the evidence base. They normally target the
 canonical-email-deduplicated member audience: verified historic Firebase Auth accounts (whose
 membership flow required contact consent) and modern Join registrations, excluding explicit
@@ -154,12 +157,19 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
 ## Command Surface
 
 - The Makefile is the shared command surface for local development and CI.
+- Keep `make dev-impact` as a loopback-only preview of the actual Account and My Data
+  calculator with a synthetic approved member and car. Keep all identity and API
+  fixtures outside published assets. Use fixed redirect destinations and a fixed
+  file map for these pages and their dependencies. Reject unknown routes. Simulate save and removal in session storage,
+  with no Firebase, external requests or real writes. Include a synthetic CSV and
+  check account navigation, calculation, save, reload and removal at mobile and
+  desktop widths with `node scripts/test-dev-impact.mjs` while the preview runs.
 - `make` and `make help` must list documented targets.
 - CI workflows should call Make targets rather than duplicating raw npm, Go, Firebase, or
   gcloud command bodies where a Make target exists.
 - Local verification for most changes is `make lint`, `make build`, and `make test`.
-- Layout/navigation changes also require `make dev` plus `make test-visual`. The staging validate
-  job runs deterministic Chrome checks at desktop and mobile viewports and uploads screenshots
+- Layout/navigation changes also require `make dev` plus `make test-visual`. The staging visual suite
+  runs in parallel with source validation, uses deterministic Chrome checks at desktop and mobile viewports, and uploads screenshots
   even on failure. Keep authenticated visual fixtures credential-free and assert geometry and
   visibility rather than relying only on pixel snapshots.
 - Keep a Playwright responsive suite separate from deterministic visual fixtures. It must run the
@@ -175,7 +185,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   real member account, log the inbox or action link, or retain an auth test trace, screenshot,
   video or artifact. Serialize it with the shared Firebase staging concurrency group. Validate the
   action URL against the deployed preview origin, `/auth/action`, single Firebase sign-in parameters
-  and its account continuation before navigation, then verify that the final account URL remains on
+  and its account continuation before navigation; permit only an optional, correctly formatted `authTrace` on that continuation, then verify that the final account URL remains on
   the deployed preview origin. Keep the test disabled when its explicit staging configuration is
   absent.
 - Run a separate `Security` workflow on pull requests, pushes to `main`, a weekly Monday
@@ -187,14 +197,19 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   tool is already current, prefer narrow pinned `overrides` for patched transitive releases
   over downgrading the direct tool. Regenerate `package-lock.json`, require a zero-result
   full npm audit where a compatible fix exists, and exercise the affected build or deployment CLI before pushing.
-- The September 2026 audit repair pins `markdownlint-cli2 > smol-toml` to 1.8.0 because
-  the current linter pins affected 1.7.0. Refresh compatible js-yaml 3.x/4.x and other
-  security patch resolutions in the lockfile. When `npm audit --force` offers only obsolete
-  major downgrades, record each specific upstream-only advisory URL and its maximum accepted
-  severity in `security/npm-audit-baseline.json`. `scripts/audit-node.mjs` emits these as
-  GitHub Actions warnings and fails new high-or-critical advisories or any severity increase.
-  Remove a baseline entry when a compatible upstream update is available; broad cross-major
-  migrations require compatibility checks for the CLI consumers.
+- The December 2026 refresh cleared the advisory baseline, including picomatch. Keep
+  scoped overrides for glob in firebase-tools, archiver-utils and exegesis, KaTeX in micromark-extension-math
+  and image-size in pptxgenjs while those consumers require vulnerable versions.
+  Pin domutils 4.1.0 under htmlparser2 7.2.0 for Eleventy’s PostHTML dependency.
+  Remove this override once upstream resolves both December domutils advisories. Verify
+  with `npm ci`, `npm ls --all`, the Firebase Hosting CLI preload and a full npm audit.
+  If npm retains invalid nested versions, regenerate the lock in an empty directory
+  containing just package.json and repeat the checks. Review any temporary exception
+  by advisory URL and severity in `security/npm-audit-baseline.json` and remove it when
+  fixed. Keep the warning and high/critical failure rules in `scripts/audit-node.mjs`.
+- Use Firebase CLI 16 (Java 25+ for emulators), Go 1.27.5 with govulncheck v1.11.0,
+  OpenTofu 1.13 and matching Google and Google Beta 8.x providers. Validate the locked
+  providers with backend access disabled before reviewing any environment plan.
 - Run `make audit` locally before every change is pushed and whenever new dependency
   advisories are reported. The Go portion explicitly uses the production Go patch level from
   `GOAUDIT_TOOLCHAIN`, so its reachable-vulnerability result matches CI even if the local Go
@@ -204,7 +219,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   baseline scan against that preview. Use an immutable action revision and versioned ZAP
   container, disable issue creation, retain the report as an Actions artifact, and keep only
   reviewed platform/CDN findings in the committed `.zap/rules.tsv` baseline so new alert
-  categories still fail the check. Each exclusion must name the platform constraint or deliberate
+  categories still fail the check. Run it in parallel with the separate opt-in live-auth journey once deployment completes; both checks remain blocking. Each exclusion must name the platform constraint or deliberate
   public-data design it covers; do not exclude informational application-identification alerts.
   Do not run active attacks against production or authenticated member data.
 - Shared passwordless login forms must declare `method="POST"` and
@@ -230,12 +245,12 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   comment for Dependabot and human readability.
 - Keep pull-request validation separate from privileged staging deployment. Every PR may run
   the read-only lint, test, and build job after any GitHub-required external-contributor
-  approval, but automatically deploy a preview only when the PR author is the repository
-  owner and the head repository is this repository. Other PRs stop after validation. A fork
+  approval, but automatically deploy a preview only when the PR author is `dgem`
+  (GitHub user ID `630761`) and the head repository is this repository. Other PRs stop after validation. A fork
   must never receive OIDC, write-capable pull-request permissions, or staging secrets.
 - Configure GitHub Actions to require workflow approval for every external contributor, not
   only first-time contributors. Keep automatic staging authorization in the workflow's
-  repository-owner and same-repository job condition; do not rely only on environment state.
+  trusted-author and same-repository job condition; do not rely only on environment state.
 - Keep lint targets self-contained in the declared project toolchains. In particular, SVG/XML
   validation should use the pinned Node dependency rather than assuming runners provide
   `xmllint` or another OS package.
@@ -246,17 +261,41 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   the explicitly confirmed Instagram publish route can wait for bounded Meta container
   processing without relying on the platform default timeout.
 
+## Publishing owners’ stories
+
+Set `owners-stories` to `public` in both environment tfvars and the GitHub environment
+variables `MEMBER_FEATURE_ACCESS_STAGING` and `MEMBER_FEATURE_ACCESS_PRODUCTION`.
+Preserve unrelated keys. The legacy `FEATURE_ACCESS_*` names do not configure this workflow.
+Before enabling anonymous access, check existing published, website-consented attachments.
+Copy legacy private objects to the owner-free keys in prompt 21 with generation preconditions,
+verify size and CRC32C, then update only media references and filename-based captions with
+Firestore update-time preconditions. Retain originals for rollback. Verify the anonymous menu,
+catalogue, individual stories and signed links, and check that unauthenticated writes fail.
+
+## Repository transfers
+
+After the move to [kanzi/ipace-owners](https://github.com/kanzi/ipace-owners), keep the same numeric PR author check on preview
+and merged-channel cleanup. Comparing a user login with an organisation owner skips both
+jobs. Keep fork exclusion and never authorise every organisation member by default.
+Keep the Go module declaration and internal imports aligned with the repository path.
+Run `go mod tidy -diff` and `go test ./...` from `functions/firebase-go/` after a transfer.
+Update both local tfvars and examples to `github_owner = "kanzi"`. Check staging and
+production independently. Review the Workload Identity provider repository condition
+and the deployer service account principalSet together. Replace the old repository
+path in both, retain existing roles and verify that the previous path no longer works.
+Check the GitHub environment secrets and variables survived the transfer. A skipped
+deploy needs a new qualifying workflow event after the workflow change.
+
 ## PR Preview Deployment
 
-- Repository-owner same-repository pull requests deploy automatically to Firebase Hosting
+- Trusted-author same-repository pull requests deploy automatically to Firebase Hosting
   preview channels in the staging GCP/Firebase project. All other PRs stop after validation.
 - Do not use `stage.ipace-owners.org` for PR testing. Use the generated Firebase Hosting
   preview URL, for example `https://ipace-owners-staging--pr-20-abcdef12.web.app`.
 - Deploy sequence matters:
   1. Build the site with staging Firebase web config.
   2. Deploy the Firebase Hosting preview channel and extract its generated URL.
-  3. Add that preview hostname to Firebase Auth authorized domains, replacing stale PR
-     preview domains while preserving permanent domains. The Identity Platform OpenTofu resource
+  3. Add that preview hostname to Firebase Auth authorized domains, retaining previously authorised, unexpired PR channels and permanent domains. Use the same verified preview origins for staging story upload CORS. The Identity Platform OpenTofu resource
      must ignore subsequent `authorized_domains` drift: an infrastructure apply after this step
      must never remove the active preview hostname and break magic-link continuations.
   4. Detect whether backend-related files changed.
@@ -268,8 +307,10 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
      request must require the current schema and headline aggregate, causing an outdated
      stored snapshot to regenerate under the Function runtime identity.
   8. When `PLAYWRIGHT_AUTH_E2E_ENABLED` is explicitly enabled, run the secret-backed member
-     magic-link Playwright journey against that exact generated URL after deployment. Do not run it
-     in read-only validation or for forks.
+     magic-link Playwright journey against that exact generated URL after deployment. If
+     `PLAYWRIGHT_STORY_E2E_ENABLED` is also enabled, run the distinct member-story upload/save job
+     after the auth job, so failures identify the journey that failed. Do not run either in
+     read-only validation or for forks.
 - Keep Firebase CLI deployment JSON available for URL extraction and PR diagnostics. If a
   preview deployment fails, CI must print both Firebase CLI stderr and any JSON error payload;
   do not hide the actionable error behind shell redirection.
@@ -279,7 +320,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   final attempt and still fail deterministically after the retry limit.
 - Serialize staging deployments because PR previews share the staging Auth configuration
   and staging Functions.
-- When a repository-owner pull request is merged, trigger a closed-PR cleanup job that uses the
+- When a trusted-author pull request is merged, trigger a closed-PR cleanup job that uses the
   same staging deployment credentials and serialized concurrency group to delete exactly its
   `pr-<number>` Firebase Hosting preview channel. Do not delete previews for closed-but-unmerged
   pull requests or external contributors.
@@ -294,7 +335,7 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
 - Build, test and deploy with the project's current Node Active LTS from `.nvmrc`; do not
   silently downgrade deployment steps to an older Node line. The Firebase CLI transport
   workaround below is scoped to its legacy HTTP client and allows deployment to remain on
-  Node 24. Make every local npm/Node-backed Make target depend on a shared runtime check that
+  Node 26. Make every local npm/Node-backed Make target depend on a shared runtime check that
   compares the active Node major with `.nvmrc` and tells the operator to run `nvm use` when
   they differ. GitHub Actions must continue to configure Node from the same `.nvmrc` file.
 - Reuse the short-lived access token minted by `google-github-actions/auth` through the
@@ -403,6 +444,26 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
   change. Disabling management leaves existing claims untouched, so revoke removed admins first.
 - Show desktop and mobile admin navigation only after the signed-in user's ID-token claims contain
   `admin: true` or an `admin` role. Keep server-side `AdminData` verification authoritative.
+
+## InControl privacy regression
+
+Keep the file picker, local changeover date and scenario settings outside a native
+GET form. Check the preview URL stays unchanged and that the save payload has no
+locations, timestamps or file names. Never weaken ZAP rules to hide a query-string
+warning. The historical portal journey page may only show account settings. Support
+saved archives and app CSV batches without depending on a live portal export.
+
+On 18 December 2026 the signed-in historical journey request returned HTTP 502.
+This does not establish permanent removal. Keep the importer independent of the portal.
+The separate `incontrol-journeys` rule in `MEMBER_FEATURE_ACCESS` defaults at deployment
+to `all` for signed-in members only. Honour explicit overrides. Guests have no calculator
+access even when Stories are public. Keep vehicle ownership checks and admin-only reports.
+The early-access email still requires a tester role, opt-in and consent.
+The environment writer supplies this default for legacy configurations without the key.
+Preserve explicit overrides including `off`. With `off`, verify ordinary members see no calculator
+and get 404 on the journey API. Only enabled admins can load totals.
+
+The public visual checks compare the year-end article heading to its Markdown title at both mobile and desktop widths.
 
 ## Smoke Tests
 
@@ -558,6 +619,8 @@ site-owned `/images/` paths; Freeform campaigns retain the generic hero.
 
 ## Tests
 
+Preserve `make test-security-local` for signed-out loopback browser checks, Hosting policy verification, Go race testing and synthetic consent and cohort privacy checks. Keep `make test-go-race` and `make test-go-fuzz` in scheduled and manual Security runs. See prompt 08 for the test boundaries.
+
 - Keep Node tests that assert smoke tests run in Firebase deploy workflows rather than a
   deployment-status workflow.
 - Browser JavaScript has no transpilation step. ESLint must reject trailing commas in
@@ -585,3 +648,55 @@ reference; its table parts are not used as an input when creating exports.
   `roles/iam.serviceAccountTokenCreator` binding before deploying Functions
   that issue Cloud Storage signed URLs. The deployment workflow must not grant
   IAM roles; no private signing key is stored or passed to the Function.
+
+- The optional staging story upload journey uses `PLAYWRIGHT_STORY_E2E_ENABLED` alongside `PLAYWRIGHT_AUTH_E2E_ENABLED` and the same dedicated registered test member. Read the staging flag inside the authentication job. The upload runs as a separate step after a successful magic-link check, requires the member's name, display name and feature access, and creates a synthetic test vehicle if the dedicated member has none. It matches “Automated staging private media draft” by both title and Draft status, ignores records in review, waits for the saved list badge, verifies a real MP4 upload and signed retrieval, and never retains browser traces. Detached test objects remain in the versioned story bucket and need periodic cleanup.
+
+- Staging mail uses `contact@stage.ipace-owners.org` for both sender and reply-to; the domain is verified for sending only, so replies are not expected to be delivered. Production continues using its own contact address.
+
+## Mail routing and production delivery
+Use RESEND_BROADCASTS=true in production. Grant the runtime key Contacts, import, segment and Broadcast permissions. Check Marketing capacity before preparing. Use Mass mailings for recent delivery reports and Resend for reconciliation. Treat an attempting campaign as locked pending manual reconciliation. Keep contact@ for human correspondence. Publish support@ and dataprotection@ independently only after LiveMail testing via SUPPORT_INBOX_READY_PRODUCTION and PRIVACY_INBOX_READY_PRODUCTION. No DNS change is needed for mailbox aliases. A future Cloud DNS migration requires a complete Fasthosts export, parallel verification and rollback plan separate from any mail-provider switch.
+
+With RESEND_BROADCASTS=preview, staging previews the broadcast layout and permits only TEST to the verified signed-in administrator. Never import contacts or send to a list on staging. With zero eligible recipients use the same test-only controls in production. Keep layout-only previews without send controls when audience data is unavailable.
+
+## Resend unsubscribes
+
+Subscribe the production endpoint to `contact.updated` as well as email events. Verify a signed unsubscribe with a test contact and check the member preference before enabling mailings. Replay missed opt-outs. Contact events have no sender domain. Ignore them outside production, ignore opt-ins and never infer consent. Apply withdrawals atomically to communicationsConsents by email fingerprint and to matching joinSubmissions. Ignore updates older than the recorded choice. Honour current withdrawals when serving cached member preferences, preparing marketing audiences and sending reminders. Keep account access and other consents independent. Retain the segment check before a broadcast.
+
+## Email delivery reports
+
+Verify signed Resend requests at `POST /api/resend/events` against the raw body and the environment’s sending domain. Keep independent event timestamps per email ID in `mailDeliveryEvents`. Set a 30-day Firestore TTL from the latest new event. Retain the address only for delivery issues. Never store message content, sign-in links, tracking URLs or raw server responses. Permanent bounces and complaints set `communicationsConsents.deliveryBlocked` by email fingerprint independently of consent. Exclude blocked addresses from marketing and reminders. Sign-in stays available. Use admin-only `POST /api/admin/mail-report` from Mass mailings to show recent broadcast milestones and searchable issues including sign-in failures. Reporting starts when webhooks are enabled.
+
+Apply the environment’s OpenTofu changes for the TTL, Secret Manager container and runtime access. Register a separate Resend webhook per environment at its stable API origin under /api/resend/events. Filter staging by its sending domain. Production must receive team-wide contact updates. The handler checks the sender domain for email events. Subscribe to email.sent, email.delivered, email.delivery_delayed, email.failed, email.bounced, email.suppressed and email.complained. Only subscribe to email.opened and email.clicked where tracking is already permitted. Keep sign-in tracking disabled. Store the signing secret as a version of `resend-webhook-secret` outside git and state. Set `resend_webhook_enabled = true` in that environment, apply and redeploy to bind `RESEND_WEBHOOK_SECRET`. Verify a signed delivery and replay it to confirm counts stay stable. Replay missed events from Resend. Turning off the flag and redeploying disables ingestion without clearing suppression.
+
+OpenTofu manages the GitHub environment flags when manage_github_actions is enabled. Keep resend_webhook_enabled, support_inbox_ready and privacy_inbox_ready false until tested. The latter two control production publication independently. The local bootstrap reads RESEND_WEBHOOK_SECRET_STAGING or RESEND_WEBHOOK_SECRET_PRODUCTION only for the matching project. Supply these through a private process environment, never tfvars. Provision the version first, then enable the flag. Without managed GitHub environments set RESEND_WEBHOOK_ENABLED_STAGING or RESEND_WEBHOOK_ENABLED_PRODUCTION directly.
+
+## Concurrent staging previews
+
+Keep the staging deploy job serialised. For both Hosting passes use a staging-only copy of the Hosting config with `run.pinTag` on the Gen 2 function’s backing Cloud Run service `api`. Using `function.pinTag` would require a Firebase Functions codebase, but gcloud deploys this Go service. Refresh after deploying functions so a later PR cannot silently replace the API behind a pinned preview. Older unpinned channels need a redeploy for isolation. The shared database, Auth and storage still belong to staging.
+
+Disable implicit Firebase CLI domain sync on preview deployment. The authorisation script reads every page of Hosting channels, checks the current URL against an unexpired project PR channel, retains other already-authorised live previews and removes stale PR hosts. Keep permanent domains. Feed this same preview set to story upload CORS. If a sign-in request returns 200 without mail, check the staging handoff logs for UNAUTHORIZED_DOMAIN. Never log the email link. Verify concurrent previews after deployment with a previously active hostname and a new one.
+
+## Support
+
+Apply the Telemetry and Cloud Trace API and runtime IAM changes before deployment. Search structured API failure logs by traceId when no trace was sampled. During staging rollout the first Hosting preview can briefly use the preceding API. Wait for the final Hosting refresh and smoke checks before trying a new request schema. See `22-support-and-tracing.md`.
+
+### Resend Forge DNS
+
+After Cloud DNS delegation, manage both Forge CNAMEs in the production public-dns module. Keep `resend_forge_labels` empty until Resend issues the exact return-path label for each domain. Enable staging first, verify DNS and sending, then add production. Map staging to LABEL.stage.ipace-owners.org and production to LABEL.ipace-owners.org with target send.forge.rmta.net. and TTL 300. Refuse inventory collisions. Require legacy send MX, SPF and DKIM records for both environments. Preserve inbound MX. Follow README for the separate Resend activation and verification steps.
+
+For local `make infra-config`, `infra-plan` and `infra-apply`, select `ENV=staging` or `ENV=production` explicitly. Read only the matching `_STAGING` or `_PRODUCTION` settings from the root `.env` as data. Scoped shell settings take precedence, then scoped file settings, then existing unsuffixed shell defaults for VIN_PEPPER, RESEND_API_KEY, IDEAL_POSTCODES_API_KEY and INSTAGRAM_ACCESS_TOKEN. RESEND_WEBHOOK_SECRET stays scoped. FIREBASE_ADMIN_USERS is a comma-separated authoritative email list plus the permanent admin. Avoid combining it with an explicit firebase_admin_users map. Check counts and input names with infra-config before applying. Never log secret values.
+
+For completed imports with failed rows, compare the actual segment against the fresh consented list. Only allow a nonempty subset when all missing addresses exactly account for failed rows and created plus updated matches the verified count. Block skipped rows, duplicates, unknown members, opt-outs, incomplete imports and eligibility changes. Return a private no-store review with `missing`, `mailCount`, `partialDigest` and `confirmation` to the authenticated admin. Show the missing addresses as text beside the send controls. Never log them or infer corrections. No send occurs at this step.
+Require a fresh `BROADCAST X OF N` confirmation for the smaller list. Under the segment lock recheck the import, exact omissions, content and full current audience. Bind the submitted digest to the prepared campaign, import and omissions via `emailCampaigns.partialDigest`. Clear it on preparation. Record `mailCount` and `importFailed` on reservation and retain the omitted count in `remaining` after submission. Keep uncertain submissions locked and never retry automatically. Show failures and support references beside the send button.
+
+On signed-in admin pages, load `admin-traces.js` before admin requests. Show the latest successful and failed same-origin admin API responses separately with HTTP status, OTel trace ID, Copy ID and Report a bug. Keep the error visible across background successes. Attach the selected trace to the existing support dialog. Never capture request or response bodies, query strings, contact addresses or mailing content in reports.
+
+Production reserves two existing app-only Resend segments in the production workflow. Use `RESEND_SMALL_SEGMENT_ID` for up to 100 recipients and `RESEND_MEMBER_SEGMENT_ID` otherwise. Never use General, create a segment per campaign, delete contacts or reset subscriptions. PREPARE removes at most 100 stale memberships per pass, then imports eligible addresses. Repeat preparation if prompted. A newer preparation supersedes earlier confirmations for that segment. Check exact membership and consent before BROADCAST. Keep staging test-only.
+
+Serialise operations in Firestore `broadcastSegments/{segmentId}` using busy, importId and broadcastId with update-time preconditions. Wait for import completion or failure and confirmed sent status before reuse. If busy persists after a crash or uncertain response, reconcile Resend logs, imports and broadcasts against emailCampaigns before manually repairing the reservation. Never clear it solely because time passed.
+
+### Parallel PR checks
+
+Run `make test-visual` without filters locally for full coverage. Staging splits the same checks across four `VISUAL_SHARD` values (workspace, mail, admin, public), with separate screenshot artifacts. Include desktop and mobile link confirmation in the workspace shard and allow isolated runs with `VISUAL_FOCUS=signin make test-visual`. Keep Go-rendered email fixtures and their previews together. The stable `visual-check` gate requires every shard to pass unless the complete merge diff contains only explicitly allowlisted nonvisual paths in `scripts/visual-scope.mjs`. Include deletions and both sides of renames. Unknown changes run all checks. Source validation, responsive browsers and security still run.
+
+Cancel superseded read-only checks per PR and shard. Keep shared staging deployments, live member testing and cleanup globally serialised. ZAP runs alongside the live member job. Sign-in and the optional private story upload share one Chromium installation and run sequentially with the same staging inbox. Never pass staging credentials to visual shards.

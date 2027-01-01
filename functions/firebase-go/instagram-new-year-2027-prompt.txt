@@ -1,0 +1,24 @@
+Create a 15-second vertical 9:16 Instagram Reel for the I-PACE Owners’ Advocacy Group. Keep one steady, slightly elevated wide shot of a lakeside New Year celebration. Fit the full five-car formation across the middle of the portrait frame with space above for the titles. Keep the camera still and all five cars parked throughout. Blend the lakeside scene into one continuous night sky. Carry firework trails past the lower leaves on both sides of HAPPY 2027, keeping the lettering clear. Let six spectators wave at different times with gentle shoulder, elbow and wrist movement while facing the display.
+
+Foreground. Five photorealistic original Jaguar I-PACE EV400s form a shallow semicircle. The closest car is metallic red, perfectly centred and facing straight at the camera, front wheels straight, both headlamps and mirrors equally visible. No angled view of the red car. The other four step back symmetrically in three-quarter views, silver and deep blue on the left, white and graphite on the right. Keep all five cars in frame. Each has a short bonnet with a recessed outlet near the windscreen, long wheelbase, cab-forward profile, swept LED lights, black honeycomb grille and tall black corner vents. Hide registration numbers.
+
+Behind the cars. About 40 owners and families of different ages and backgrounds stand together facing the lake. A child in yellow points from a parent’s shoulders. A friend in green leans in with an arm around a wheelchair user. Frame the crowd with warm festoon lights, bunting and flags from the UK, France, Norway, Germany, the Netherlands, Japan, the US and Australia.
+
+Beyond the crowd. Fill the sky from edge to edge with staggered gold, teal and pearl fireworks above the far shore, well away from people and cars. Keep a dark, high-contrast margin around all three lines of lettering. Fade every trail and glow before it reaches the words. No sparks across the text, bright flashes behind it or changes to the wreath. Light ripples across the lake and wet paving. In golden sparks, spell “HAPPY” above “2027” in bold upright sans-serif lettering. No italics or script. Directly below, write “We’ve come a long way” in smaller, legible sparks. Hold all three lines steady while the edges shimmer.
+
+Place one fixed circular wreath of gold racing laurels in the heart of the firework display. Surround the outside of its leaves with bursts above, below and on both sides. Let fireworks fill the sky behind the outer edges of the wreath, fading smoothly to dark navy before the inner rim. Keep every statistic and word within the clear, dark centre. Keep the same wreath fully visible at 100% opacity from the first frame to the last. Lock its size, position, shape, colour and brightness for all 15 seconds. Only the words inside the wreath change. Fade the outgoing words out over 0.16 seconds, then fade the new words in over 0.16 seconds. Never fade, move, zoom, redraw or resize the wreath between messages. Keep the first message visible immediately and hold the final message through the last frame.
+
+Keep the wreath as tall as it is wide, with two matching branches curving up from the base. Never flatten it into an oval. Keep the gold leaves distinct from the sparks and clear of text and Instagram controls. Centre all text inside the wreath with generous space on every side. Include the VIN request inside the wreath too.
+
+On the final card keep the greeting, “Together Stronger.”, “Join us at” and the entire URL inside the wreath. Stack “Together” over “Stronger.” in large gold type. Place “Join us at” beneath the motto, then “ipace-owners.org/join/” in bright aqua on one unbroken line above the lower leaves. Keep the entire invitation visible for the final three seconds.
+
+0–2.7s  One post. A call to action on the UK I-PACE Forum.
+2.7–5.2s  17 July 2026. Five members launched the campaign and owner advocacy platform.
+5.2–7.5s  3,500+ members and counting.
+7.5–9.7s  Thank you to 100+ members who offered to volunteer.
+9.7–12s  Register your VIN. Log every fault and repair.
+12–15s  Wishing everyone a safe and joyful 2027! Together Stronger. Join us at ipace-owners.org/join/
+
+Below “I-PACE OWNERS’ ADVOCACY GROUP”, keep “JOIN US” and “ipace-owners.org/join/” beside a static black-on-white QR code for https://ipace-owners.org/join/ throughout all 15 seconds. Composite a real code with a four-module white border and verify it after export.
+
+Hold the final invitation steady with the URL on its own line. Use gentle lakeside ambience, distant fireworks and a crowd cheering at the end. No music or narration.

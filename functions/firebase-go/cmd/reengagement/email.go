@@ -7,16 +7,18 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/kanzi/ipace-owners/functions/firebase-go/internal/mailroute"
 )
 
 func reengagementPayload(person recipient, actionLink string, vehicleURL string, memberCount int, eligibleCount int) map[string]any {
 	payload := map[string]any{
-		"from": strings.TrimSpace(os.Getenv("RESEND_FROM")), "to": []string{person.Email},
+		"from": mailroute.Automated(), "to": []string{person.Email},
 		"subject": "Complete your I-PACE Owners registration",
 		"html":    reengagementHTML(person, actionLink, vehicleURL, memberCount, eligibleCount), "text": reengagementText(person, actionLink, vehicleURL, memberCount, eligibleCount),
 		"tags": []map[string]string{{"name": "category", "value": "join-reengagement"}},
 	}
-	if replyTo := strings.TrimSpace(os.Getenv("RESEND_REPLY_TO")); replyTo != "" {
+	if replyTo := mailroute.Support(); replyTo != "" {
 		payload["reply_to"] = replyTo
 	}
 	return payload

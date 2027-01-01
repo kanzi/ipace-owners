@@ -6,11 +6,11 @@ GCP_REGION ?= europe-west2
 FUNCTION_ENTRYPOINTS ?= Api
 FIREBASE_PREVIEW_JSON ?= firebase-preview.json
 FIREBASE_PREVIEW_ERROR ?= firebase-preview-error.log
-GOVULNCHECK_VERSION ?= v1.6.0
-GOAUDIT_TOOLCHAIN ?= go1.26.10
+GOVULNCHECK_VERSION ?= v1.11.0
+GOAUDIT_TOOLCHAIN ?= go1.27.5
 INFRA_ENV_SCRIPT := scripts/infra-env.sh
 
-.PHONY: help functions check-node install ci-install dev build clean lint lint-js lint-css lint-markdown lint-data lint-templates lint-shell lint-go lint-tofu lint-svg audit audit-node audit-go test test-node test-go test-visual test-e2e-responsive test-e2e-auth smoke join-reengagement update-service-providers write-functions-env authorize-preview-domain deploy-functions deploy-hosting-preview delete-hosting-preview deploy-hosting-production secret-version-bootstrap infra-config infra-auth infra-init infra-workspace infra-dns-records infra-resend-dns-records infra-email-domain infra-plan infra-apply deploy-hosting-env
+.PHONY: help functions check-node install ci-install dev dev-impact build clean lint lint-js lint-css lint-markdown lint-data lint-templates lint-shell lint-go lint-tofu lint-svg audit audit-node audit-go test test-node test-go test-go-race test-go-fuzz test-security-local test-visual test-e2e-responsive test-e2e-auth test-e2e-member-story smoke join-reengagement update-service-providers write-functions-env authorize-preview-domain deploy-functions deploy-hosting-preview delete-hosting-preview deploy-hosting-production secret-version-bootstrap infra-config infra-auth infra-init infra-workspace infra-dns-records infra-resend-dns-records infra-email-domain infra-plan infra-apply deploy-hosting-env
 
 help: ## Show available make targets.
 	@awk 'BEGIN {FS = ":.*##"; printf "Available targets:\n"} /^[a-zA-Z0-9_.-]+:.*##/ {printf "  %-28s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -37,6 +37,10 @@ ci-install: check-node ## Install npm dependencies reproducibly for CI.
 
 dev: check-node ## Start the Eleventy local development server.
 	npm run dev
+
+dev-impact: check-node ## Try the H572 calculator locally with a sample member and vehicle.
+	FIREBASE_WEB_API_KEY= npm run build
+	node scripts/dev-impact.mjs
 
 build: check-node ## Build the static site into _site/.
 	npm run build
@@ -82,7 +86,7 @@ audit-node: check-node ## Fail on new high or critical Node dependency vulnerabi
 audit-go: ## Check Go code for reachable known vulnerabilities.
 	cd functions/firebase-go && GOTOOLCHAIN=$(GOAUDIT_TOOLCHAIN) go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
-test: test-node test-go ## Run all local test suites.
+test: test-node test-go test-visual ## Run local Node, Go and visual test suites.
 
 test-node: check-node ## Run the Node.js test suite.
 	npm test
@@ -90,14 +94,31 @@ test-node: check-node ## Run the Node.js test suite.
 test-go: ## Run Go Cloud Function tests.
 	cd functions/firebase-go && go test ./...
 
+test-security-local: check-node ## Run local security policy, signed-out browser, Go race and privacy checks.
+	node --test test/hosting-policy.test.js test/security-workflow.test.js
+	E2E_BASE_URL= FIREBASE_WEB_API_KEY= LOCAL_POLICY_TEST=1 ./node_modules/.bin/playwright test tests/public-responsive.spec.ts --grep 'signed-out visitors' --trace off
+	$(MAKE) test-go-race
+	$(MAKE) test-go-fuzz
+
+FUZZ_TIME ?= 30s
+test-go-fuzz: ## Exercise privacy rules with generated synthetic data.
+	cd functions/firebase-go && go test -run='^$$' -fuzz='^FuzzCampaignConsent$$' -fuzztime=$(FUZZ_TIME) -parallel=2 .
+	cd functions/firebase-go && go test -run='^$$' -fuzz='^FuzzPublicCohortPrivacy$$' -fuzztime=$(FUZZ_TIME) -parallel=2 .
+
+test-go-race: ## Run Go tests with the race detector.
+	cd functions/firebase-go && go test -race -count=1 ./...
+
 test-visual: check-node ## Render deterministic desktop/mobile admin states with installed Chrome.
-	npm run test:visual
+	node scripts/run-visual-check.mjs
 
 test-e2e-responsive: check-node ## Run Playwright checks across desktop and mobile browsers.
 	npm run test:e2e:responsive
 
 test-e2e-auth: check-node ## Run the opt-in staging Playwright magic-link journey.
 	npm run test:e2e:auth
+
+test-e2e-member-story: check-node ## Run the opt-in staging media upload and story-save journey.
+	npm run test:e2e:member-story
 
 smoke: check-node ## Run deployment smoke tests against SMOKE_BASE_URL.
 	npm run smoke:deployment
@@ -149,12 +170,13 @@ deploy-functions: write-functions-env ## Deploy all Go Cloud Functions to GCP.
 	@for fn in $(FUNCTION_ENTRYPOINTS); do \
 		echo "Deploying Cloud Function $$fn"; \
 		secret_values="VIN_PEPPER=vin-pepper:latest,RESEND_API_KEY=resend-api-key:latest,IDEAL_POSTCODES_API_KEY=ideal-postcodes-api-key:latest,INSTAGRAM_ACCESS_TOKEN=instagram-access-token:latest"; \
+		if [ "$${RESEND_WEBHOOK_ENABLED}" = "true" ]; then secret_values="$$secret_values,RESEND_WEBHOOK_SECRET=resend-webhook-secret:latest"; fi; \
 		secret_args=""; if [ -n "$${secret_values}" ]; then secret_args="--set-secrets=$${secret_values}"; fi; \
 		gcloud functions deploy "$$fn" \
 			--gen2 \
 			--project="$${GCP_PROJECT_ID}" \
 			--region="$${GCP_REGION:-$(GCP_REGION)}" \
-			--runtime=go126 \
+			--runtime=go127 \
 			--source=functions/firebase-go \
 			--entry-point="$$fn" \
 			--trigger-http \
@@ -172,7 +194,7 @@ deploy-hosting-preview: ## Deploy Firebase Hosting preview channel and extract i
 	for attempt in 1 2 3; do \
 		: > "$$error_log"; \
 		: > "$(FIREBASE_PREVIEW_JSON)"; \
-		if NODE_OPTIONS="$${NODE_OPTIONS:+$${NODE_OPTIONS} }--require=./scripts/firebase-access-token-preload.cjs" npx firebase-tools hosting:channel:deploy "$${CHANNEL_ID}" --project "$${GCP_PROJECT_ID}" --expires 14d --json --debug > "$(FIREBASE_PREVIEW_JSON)" 2>"$$error_log"; then \
+		if NODE_OPTIONS="$${NODE_OPTIONS:+$${NODE_OPTIONS} }--require=./scripts/firebase-access-token-preload.cjs" npx firebase-tools hosting:channel:deploy "$${CHANNEL_ID}" --config "$${PREVIEW_CONFIG:-firebase.json}" --no-authorized-domains --project "$${GCP_PROJECT_ID}" --expires 14d --json --debug > "$(FIREBASE_PREVIEW_JSON)" 2>"$$error_log"; then \
 			status=0; \
 			break; \
 		else \

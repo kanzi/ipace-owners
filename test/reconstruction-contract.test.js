@@ -38,6 +38,8 @@ test('clean-room route inventory maps to source pages and Hosting redirects', fu
   const firebase = read('firebase.json');
   const routes = [
     ['/', 'src/index.njk'],
+    ['/support/', 'src/support.njk'],
+    ['/admin/support/', 'src/admin/support.njk'],
     ['/about/', 'src/about.md'],
     ['/faq/', 'src/faq.njk'],
     ['/join/', 'src/join.njk'],
@@ -53,6 +55,8 @@ test('clean-room route inventory maps to source pages and Hosting redirects', fu
     ['/member/surveys/', 'src/member/surveys.njk'],
     ['/member/survey-response/', 'src/member/survey-response.njk'],
     ['/member/survey-results/', 'src/member/survey-results.njk'],
+    ['/in-the-press/', 'src/in-the-press.njk'],
+    ['/admin/press/', 'src/admin/press.njk'],
     ['/member/stories/', 'src/member/stories.njk'],
     ['/member/stories/edit/', 'src/member/stories/edit.njk'],
     ['/member-stories/', 'src/member-stories.njk'],
@@ -92,16 +96,20 @@ test('clean-room API and Firestore inventories match implemented handlers', func
     .join('\n');
   const routes = Array.from(main.matchAll(/case "(\/api\/[^"]+)"/g), (match) => match[1]);
   const collections = [
+    'supportTickets',
+    'supportLimits',
     'joinSubmissions',
     'members',
     'vehicles',
     'batteryReadings',
+    'journeySummaries',
     'serviceEvents',
     'memberSnapshots',
     'emailCampaigns',
     'instagramCampaigns',
     'instagramGenerationJobs',
     'memberStories',
+    'pressReferences',
     'storyImpactEvents',
   ];
 
@@ -116,9 +124,9 @@ test('clean-room API and Firestore inventories match implemented handlers', func
     assert.ok(contract.includes(`\`${collection}\``), `clean-room contract omits ${collection}`);
   }
 
-  assert.match(goSource, /const publicStatsSchemaVersion = 6/);
-  assert.match(contract, /`schemaVersion: 6`/);
-  assert.match(read('src/assets/js/public-stats.js'), /\/api\/public-stats\?v=6/);
+  assert.match(goSource, /const publicStatsSchemaVersion = 7/);
+  assert.match(contract, /`schemaVersion: 7`/);
+  assert.match(read('src/assets/js/public-stats.js'), /\/api\/public-stats\?v=7/);
   assert.doesNotMatch(contract, /JSON\/form|rate-limiting behaviour described/);
 });
 

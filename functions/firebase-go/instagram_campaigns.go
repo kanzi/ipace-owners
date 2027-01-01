@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	_ "embed"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -26,6 +27,10 @@ import (
 const instagramCaptionLimit = 2200
 
 type instagramDraftRequest struct {
+	SaveOnly         bool   `json:"saveOnly"`
+	Prompt           string `json:"prompt"`
+	ModelID          string `json:"modelId"`
+	DurationSeconds  int    `json:"durationSeconds"`
 	CampaignID       string `json:"campaignId"`
 	SourceCampaignID string `json:"sourceCampaignId"`
 	Name             string `json:"name"`
@@ -72,6 +77,10 @@ type instagramInsights struct {
 }
 
 type instagramCampaignRecord struct {
+	NeedsPreview     bool              `json:"-" firestore:"needsPreview,omitempty"`
+	Prompt           string            `json:"prompt,omitempty" firestore:"prompt,omitempty"`
+	ModelID          string            `json:"modelId,omitempty" firestore:"modelId,omitempty"`
+	DurationSeconds  int               `json:"durationSeconds,omitempty" firestore:"durationSeconds,omitempty"`
 	CampaignID       string            `json:"campaignId" firestore:"id"`
 	SourceCampaignID string            `json:"sourceCampaignId,omitempty" firestore:"sourceCampaignId,omitempty"`
 	Name             string            `json:"name" firestore:"name"`
@@ -116,6 +125,8 @@ func AdminInstagramPreview(w http.ResponseWriter, r *http.Request) {
 		writeAdminAuthorizationError(w, err)
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	r.Body = http.MaxBytesReader(w, r.Body, 96*1024)
 	var input instagramDraftRequest
 	if err := decodeJSON(r, &input); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Invalid request body"})
@@ -131,6 +142,10 @@ func AdminInstagramPreview(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error()})
 		return
 	}
+	if input.SaveOnly {
+		writeJSON(w, http.StatusOK, record)
+		return
+	}
 	preview.CampaignID = record.CampaignID
 	preview.SourceCampaignID = record.SourceCampaignID
 	preview.Name = record.Name
@@ -141,12 +156,15 @@ func AdminInstagramCampaignHistory(w http.ResponseWriter, r *http.Request) {
 	if !adminCampaignRequestAllowed(w, r) {
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	history, err := instagramCampaignHistoryLoad(r.Context())
 	if err != nil {
 		logEvent("admin-instagram-campaign-history", "error", "history load failed", map[string]any{"error": err.Error()})
 		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "Could not load Instagram campaign history"})
 		return
 	}
+	// Prepared content belongs in the editor, not in persisted campaign totals.
+	history.Campaigns = withNewYearDraft(history.Campaigns)
 	writeJSON(w, http.StatusOK, history)
 }
 
@@ -177,7 +195,7 @@ func AdminInstagramPublish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	record, err := instagramCampaignLoad(r.Context(), input.CampaignID)
-	if err != nil || record.Name != preview.Name || record.MediaPath != preview.MediaPath || record.Caption != preview.Caption {
+	if err != nil || record.NeedsPreview || record.Name != preview.Name || record.MediaPath != preview.MediaPath || record.Caption != preview.Caption {
 		writeJSON(w, http.StatusConflict, map[string]any{"error": "Saved campaign content changed; preview again. Nothing was published."})
 		return
 	}
@@ -232,7 +250,7 @@ func saveInstagramCampaignDraft(ctx context.Context, input instagramDraftRequest
 	}
 	if campaignID == "" {
 		campaignID = preview.CampaignID
-		if sourceID != "" {
+		if sourceID != "" && !input.SaveOnly {
 			campaignID = instagramCampaignNewID(campaignID)
 		}
 	}
@@ -247,6 +265,7 @@ func saveInstagramCampaignDraft(ctx context.Context, input instagramDraftRequest
 		snapshot, getErr := tx.Get(ref)
 		if status.Code(getErr) == codes.NotFound {
 			record = instagramCampaignRecord{
+				NeedsPreview: input.SaveOnly, Prompt: input.Prompt, ModelID: input.ModelID, DurationSeconds: input.DurationSeconds,
 				CampaignID: campaignID, SourceCampaignID: sourceID, Name: preview.Name,
 				Status: "draft", MediaPath: preview.MediaPath, Caption: preview.Caption,
 				CreatedAt: now, UpdatedAt: now,
@@ -270,6 +289,10 @@ func saveInstagramCampaignDraft(ctx context.Context, input instagramDraftRequest
 		record.Name = preview.Name
 		record.MediaPath = preview.MediaPath
 		record.Caption = preview.Caption
+		record.NeedsPreview = input.SaveOnly
+		record.Prompt = input.Prompt
+		record.ModelID = input.ModelID
+		record.DurationSeconds = input.DurationSeconds
 		record.UpdatedAt = now
 		return tx.Set(ref, record)
 	})
@@ -302,6 +325,65 @@ func loadInstagramCampaign(ctx context.Context, campaignID string) (instagramCam
 		record.Name = instagramCampaignNameFromCaption(record.Caption)
 	}
 	return record, nil
+}
+
+//go:embed instagram-new-year-2027.txt
+var instagramNewYearCaption string
+
+//go:embed instagram-new-year-2027-prompt.txt
+var instagramNewYearPrompt string
+
+// Recognise only shipped templates (4680b89, 7d22b60, 952a22a, 94992cb). A single
+// editor change keeps the saved field intact. History reads never write back.
+func newYearDraftText(saved, current string, previous ...string) string {
+	text := strings.TrimSpace(saved)
+	if text == "" {
+		return current
+	}
+	digest := fmt.Sprintf("%x", sha256.Sum256([]byte(text)))
+	for _, old := range previous {
+		if digest == old {
+			return current
+		}
+	}
+	return saved
+}
+
+func withNewYearDraft(records []instagramCampaignRecord) []instagramCampaignRecord {
+	const id = "instagram-new-year-2027"
+	prompt := strings.TrimSpace(instagramNewYearPrompt)
+	caption := strings.TrimSpace(instagramNewYearCaption)
+	for i, record := range records {
+		if record.CampaignID != id {
+			continue
+		}
+		if record.Status == "draft" {
+			records[i].Prompt = newYearDraftText(record.Prompt, prompt,
+				"a51f8a374a9ac355bdf773eab1e564552869fe77c2d944eac61afb5439419829",
+				"2d093bf63a5d52112abaad3071da97878072c08b3ceeee13fd3928dcf978dd63",
+				"431952c4c78083bbf48c2f8f35b1a9f578bbe9b5ab843512c2980a3b747d4def",
+				"0a4d6bf44d51934845b85c3f9e63e4d5832e0d10b946cb62d40785374cbdbc32")
+			records[i].Caption = newYearDraftText(record.Caption, caption,
+				"ea1f3ba60343ef91ac3bca554b9ffc2c741948a3bd1567d7272684a23e69af1e",
+				"6b143eaac6e68ceab62b57e75371db4814db410c8437dc929ec9c1be28292728",
+				"e59cb1b15a793976e60c31cb5c6ae64074ef7bed16264654291522237a0df2b8",
+				"a7f2f5e98340943287b0951beb5684177b40448e7045b80f240b9debbdb29a44")
+			if record.Name == "New Year 2027 — Stronger Together" || record.Name == "New Year 2027 — Together stronger" {
+				records[i].Name = "New Year 2027 — Together Stronger"
+			}
+		}
+		return records
+	}
+	date := time.Date(2026, time.December, 31, 0, 0, 0, 0, time.UTC)
+	draft := instagramCampaignRecord{
+		CampaignID: id, Name: "New Year 2027 — Together Stronger",
+		Status: "draft", NeedsPreview: true, DurationSeconds: 15,
+		MediaPath: "/i-pace-new-year-2027-laurels.mp4", Caption: caption, Prompt: prompt,
+		CreatedAt: date, UpdatedAt: date,
+	}
+	records = append(records, draft)
+	sort.SliceStable(records, func(i, j int) bool { return records[i].UpdatedAt.After(records[j].UpdatedAt) })
+	return records
 }
 
 func loadInstagramCampaignHistory(ctx context.Context) (instagramCampaignHistory, error) {
@@ -373,7 +455,7 @@ func fetchInstagramInsights(ctx context.Context, mediaID string) (instagramInsig
 	query := url.Values{"metric": {"views,reach,likes,comments,saved,shares,total_interactions"}}
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"?"+query.Encode(), nil)
 	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(os.Getenv("INSTAGRAM_ACCESS_TOKEN")))
-	res, err := instagramHTTPClient.Do(req)
+	res, err := tracedRequest(instagramHTTPClient, req, "Instagram")
 	if err != nil {
 		return instagramInsights{}, err
 	}
@@ -458,11 +540,12 @@ func reserveInstagramCampaign(ctx context.Context, preview instagramPreview) (st
 			return getErr
 		}
 		var record struct {
-			Status    string `firestore:"status"`
-			MediaID   string `firestore:"mediaId"`
-			Name      string `firestore:"name"`
-			MediaPath string `firestore:"mediaPath"`
-			Caption   string `firestore:"caption"`
+			NeedsPreview bool   `firestore:"needsPreview"`
+			Status       string `firestore:"status"`
+			MediaID      string `firestore:"mediaId"`
+			Name         string `firestore:"name"`
+			MediaPath    string `firestore:"mediaPath"`
+			Caption      string `firestore:"caption"`
 		}
 		if err := snapshot.DataTo(&record); err != nil {
 			return err
@@ -472,7 +555,7 @@ func reserveInstagramCampaign(ctx context.Context, preview instagramPreview) (st
 			return nil
 		}
 		if record.Status == "draft" {
-			if record.Name != preview.Name || record.MediaPath != preview.MediaPath || record.Caption != preview.Caption {
+			if record.NeedsPreview || record.Name != preview.Name || record.MediaPath != preview.MediaPath || record.Caption != preview.Caption {
 				return fmt.Errorf("saved campaign content changed; preview again")
 			}
 			return tx.Update(ref, []firestore.Update{
@@ -504,28 +587,46 @@ func completeInstagramCampaign(ctx context.Context, campaignID, mediaID string, 
 }
 
 func previewInstagramCampaign(input instagramDraftRequest) (instagramPreview, error) {
-	if !input.MediaReviewed {
+	if len([]rune(input.Prompt)) > veoPromptLimit || (input.DurationSeconds != 0 && input.DurationSeconds != 8 && input.DurationSeconds != 15) || (input.ModelID != "" && !validInstagramModel(input.ModelID)) {
+		return instagramPreview{}, fmt.Errorf("invalid video prompt, model or duration")
+	}
+	if !input.SaveOnly && !input.MediaReviewed {
 		return instagramPreview{}, fmt.Errorf("watch and approve the complete final video before previewing")
 	}
 	caption := strings.TrimSpace(input.Caption)
-	if caption == "" || len([]rune(caption)) > instagramCaptionLimit {
+	if (!input.SaveOnly && caption == "") || len([]rune(caption)) > instagramCaptionLimit {
 		return instagramPreview{}, fmt.Errorf("caption must contain between 1 and %d characters", instagramCaptionLimit)
 	}
 	mediaPath := strings.TrimSpace(input.MediaPath)
-	parsed, err := url.Parse(mediaPath)
-	if err != nil || !strings.HasPrefix(mediaPath, "/") || strings.HasPrefix(mediaPath, "//") || parsed.IsAbs() || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return instagramPreview{}, fmt.Errorf("media path must be a site-relative URL without a query or fragment")
-	}
-	ext := strings.ToLower(path.Ext(parsed.Path))
-	if ext != ".mp4" && ext != ".mov" {
-		return instagramPreview{}, fmt.Errorf("media must be an MP4 or MOV file")
+	if !input.SaveOnly || mediaPath != "" {
+		if len(mediaPath) > 2048 || strings.Contains(mediaPath, "\\") {
+			return instagramPreview{}, fmt.Errorf("invalid media path")
+		}
+		parsed, err := url.Parse(mediaPath)
+		if err != nil || !strings.HasPrefix(mediaPath, "/") || strings.HasPrefix(mediaPath, "//") || parsed.IsAbs() || parsed.RawQuery != "" || parsed.Fragment != "" {
+			return instagramPreview{}, fmt.Errorf("media path must be a site-relative URL without a query or fragment")
+		}
+		ext := strings.ToLower(path.Ext(parsed.Path))
+		if ext != ".mp4" && ext != ".mov" {
+			return instagramPreview{}, fmt.Errorf("media must be an MP4 or MOV file")
+		}
 	}
 	name := strings.TrimSpace(input.Name)
+	if input.SaveOnly && name == "" {
+		if strings.TrimSpace(input.Prompt) != "" {
+			name = instagramCampaignNameFromCaption(input.Prompt)
+		} else if caption == "" && mediaPath == "" {
+			return instagramPreview{}, fmt.Errorf("add a campaign name or some content first")
+		}
+	}
 	if name == "" {
 		name = instagramCampaignNameFromCaption(caption)
 	}
 	if len([]rune(name)) > 100 {
 		return instagramPreview{}, fmt.Errorf("campaign name must contain at most 100 characters")
+	}
+	if input.SaveOnly {
+		return instagramPreview{CampaignID: strings.Replace(submissionID("instagram-draft"), "_", "-", 1), Name: name, Caption: caption, MediaPath: mediaPath}, nil
 	}
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv("INSTAGRAM_MEDIA_BASE_URL")), "/")
 	if base == "" {
@@ -583,7 +684,7 @@ func publishInstagramReel(ctx context.Context, preview instagramPreview) (string
 		statusURL := base + "/" + url.PathEscape(containerID) + "?fields=status_code"
 		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, statusURL, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
-		res, err := instagramHTTPClient.Do(req)
+		res, err := tracedRequest(instagramHTTPClient, req, "Instagram")
 		if err != nil {
 			return "", fmt.Errorf("check Reel processing: %w", err)
 		}
@@ -619,7 +720,7 @@ func instagramPostID(ctx context.Context, endpoint string, form url.Values) (str
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(os.Getenv("INSTAGRAM_ACCESS_TOKEN")))
-	res, err := instagramHTTPClient.Do(req)
+	res, err := tracedRequest(instagramHTTPClient, req, "Instagram")
 	if err != nil {
 		return "", err
 	}

@@ -3,6 +3,7 @@ package ipace
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -113,6 +114,7 @@ type memberStory struct {
 	CreatedAt      time.Time             `json:"createdAt" firestore:"createdAt"`
 	UpdatedAt      time.Time             `json:"updatedAt" firestore:"updatedAt"`
 	PublishedAt    time.Time             `json:"publishedAt,omitempty" firestore:"publishedAt,omitempty"`
+	DeletedAt      time.Time             `json:"deletedAt,omitempty" firestore:"deletedAt,omitempty"`
 }
 
 type storySaveRequest struct {
@@ -217,7 +219,7 @@ func MemberStories(w http.ResponseWriter, r *http.Request) {
 		writeMemberAuthorizationError(w, err)
 		return
 	}
-	if !requireMemberFeature(w, user, "member-experiences") {
+	if !requireMemberFeature(w, user, "owners-stories") {
 		return
 	}
 	if r.Method == http.MethodGet {
@@ -226,6 +228,10 @@ func MemberStories(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method == http.MethodPost {
 		memberStoriesSave(w, r, user)
+		return
+	}
+	if r.Method == http.MethodDelete {
+		memberStoryDelete(w, r, user)
 		return
 	}
 	writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"error": "Method Not Allowed"})
@@ -250,6 +256,7 @@ func memberStoriesGet(w http.ResponseWriter, r *http.Request, user *firebaseUser
 		return
 	}
 	sort.Slice(stories, func(i, j int) bool { return stories[i].UpdatedAt.After(stories[j].UpdatedAt) })
+	stories = visibleMemberStories(stories)
 	// Keep internal review material out of the member response. The member sees
 	// only the explicit clarification message intended for them.
 	for index := range stories {
@@ -257,6 +264,71 @@ func memberStoriesGet(w http.ResponseWriter, r *http.Request, user *firebaseUser
 	}
 	addStoryMediaURLs(r.Context(), stories, true)
 	writeJSON(w, 200, map[string]any{"eligible": contactName != "" && displayName != "" && len(snapshot.VehicleRecords) > 0, "displayName": displayName, "vehicles": snapshot.VehicleRecords, "serviceEvents": snapshot.ServiceEvents, "sohReadings": snapshot.BatteryReadings, "stories": stories, "limits": map[string]any{"images": storyMaxImages, "videos": storyMaxVideos, "totalBytes": storyMaxTotalBytes}})
+}
+
+func visibleMemberStories(stories []memberStory) []memberStory {
+	visible := make([]memberStory, 0, len(stories))
+	for _, story := range stories {
+		if story.Status != "deleted" {
+			visible = append(visible, story)
+		}
+	}
+	return visible
+}
+
+var errStoryNotFound = errors.New("story not found")
+
+func memberStoryDelete(w http.ResponseWriter, r *http.Request, user *firebaseUser) {
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	var input struct {
+		ID           string `json:"id"`
+		Confirmation string `json:"confirmation"`
+	}
+	if decodeJSON(r, &input) != nil || cleanString(input.ID, 100) == "" || input.Confirmation != deleteConfirmation {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Type DELETE to confirm"})
+		return
+	}
+	db, err := firestoreClient(r.Context())
+	if err != nil {
+		writeJSON(w, 500, map[string]any{"error": "Could not delete experience"})
+		return
+	}
+	ref := db.Collection("memberStories").Doc(cleanString(input.ID, 100))
+	err = db.RunTransaction(r.Context(), func(ctx context.Context, tx *firestore.Transaction) error {
+		doc, err := tx.Get(ref)
+		if err != nil {
+			return errStoryNotFound
+		}
+		var story memberStory
+		if doc.DataTo(&story) != nil || story.IdentityUserID != user.UID || story.Status == "deleted" {
+			return errStoryNotFound
+		}
+		now := time.Now().UTC()
+		return tx.Update(ref, []firestore.Update{{Path: "status", Value: "deleted"}, {Path: "deletedAt", Value: now}, {Path: "updatedAt", Value: now}})
+	})
+	if errors.Is(err, errStoryNotFound) {
+		writeJSON(w, 404, map[string]any{"error": "Experience not found"})
+		return
+	}
+	if err != nil {
+		writeJSON(w, 500, map[string]any{"error": "Could not delete experience"})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true})
+}
+
+// Save only the version read by the caller, so a concurrent deletion or edit wins.
+func writeStoryVersion(ctx context.Context, db *firestore.Client, ref *firestore.DocumentRef, story memberStory, version time.Time) error {
+	return db.RunTransaction(ctx, func(ctx context.Context, tx *firestore.Transaction) error {
+		current, err := tx.Get(ref)
+		if err != nil {
+			return err
+		}
+		if !current.UpdateTime.Equal(version) {
+			return errors.New("experience changed; reload and try again")
+		}
+		return tx.Set(ref, story)
+	})
 }
 
 func memberStoryForOwner(story memberStory) memberStory {
@@ -328,6 +400,7 @@ func memberStoriesSave(w http.ResponseWriter, r *http.Request, user *firebaseUse
 	previousStatus := ""
 	story.Consent = memberStoryConsent{Website: input.WebsiteConsent, ThirdParty: input.ThirdPartyConsent, Copyright: input.CopyrightConfirmed, Truthful: input.TruthfulConfirmed, Version: storyConsentVersion, RecordedAt: now}
 	var ref *firestore.DocumentRef
+	var version time.Time
 	if story.ID == "" {
 		ref = db.Collection("memberStories").NewDoc()
 		story.ID = ref.ID
@@ -345,6 +418,7 @@ func memberStoriesSave(w http.ResponseWriter, r *http.Request, user *firebaseUse
 			writeJSON(w, 500, map[string]any{"error": "Could not load story"})
 			return
 		} else {
+			version = doc.UpdateTime
 			var previous memberStory
 			if doc.DataTo(&previous) != nil || previous.IdentityUserID != user.UID || (previous.Status != "draft" && previous.Status != "submitted" && previous.Status != "editing" && previous.Status != "needs-member-clarification") {
 				writeJSON(w, 403, map[string]any{"error": "This story cannot be edited"})
@@ -397,7 +471,12 @@ func memberStoriesSave(w http.ResponseWriter, r *http.Request, user *firebaseUse
 			story.Status = "editing"
 		}
 	}
-	if _, err = ref.Set(r.Context(), story); err != nil {
+	if version.IsZero() {
+		_, err = ref.Create(r.Context(), story)
+	} else {
+		err = writeStoryVersion(r.Context(), db, ref, story, version)
+	}
+	if err != nil {
 		writeJSON(w, 500, map[string]any{"error": "Could not save story"})
 		return
 	}
@@ -526,7 +605,7 @@ func MemberStoryUpload(w http.ResponseWriter, r *http.Request) {
 		writeMemberAuthorizationError(w, err)
 		return
 	}
-	if !requireMemberFeature(w, user, "member-experiences") {
+	if !requireMemberFeature(w, user, "owners-stories") {
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
@@ -575,7 +654,7 @@ func MemberStoryUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	if images > storyMaxImages || videos > storyMaxVideos || total+input.Size > storyMaxTotalBytes {
 		if mediaPruned {
-			_, _ = ref.Set(r.Context(), story)
+			_ = writeStoryVersion(r.Context(), db, ref, story, doc.UpdateTime)
 		}
 		writeJSON(w, 400, map[string]any{
 			"error":  "Story media limit exceeded",
@@ -585,7 +664,7 @@ func MemberStoryUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	mediaID := db.Collection("memberStories").NewDoc().ID
-	object := "pending/" + user.UID + "/" + story.ID + "/" + mediaID + filepath.Ext(input.Name)
+	object := "pending/" + story.ID + "/" + mediaID
 	bucket := storyMediaBucket()
 	if bucket == "" {
 		writeJSON(w, 503, map[string]any{"error": "Story media storage is not configured"})
@@ -613,11 +692,16 @@ func MemberStoryUpload(w http.ResponseWriter, r *http.Request) {
 	media := memberStoryMedia{ID: mediaID, Object: object, Name: input.Name, ContentType: input.ContentType, Size: input.Size, Status: "pending", CreatedAt: time.Now().UTC()}
 	story.Media = append(story.Media, media)
 	story.UpdatedAt = time.Now().UTC()
-	if _, err = ref.Set(r.Context(), story); err != nil {
+	if err = writeStoryVersion(r.Context(), db, ref, story, doc.UpdateTime); err != nil {
 		writeJSON(w, 500, map[string]any{"error": "Could not reserve upload"})
 		return
 	}
 	writeJSON(w, 200, map[string]any{"mediaId": mediaID, "uploadUrl": uploadURL, "contentType": input.ContentType, "traceId": requestCorrelationID(r)})
+}
+
+// A completion retry must never copy and delete an already retained object.
+func pendingStoryUpload(media memberStoryMedia, id string) bool {
+	return media.ID == id && media.Status == "pending" && strings.HasPrefix(media.Object, "pending/")
 }
 
 func MemberStoryUploadComplete(w http.ResponseWriter, r *http.Request) {
@@ -633,7 +717,7 @@ func MemberStoryUploadComplete(w http.ResponseWriter, r *http.Request) {
 		writeMemberAuthorizationError(w, err)
 		return
 	}
-	if !requireMemberFeature(w, user, "member-experiences") {
+	if !requireMemberFeature(w, user, "owners-stories") {
 		return
 	}
 	var input struct {
@@ -656,7 +740,7 @@ func MemberStoryUploadComplete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var story memberStory
-	if doc.DataTo(&story) != nil || story.IdentityUserID != user.UID {
+	if doc.DataTo(&story) != nil || story.IdentityUserID != user.UID || story.Status == "deleted" {
 		writeJSON(w, 403, map[string]any{"error": "Not allowed"})
 		return
 	}
@@ -667,7 +751,7 @@ func MemberStoryUploadComplete(w http.ResponseWriter, r *http.Request) {
 	}
 	found := false
 	for i := range story.Media {
-		if story.Media[i].ID == input.MediaID {
+		if pendingStoryUpload(story.Media[i], input.MediaID) {
 			bucket := client.Bucket(storyMediaBucket())
 			source := bucket.Object(story.Media[i].Object)
 			attrs, e := source.Attrs(r.Context())
@@ -675,7 +759,7 @@ func MemberStoryUploadComplete(w http.ResponseWriter, r *http.Request) {
 				writeJSON(w, 400, map[string]any{"error": "Uploaded media did not match the reservation"})
 				return
 			}
-			publishedObject := "member-stories/" + user.UID + "/" + story.ID + "/" + story.Media[i].ID + filepath.Ext(story.Media[i].Name)
+			publishedObject := storyMediaObject(story.ID, story.Media[i].ID)
 			if _, e = bucket.Object(publishedObject).CopierFrom(source).Run(r.Context()); e != nil {
 				writeJSON(w, 500, map[string]any{"error": "Could not retain uploaded media"})
 				return
@@ -694,7 +778,7 @@ func MemberStoryUploadComplete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	story.UpdatedAt = time.Now().UTC()
-	if _, err = ref.Set(r.Context(), story); err != nil {
+	if err = writeStoryVersion(r.Context(), db, ref, story, doc.UpdateTime); err != nil {
 		writeJSON(w, 500, map[string]any{"error": "Could not confirm upload"})
 		return
 	}
@@ -714,7 +798,7 @@ func MemberStoryWithdraw(w http.ResponseWriter, r *http.Request) {
 		writeMemberAuthorizationError(w, err)
 		return
 	}
-	if !requireMemberFeature(w, user, "member-experiences") {
+	if !requireMemberFeature(w, user, "owners-stories") {
 		return
 	}
 	var input struct {
@@ -737,7 +821,7 @@ func MemberStoryWithdraw(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var story memberStory
-	if doc.DataTo(&story) != nil || story.IdentityUserID != user.UID {
+	if doc.DataTo(&story) != nil || story.IdentityUserID != user.UID || story.Status == "deleted" {
 		writeJSON(w, 403, map[string]any{"error": "Not allowed"})
 		return
 	}
@@ -748,7 +832,7 @@ func MemberStoryWithdraw(w http.ResponseWriter, r *http.Request) {
 	story.Consent.RecordedAt = time.Now().UTC()
 	story.ConsentHistory = append(story.ConsentHistory, previousConsent, story.Consent)
 	story.UpdatedAt = time.Now().UTC()
-	if _, err = ref.Set(r.Context(), story); err != nil {
+	if err = writeStoryVersion(r.Context(), db, ref, story, doc.UpdateTime); err != nil {
 		writeJSON(w, 500, map[string]any{"error": "Could not update story"})
 		return
 	}
@@ -804,7 +888,7 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 		})
 		filtered := stories[:0]
 		for _, story := range stories {
-			if status != "" && story.Status != status {
+			if (status == "" && story.Status == "deleted") || (status != "" && story.Status != status) {
 				continue
 			}
 			if search != "" && !strings.Contains(strings.ToLower(story.Title+" "+story.DisplayName+" "+story.ContactName+" "+story.ContactEmail), search) {
@@ -839,15 +923,19 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		ID, Action, Title, BodyMarkdown, DisplayName, AdminNotes, MemberMessage string
-		IDs                                                                     []string
+		ID, Action, Title, BodyMarkdown, DisplayName, AdminNotes, MemberMessage, Confirmation string
+		IDs                                                                                   []string
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 128*1024)
 	if decodeJSON(r, &input) != nil {
 		writeJSON(w, 400, map[string]any{"error": "Invalid review"})
 		return
 	}
-	if (input.Action == "archive" || input.Action == "approve" || input.Action == "publish") && len(input.IDs) > 0 {
+	if (input.Action == "archive" || input.Action == "approve" || input.Action == "publish" || input.Action == "delete") && len(input.IDs) > 0 {
+		if input.Action == "delete" && input.Confirmation != deleteConfirmation {
+			writeJSON(w, 400, map[string]any{"error": "Type DELETE to confirm"})
+			return
+		}
 		failed := make([]string, 0)
 		for _, id := range input.IDs {
 			ref := db.Collection("memberStories").Doc(cleanString(id, 100))
@@ -861,25 +949,29 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 				failed = append(failed, id)
 				continue
 			}
-			if input.Action == "approve" {
+			if story.Status == "deleted" {
+				failed = append(failed, id)
+				continue
+			}
+			if input.Action == "delete" {
+				now := time.Now().UTC()
+				story.Status, story.DeletedAt, story.UpdatedAt = "deleted", now, now
+			} else if input.Action == "approve" {
 				if message := storyApprovalError(story); message != "" {
 					failed = append(failed, id)
 					continue
 				}
 				story.Status = "approved"
 			} else if input.Action == "publish" {
-				if story.Status != "approved" || storyApprovalError(story) != "" {
+				if story.Status != "approved" || storyApprovalError(story) != "" || prepareStoryPublication(r.Context(), &story, copyStoryAttachment) != nil {
 					failed = append(failed, id)
 					continue
 				}
-				story.Status = "published"
-				story.PublishedAt = time.Now().UTC()
-				story.Slug = storySlug(story.Title, story.ID)
 			} else {
 				story.Status = "archived"
 			}
 			story.UpdatedAt = time.Now().UTC()
-			if _, e = ref.Set(r.Context(), story); e != nil {
+			if e = writeStoryVersion(r.Context(), db, ref, story, doc.UpdateTime); e != nil {
 				failed = append(failed, id)
 			}
 		}
@@ -895,6 +987,24 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 	var story memberStory
 	if doc.DataTo(&story) != nil {
 		writeJSON(w, 500, map[string]any{"error": "Could not read story"})
+		return
+	}
+	if story.Status == "deleted" {
+		writeJSON(w, 409, map[string]any{"error": "Deleted experiences cannot be changed"})
+		return
+	}
+	if input.Action == "delete" {
+		if input.Confirmation != deleteConfirmation {
+			writeJSON(w, 400, map[string]any{"error": "Type DELETE to confirm"})
+			return
+		}
+		now := time.Now().UTC()
+		story.Status, story.DeletedAt, story.UpdatedAt = "deleted", now, now
+		if err = writeStoryVersion(r.Context(), db, ref, story, doc.UpdateTime); err != nil {
+			writeJSON(w, 500, map[string]any{"error": "Could not delete experience"})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
 		return
 	}
 	if input.Action == "analyse" {
@@ -941,16 +1051,17 @@ func AdminStories(w http.ResponseWriter, r *http.Request) {
 				writeJSON(w, 409, map[string]any{"error": message})
 				return
 			}
-			story.Status = "published"
-			story.PublishedAt = time.Now().UTC()
-			story.Slug = storySlug(story.Title, story.ID)
+			if err := prepareStoryPublication(r.Context(), &story, copyStoryAttachment); err != nil {
+				writeJSON(w, 500, map[string]any{"error": "Could not prepare story media for publication"})
+				return
+			}
 		default:
 			writeJSON(w, 400, map[string]any{"error": "Unknown review action"})
 			return
 		}
 	}
 	story.UpdatedAt = time.Now().UTC()
-	if _, err = ref.Set(r.Context(), story); err != nil {
+	if err = writeStoryVersion(r.Context(), db, ref, story, doc.UpdateTime); err != nil {
 		writeJSON(w, 500, map[string]any{"error": "Could not update story"})
 		return
 	}
@@ -994,6 +1105,110 @@ func storyMarkdownMediaError(markdown string, media []memberStoryMedia) string {
 	return ""
 }
 
+// Both IDs are generated by Firestore. Signed links expose the entire object key.
+func storyMediaObject(storyID, mediaID string) string {
+	return "member-stories/" + storyID + "/" + mediaID
+}
+
+func copyStoryAttachment(ctx context.Context, source, destination string) error {
+	client, err := gcsClient(ctx)
+	if err != nil {
+		return err
+	}
+	bucket := client.Bucket(storyMediaBucket())
+	copier := bucket.Object(destination).CopierFrom(bucket.Object(source))
+	copier.CacheControl = "private, no-store"
+	_, err = copier.Run(ctx)
+	return err
+}
+
+// Single and bulk publication share the same transition. Retain original
+// objects for previous revisions and commit references only after all copies.
+func prepareStoryPublication(ctx context.Context, story *memberStory, copyAttachment func(context.Context, string, string) error) error {
+	media := append([]memberStoryMedia(nil), story.Media...)
+	for i, item := range media {
+		key := storyMediaObject(story.ID, item.ID)
+		if item.Object == key {
+			continue
+		}
+		legacy := "member-stories/" + story.IdentityUserID + "/" + story.ID + "/" + item.ID
+		if item.Object != legacy+filepath.Ext(item.Name) {
+			return errors.New("unexpected story attachment path")
+		}
+		if err := copyAttachment(ctx, item.Object, key); err != nil {
+			return err
+		}
+		media[i].Object = key
+	}
+	story.Media = media
+	story.Status = "published"
+	story.PublishedAt = time.Now().UTC()
+	story.Slug = storySlug(story.Title, story.ID)
+	return nil
+}
+
+// Legacy editors mixed filenames and descriptions in the same untrusted field.
+// Rebuild inline media from known IDs instead of guessing how a filename was
+// trimmed, shortened, escaped or normalised. Never pass malformed markup through.
+func publicStoryMarkdown(body string, labels map[string]string) (string, bool) {
+	var out strings.Builder
+	plain := func(text string) bool {
+		return !strings.Contains(text, "![") && !strings.Contains(text, "](story-media:")
+	}
+	for _, match := range publicStoryMediaRef.FindAllStringSubmatch(body, -1) {
+		before, after, _ := strings.Cut(body, match[0])
+		label, ok := labels[match[1]]
+		if !ok || !plain(before) {
+			return "", false
+		}
+		out.WriteString(before)
+		out.WriteString("![" + label + "](story-media:" + match[1] + ")")
+		body = after
+	}
+	if !plain(body) {
+		return "", false
+	}
+	out.WriteString(body)
+	return out.String(), true
+}
+
+var publicStoryMediaRef = regexp.MustCompile(`!\[[^\]]*\]\(story-media:([a-zA-Z0-9_-]+)\)`)
+
+// Fail closed before signing anything, including for older published records.
+func preparePublicStory(story *memberStory) bool {
+	if story.Status != "published" || !story.DeletedAt.IsZero() || !story.Consent.Website || !story.Consent.Truthful {
+		return false
+	}
+	labels := make(map[string]string, len(story.Media))
+	for i, media := range story.Media {
+		if !story.Consent.Copyright || media.Status != "ready" || media.Object != storyMediaObject(story.ID, media.ID) ||
+			(story.IdentityUserID != "" && strings.Contains(media.ID, story.IdentityUserID)) {
+			return false
+		}
+		label := "Photo"
+		if strings.HasPrefix(media.ContentType, "video/") {
+			label = "Video"
+		}
+		label += " " + strconv.Itoa(i+1)
+		labels[media.ID] = label
+		story.Media[i].Name = label
+		story.Media[i].URL = ""
+	}
+	body, ok := publicStoryMarkdown(story.BodyMarkdown, labels)
+	if !ok {
+		return false
+	}
+	story.BodyMarkdown = body
+	if uid := story.IdentityUserID; uid != "" {
+		for _, field := range []string{story.ID, story.Slug, story.Title, story.DisplayName, story.BodyMarkdown} {
+			if strings.Contains(field, uid) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func PublicStories(w http.ResponseWriter, r *http.Request) {
 	if cors(w, r) || rejectDisallowedOrigin(w, r) {
 		return
@@ -1001,6 +1216,17 @@ func PublicStories(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeJSON(w, 405, map[string]any{"error": "Method Not Allowed"})
 		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	if !featureEnabledForUser("owners-stories", nil) {
+		user, err := memberFeaturesRequireUser(r.Context(), r)
+		if err != nil {
+			writeMemberAuthorizationError(w, err)
+			return
+		}
+		if !requireMemberFeature(w, user, "owners-stories") {
+			return
+		}
 	}
 	db, err := firestoreClient(r.Context())
 	if err != nil {
@@ -1020,10 +1246,7 @@ func PublicStories(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var story memberStory
-		if doc.DataTo(&story) == nil {
-			story.ContactName = ""
-			story.AdminNotes = ""
-			story.Analysis = nil
+		if doc.DataTo(&story) == nil && preparePublicStory(&story) {
 			stories = append(stories, story)
 		}
 	}
@@ -1031,13 +1254,17 @@ func PublicStories(w http.ResponseWriter, r *http.Request) {
 	addStoryMediaURLs(r.Context(), stories, false)
 	publicStories := make([]publicMemberStory, 0, len(stories))
 	for _, story := range stories {
-		publicStories = append(publicStories, publicMemberStory{
-			ID: story.ID, DisplayName: story.DisplayName, Slug: story.Slug, Title: story.Title,
-			BodyMarkdown: story.BodyMarkdown, Media: story.Media, PublishedAt: story.PublishedAt,
-			Evidence: publicStoryEvidence{VehicleLabel: "I-PACE", ModelYear: story.Evidence.ModelYear, ServiceEventCount: story.Evidence.ServiceEventCount, SOHReadingCount: story.Evidence.SOHReadingCount, ExecutiveContacts: story.Evidence.ExecutiveContacts},
-		})
+		publicStories = append(publicStories, publishedStoryView(story))
 	}
 	writeJSON(w, 200, map[string]any{"stories": publicStories})
+}
+
+func publishedStoryView(story memberStory) publicMemberStory {
+	return publicMemberStory{
+		ID: story.ID, DisplayName: story.DisplayName, Slug: story.Slug, Title: story.Title,
+		BodyMarkdown: story.BodyMarkdown, Media: story.Media, PublishedAt: story.PublishedAt,
+		Evidence: publicStoryEvidence{VehicleLabel: "I-PACE", ModelYear: story.Evidence.ModelYear, ServiceEventCount: story.Evidence.ServiceEventCount, SOHReadingCount: story.Evidence.SOHReadingCount, ExecutiveContacts: story.Evidence.ExecutiveContacts},
+	}
 }
 
 type storyEventRequest struct {

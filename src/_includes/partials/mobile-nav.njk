@@ -1,32 +1,35 @@
+{% from "partials/nav-group.njk" import navGroup %}
 <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" aria-hidden="false">
   <ul class="mobile-nav__list" role="list">
     {% for item in navigation.public %}
-      <li{% if item.launchVisible == false %} data-site-mode-only="full"{% endif %}>
-        {% if item.highlight %}
-          <a
-            href="{{ item.url }}"
-            class="mobile-nav__link mobile-nav__link--highlight"
-            data-nav-link
-            data-requires-guest
-          >{{ item.label }}</a>
-        {% else %}
-          <a
-            href="{{ item.url }}"
-            class="mobile-nav__link"
-            data-nav-link
-          >{{ item.label }}</a>
-        {% endif %}
-      </li>
+      {% if item.url == "/" %}
+        <li>{{ navGroup(item.label, item.url, navigation.public, true, false) }}</li>
+      {% elif not item.underHome %}
+        <li{% if item.launchVisible == false %} data-site-mode-only="full"{% endif %}>
+          {% if item.highlight %}
+            <a
+              href="{{ item.url }}"
+              class="mobile-nav__link mobile-nav__link--highlight"
+              data-nav-link
+              data-requires-guest
+            >{{ item.label }}</a>
+          {% else %}
+            <a
+              href="{{ item.url }}"
+              class="mobile-nav__link"
+              data-nav-link
+              {% if item.feature %}data-member-feature="{{ item.feature }}" hidden{% endif %}
+            >{{ item.label }}</a>
+          {% endif %}
+        </li>
+      {% endif %}
     {% endfor %}
   </ul>
 
   <div class="mobile-nav__identity">
     <p class="mobile-nav__identity-label">Member</p>
-    {% for item in navigation.member %}
-    <a href="{{ item.url }}" class="btn btn--sm {% if item.url == '/member/account/' %}btn--primary{% else %}btn--secondary{% endif %} full-width" data-nav-link data-requires-auth{% if item.feature %} data-member-feature="{{ item.feature }}" hidden{% endif %} style="display:none">{{ item.label }}</a>
-    {% endfor %}
+    {{ navGroup("My Account", "/member/account/", navigation.member, true, true) }}
     <a href="/admin/" class="btn btn--sm btn--secondary full-width" data-nav-link data-requires-admin style="display:none">Admin</a>
     <a id="identity-mobile-login-btn" class="btn btn--sm btn--secondary full-width" href="/member/account/">Sign in</a>
-    <button id="identity-mobile-logout-btn" class="btn btn--sm btn--ghost full-width" type="button" style="display:none">Sign out</button>
   </div>
 </nav>

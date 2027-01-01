@@ -6,6 +6,15 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "headers": [
       {
+        "source": "/updates/rss.xml",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/rss+xml; charset=utf-8"
+          }
+        ]
+      },
+      {
         "source": "**",
         "headers": [
           {
@@ -49,6 +58,13 @@
             "key": "Cache-Control",
             "value": "no-cache"
           }
+        ]
+      },
+      {
+        "source": "/evidence-dashboard/**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-store, max-age=0" },
+          { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
         ]
       },
       {

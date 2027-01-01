@@ -18,8 +18,13 @@ layout: base.njk
   <div class="container">
     <article class="update-article">
       {% if heroImage %}
-      <figure class="update-article__hero">
-        <img src="{{ heroImage }}" alt="{{ heroImageAlt | default('') }}"{% if heroImageAlt %} loading="eager"{% else %} aria-hidden="true"{% endif %}>
+      <figure class="update-article__hero{% if heroAnimation %} update-article__hero--animated{% endif %}">
+        {% set sources = heroImage | heroSources %}
+        <picture>
+          {% if heroAnimation %}<source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="{{ heroAnimation }}">{% endif %}
+          {% if sources %}<source type="image/webp" srcset="{{ sources }}" sizes="min(100vw - 2rem, 62rem)">{% endif %}
+          <img fetchpriority="high" src="{{ heroImage }}" alt="{{ heroImageAlt | default('') }}"{% if heroImageAlt %} loading="eager"{% else %} aria-hidden="true"{% endif %}>
+        </picture>
       </figure>
       {% endif %}
       <div class="prose update-article__body">

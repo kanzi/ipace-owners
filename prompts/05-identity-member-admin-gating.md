@@ -14,9 +14,22 @@ Provide passwordless sign-in, sign-out, registration state, member-only pages wi
 data, and admin-only pages with live data. All private data access must be verified
 server-side by Go Cloud Functions that validate Firebase ID tokens.
 
+Admins can search and filter members at `/admin/members/` by interest and country, including
+unset country, and page through results. Feature-testing interest and approved access are distinct;
+explicit approval or revocation is available for opted-in members. Its
+admin-only `POST /api/admin/feature-testers` action grants or revokes only the
+`member-experiences-preview` Firebase custom role, preserving every unrelated claim and role.
+This approved cohort can also use the InControl comparison. Keep the legacy role name
+so existing approvals work. Require feature access server-side on all journey operations.
+
+Join records can lack a Firebase UID; keep opted-in records visible and resolve their email to
+an existing Firebase account server-side when approving, reporting a missing account as an error.
+An approved member must refresh their sign-in token (usually by signing out and in) before the
+preview becomes visible; an opt-in alone never grants feature access.
+
 ## Frontend rules
 
-- Load Firebase Auth from the CDN only when build-time Firebase config is present.
+- Load matching Firebase app and Auth compat bundles (13.5.1) from the CDN in that order only when build-time Firebase config is present.
 - Do not add a password form or hosted password modal.
 - Visible sign-in UI must use custom `[data-magic-link-form]` forms that call
   `POST /api/send-magic-link`. These forms are login-only: the server must send a Firebase
@@ -40,6 +53,8 @@ server-side by Go Cloud Functions that validate Firebase ID tokens.
 - When Join sends a guest registration link, store the submitted email in
   `ipaceEmailForSignIn` so the clicked link can complete without asking again in the same
   browser.
+- Keep the mobile login gate compact enough for the submit button to clear the cookie notice at 390 × 844.
+- Treat local storage as optional. Show “Finish signing in” in the heading and submit button while awaiting the recipient address. Report `email-link-completion` with outcome `email-required`. Restore the original copy when the pending link clears.
 - Do not use `window.prompt` for email-link completion. If the stored email is missing, use
   the visible `[data-magic-link-form]` and `[data-magic-link-status]` UI to ask for the email
   address that received the link, then complete the pending link from that form submission. If
@@ -68,13 +83,13 @@ server-side by Go Cloud Functions that validate Firebase ID tokens.
   section crumb back to `/admin/` from tool pages, render it as text on the dashboard,
   emphasise the current crumb, and remove the redundant `Admin` page eyebrow.
 - Keep the mobile drawer's labelled Member section visible and colour-contrast compliant:
-  guests see Sign in; authenticated members see My Data, Add Vehicle and Sign out. Administrators
+  guests see Sign in; authenticated members see My Account with Vehicles, Surveys, enabled My story and Sign out. Administrators
   additionally see one claim-gated Admin action.
 - The signed-out mobile header Sign in control must be visible only below the mobile
   breakpoint. Its hiding rule must outrank the shared button display rule so desktop never
   renders both the desktop and mobile Sign in actions.
 - Show public `Join` CTA only to guests. Signed-in users must have exactly one obvious
-  `My Data` route to the `/member/account/` homepage in desktop and mobile navigation.
+  `My Account` route to the `/member/account/` homepage in desktop and mobile navigation.
   Do not expose the signed-in email address as a separate header action.
 - Keep authenticated account and vehicle-registration templates within `src/member/`, at
   `/member/account/` and `/member/submit-vehicle-data/`. Permanently redirect their former
@@ -111,27 +126,32 @@ server-side by Go Cloud Functions that validate Firebase ID tokens.
   the session support code in that error. Retain the distinct access-restricted UI for an
   administrator receiving 403.
 - On 403 for admin: show access-restricted gate.
-- Populate vehicle lists, join info, account preferences, admin stats, join table, and
+- Populate the dashboard vehicle tabs, account preferences, admin stats, join table, and
   vehicle table from the API response.
 - Account preferences must display the latest saved Join consent and membership state from
   the member snapshot, including contact permission, anonymised aggregate-analysis consent,
   participation acknowledgement, relationship, and volunteering interests where present.
   Members can update whether they are willing to help, whether they have a story they would be
-  happy to discuss with the press, and a bounded description of relevant expertise or experience
-  through the authenticated preference update flow. They can also set a non-unique display name;
+  happy to discuss with the press, whether they want to test new member features before wider
+  release, and a bounded description of relevant expertise or experience through the authenticated
+  preference update flow. The feature-testing choice is an interest register, not an automatic
+  entitlement to unreleased features. They can also set a non-unique display name;
   default it to the first part of their saved legal name when available and use it to attribute
   member experiences without exposing the legal name. These values remain
   private member data and are available to authorised group administration only.
   Do not show placeholder copy saying preferences will be manageable in a future release.
   Preference editing needs a server-side audited account update flow before controls are
   shown as editable.
+- Show member contact details as a compact Account details summary by default, using only the
+  saved legal name, postcode and country. Keep the full contact-address editor collapsed until
+  the member chooses Add or Edit contact details, rather than presenting an always-open form.
 
 ## Server-side APIs
 
 The shared desktop and mobile navigation exposes exactly one `Admin` action, linking to
 `/admin/`, after Firebase claims indicate admin access. The admin dashboard is the directory for
-Review Queue, Facebook Assistant, Email Campaigns and Instagram Campaigns; do not duplicate those
-tool links in the shared header or mobile drawer. Each admin page keeps the dashboard reachable
+Review Queue, Facebook Assistant, Email Campaigns, Instagram Campaigns, feature-tester approval and
+the dedicated statistics workspace; do not duplicate those tool links in the shared header or mobile drawer. Each admin page keeps the dashboard reachable
 through its compact breadcrumb. Campaign APIs independently verify the ID token
 and admin role server-side.
 
@@ -204,3 +224,19 @@ the API confirms auth.
   `functions/firebase-go` for backend/auth changes.
 - Test logged-out, logged-in, and admin states.
 - Confirm no private data appears in `_site/`.
+
+## Support
+
+Sign-in failures use the shared error panel with a copyable reference. Reporting works without authentication. See `22-support-and-tracing.md`.
+
+For an early-access rollout, the administrator tester queue must page through the
+complete current opt-in register before presenting a counted approve-all-pending action.
+Approval rechecks current interest against the verified, enabled Firebase account,
+preserves unrelated claims, and reports failures separately; never grant to accounts
+whose status is unknown. Approval alone does not send email. Sign out and back in
+refreshes feature access.
+
+For sign-in support correlate the custom sender’s actionRoute, intended continueRoute
+and browser landingRoute by authTrace. Allow only approved HTTPS origins and known
+/auth/action, /__/auth/action or /member/account/ paths. Never log codes, query strings,
+fragments or raw redirect URLs. Treat reply addresses as unverified (prompt 22).

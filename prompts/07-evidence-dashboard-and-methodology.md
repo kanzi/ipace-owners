@@ -1,6 +1,6 @@
 # Evidence Dashboard and Methodology Prompt
 
-Implement or refine the public evidence dashboard and methodology pages.
+Implement or refine the admin evidence dashboard and public methodology pages.
 
 ## Goal
 
@@ -9,14 +9,23 @@ illustrative figures as real data.
 
 ## Evidence dashboard
 
+- Align introductory paragraphs with both edges of the statistics and chart grids on desktop and mobile. Keep the usual reading width elsewhere.
+
 - Present anonymised aggregate statistics only.
-- Read the generated public statistics snapshot through `GET /api/public-stats`; do not
-  query canonical member records from the browser.
+- The admin-only Evidence Dashboard at `/evidence-dashboard/` uses `GET /api/admin/evidence` with a verified Firebase admin token and private, no-store responses. Link it only from Admin. Keep mileage, combined cohorts and distributions as empty arrays on the public v7 endpoint. Retain totals and model-year estimates for public summaries and the journey calculator.
 - Show only metrics supported by fields currently collected. Use a clear "Not collected"
   state where a value has no eligible observations, and do not render sample percentages.
-- Include owners contributing data, cars registered, latest average reported SoH, total SoH
-  readings, service/fault records logged, cars with repeat readings, and average
-  first-to-latest SoH change.
+- Include owners contributing data, cars registered, cars with eligible SoH, latest reported SoH
+  mean, median and repeated mode(s), total SoH readings, service/fault records logged, cars with
+  repeat readings, and average first-to-latest SoH change. Calculate central tendency from the
+  same latest eligible reading per car; return every tied mode, or no mode if no value repeats.
+- Publish fixed SoH cohort tables for mileage at the latest measurement, model year, and the two
+  dimensions combined. Use mileage in miles, never the vehicle's current odometer as a substitute.
+  Bands: under 25,000, 25,000–49,999, 50,000–74,999, 75,000–99,999, 100,000+ miles.
+  Publish only groups with at least ten eligible cars. Include count, mean and median SoH,
+  plus approximate median age at measurement (measurement year minus model year) only where
+  at least ten age estimates exist; do not guess missing values. These are descriptive cohorts,
+  not age or mileage-controlled causal estimates. Never expose individual observations.
 - Include a visible disclaimer explaining:
   - voluntary submission bias,
   - verification levels,

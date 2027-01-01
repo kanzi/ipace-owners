@@ -45,6 +45,8 @@ resource "google_project_service" "required" {
   for_each = toset([
     "artifactregistry.googleapis.com",
     "cloudbuild.googleapis.com",
+    "cloudtrace.googleapis.com",
+    "telemetry.googleapis.com",
     "cloudfunctions.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "firebase.googleapis.com",
@@ -326,6 +328,18 @@ resource "google_secret_manager_secret" "resend_api_key" {
   depends_on = [google_project_service.required]
 }
 
+resource "google_secret_manager_secret" "resend_webhook_secret" {
+  secret_id           = "resend-webhook-secret"
+  deletion_policy     = "ABANDON"
+  deletion_protection = true
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.required]
+}
+
 resource "google_secret_manager_secret" "ideal_postcodes_api_key" {
   secret_id           = "ideal-postcodes-api-key"
   deletion_policy     = "ABANDON"
@@ -365,6 +379,7 @@ resource "terraform_data" "local_secret_versions" {
   depends_on = [
     google_secret_manager_secret.vin_pepper,
     google_secret_manager_secret.resend_api_key,
+    google_secret_manager_secret.resend_webhook_secret,
     google_secret_manager_secret.ideal_postcodes_api_key,
     google_secret_manager_secret.instagram_access_token,
   ]
@@ -375,6 +390,16 @@ resource "google_service_account" "runtime" {
   display_name = "I-PACE Owners Cloud Functions runtime"
 
   depends_on = [google_project_service.required]
+}
+
+resource "google_project_iam_member" "runtime_traces" {
+  for_each = toset([
+    "roles/telemetry.tracesWriter",
+    "roles/serviceusage.serviceUsageConsumer",
+  ])
+  project = var.project_id
+  role    = each.key
+  member  = "serviceAccount:${google_service_account.runtime.email}"
 }
 
 resource "google_project_iam_member" "runtime_firestore" {
@@ -447,6 +472,12 @@ resource "google_secret_manager_secret_iam_member" "runtime_vin_pepper" {
 
 resource "google_secret_manager_secret_iam_member" "runtime_resend_api_key" {
   secret_id = google_secret_manager_secret.resend_api_key.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.runtime.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "runtime_resend_webhook_secret" {
+  secret_id = google_secret_manager_secret.resend_webhook_secret.secret_id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.runtime.email}"
 }
@@ -543,4 +574,12 @@ resource "google_service_account_iam_member" "github_wif" {
   service_account_id = google_service_account.github_deployer.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_owner}/${var.github_repo}"
+}
+
+resource "google_firestore_field" "mail_event_expiry" {
+  project    = var.project_id
+  database   = google_firestore_database.default.name
+  collection = "mailDeliveryEvents"
+  field      = "expires"
+  ttl_config {}
 }

@@ -1,28 +1,29 @@
 {
   "public": [
     { "label": "Home", "url": "/" },
-    { "label": "About", "url": "/about/" },
+    { "label": "About", "url": "/about/", "underHome": true },
     {
-      "label": "Evidence",
-      "url": "/evidence-dashboard/",
+      "label": "Methodology",
+      "url": "/methodology/",
+      "underHome": true,
       "launchVisible": false
     },
-    { "label": "Methodology", "url": "/methodology/", "launchVisible": false },
-    { "label": "FAQ", "url": "/faq/" },
+    { "label": "FAQ", "url": "/faq/", "underHome": true },
     { "label": "Updates", "url": "/updates/" },
     {
       "label": "Owners’ stories",
       "url": "/member-stories/"
     },
+    { "label": "In the press", "url": "/in-the-press/" },
     { "label": "Join", "url": "/join/", "highlight": true }
   ],
   "member": [
-    { "label": "My Data", "url": "/member/account/" },
-    { "label": "Add Vehicle", "url": "/member/submit-vehicle-data/" },
+    { "label": "Vehicles", "url": "/member/dashboard/" },
+    { "label": "Surveys", "url": "/member/surveys/" },
     {
-      "label": "Member experiences",
+      "label": "My story",
       "url": "/member/stories/",
-      "feature": "member-experiences"
+      "feature": "owners-stories"
     }
   ]
 }

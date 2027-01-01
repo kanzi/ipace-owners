@@ -1,0 +1,19 @@
+{% macro navGroup(label, url, items, mobile, member) %}
+  {% set id = ("mobile" if mobile else "desktop") + ("-account" if member else "-home") %}
+  <div class="nav-group"{% if member %} data-requires-auth style="display:none"{% endif %}>
+    <a href="{{ url }}" class="{% if member %}btn btn--sm btn--primary{% elif mobile %}mobile-nav__link{% else %}site-nav__link{% endif %}" data-nav-link>{{ label }}</a>
+    <button type="button" class="nav-group__toggle" aria-label="{{ label }} menu" aria-controls="{{ id }}" aria-expanded="false">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+    </button>
+    <div class="nav-group__links" id="{{ id }}" hidden>
+      {% for item in items %}
+        {% if member or item.underHome %}
+          <a href="{{ item.url }}" data-nav-link{% if item.feature %} data-member-feature="{{ item.feature }}" hidden{% endif %}{% if item.launchVisible == false %} data-site-mode-only="full"{% endif %}>{{ item.label }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if member %}
+        <button class="nav-group__logout" id="identity-{% if mobile %}mobile-{% endif %}logout-btn" type="button" style="display:none">Sign out</button>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}

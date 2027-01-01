@@ -54,7 +54,7 @@
   }
 
   function signInSupportMessage(message) {
-    if (!window.ipaceAuthTraceCode) return message;
+    if (window.ipaceErrorPanel || !window.ipaceAuthTraceCode) return message;
     return message + ' If you contact us, please quote sign-in code ' + window.ipaceAuthTraceCode + ' and the approximate time.';
   }
 
@@ -65,7 +65,9 @@
     var bodyEl = pending.querySelector('[data-auth-pending-body]');
     var retryButton = pending.querySelector('[data-auth-retry]');
     if (titleEl) titleEl.textContent = title;
-    if (bodyEl) bodyEl.textContent = body;
+    if (bodyEl && retry && window.ipaceErrorPanel) window.ipaceErrorPanel(bodyEl, body, container.dataset.errorTrace);
+    else if (bodyEl) bodyEl.textContent = body;
+    if (!retry) delete container.dataset.errorTrace;
     if (retryButton) retryButton.hidden = !retry;
     pending.hidden = false;
   }
@@ -165,90 +167,6 @@
     return valid;
   }
 
-  function populateVehicleRecords(container, records, readings) {
-    var vehicleList = container.querySelector('[data-vehicle-list]');
-    if (!vehicleList) return;
-
-    if (!records || records.length === 0) {
-      vehicleList.innerHTML =
-        '<p class="empty-state" style="color:var(--color-text-muted);">No vehicle data submitted yet. ' +
-        '<a href="/member/submit-vehicle-data/">Add your first vehicle</a>.</p>';
-      return;
-    }
-
-    var html = '<div class="account-vehicle-grid">';
-    records.forEach(function (rec) {
-      var veh = rec.vehicle || {};
-      var bat = rec.battery || {};
-      var vehicleReadings = (readings || []).filter(function (reading) {
-        return reading.vehicleId === rec.id;
-      });
-      var latestReading = vehicleReadings.length ? vehicleReadings[vehicleReadings.length - 1].battery || {} : null;
-      var latestSOH = latestReading && latestReading.stateOfHealth != null ? latestReading.stateOfHealth : bat.stateOfHealth;
-      var latestDate = latestReading && latestReading.measuredAt ? latestReading.measuredAt : bat.measuredAt;
-
-      html += '<article class="account-vehicle-card">';
-      html += '<div class="account-vehicle-card__main"><h3>';
-      if (veh.registration) html += escapeHtml(veh.registration);
-      else html += 'Vehicle ' + escapeHtml(rec.id.slice(-6));
-      html += '</h3>';
-
-      var details = [];
-      if (veh.country) details.push('Country: ' + escapeHtml(veh.country));
-      if (veh.modelYear) details.push('Model year: ' + escapeHtml(veh.modelYear));
-      if (veh.mileage != null) details.push('Mileage: ' + Number(veh.mileage).toLocaleString());
-      if (veh.ownedSince) details.push('Owned since: ' + escapeHtml(veh.ownedSince));
-
-      if (details.length > 0) {
-        html += '<p class="account-vehicle-card__meta">' + details.join(' &middot; ') + '</p>';
-      } else {
-        html += '<p class="account-vehicle-card__meta">Vehicle details are ready to expand.</p>';
-      }
-
-      html += '<div class="account-vehicle-card__footer">';
-      html += '<span>Submitted ' + escapeHtml(formatDate(rec.createdAt)) + '</span>';
-      if (rec.updatedAt !== rec.createdAt) {
-        html += '<span>Updated ' + escapeHtml(formatDate(rec.updatedAt)) + '</span>';
-      }
-      html += '</div>';
-      html += '</div>';
-
-      html += '<div class="account-vehicle-card__stats">';
-      if (latestSOH != null) {
-        html += '<p class="account-vehicle-card__stat"><strong>' + escapeHtml(latestSOH) + '%</strong><span>Latest SoH</span></p>';
-        if (latestDate) html += '<p class="account-vehicle-card__hint">Measured ' + escapeHtml(formatDate(latestDate)) + '</p>';
-      } else {
-        html += '<p class="account-vehicle-card__stat"><strong>—</strong><span>No SoH yet</span></p>';
-      }
-      html += '<p class="account-vehicle-card__hint">' + vehicleReadings.length + ' SoH ' + (vehicleReadings.length === 1 ? 'reading' : 'readings') + '</p>';
-      html += '<a class="btn btn--secondary btn--sm" href="/member/dashboard/">Manage history</a>';
-      html += '</div>';
-      html += '<div class="cluster account-vehicle-card__actions"><button class="btn btn--secondary btn--sm" type="button" data-toggle-edit-vehicle="' + escapeHtml(rec.id) + '">Edit vehicle</button><button class="btn btn--secondary btn--sm" type="button" data-toggle-delete data-delete-id="' + escapeHtml(rec.id) + '" data-delete-label="' + escapeHtml(veh.registration || 'this vehicle') + '">Delete vehicle</button></div>';
-      html += '</article>';
-    });
-    html += '</div>';
-    html += '<section class="member-form-panel account-vehicle-editor" data-vehicle-edit-panel hidden aria-labelledby="vehicle-editor-title"><h3 id="vehicle-editor-title">Edit vehicle</h3><p class="form-hint">Update the vehicle details we use in your private record and, where you allow it, anonymised totals.</p><form data-vehicle-edit-form><input type="hidden" name="id"><div class="member-form-grid"><div class="form-group"><label for="vehicle-edit-registration">Registration / plate</label><input id="vehicle-edit-registration" name="registration" autocomplete="off"></div><div class="form-group"><label for="vehicle-edit-country">Country</label><select id="vehicle-edit-country" name="country"><option value="">Select country</option><option value="GB">United Kingdom</option><option value="IE">Ireland</option><option value="DE">Germany</option><option value="FR">France</option><option value="NL">Netherlands</option><option value="NO">Norway</option><option value="SE">Sweden</option><option value="DK">Denmark</option><option value="AT">Austria</option><option value="CH">Switzerland</option><option value="BE">Belgium</option><option value="ES">Spain</option><option value="IT">Italy</option><option value="GR">Greece</option><option value="PT">Portugal</option><option value="US">United States</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="NZ">New Zealand</option><option value="other">Other</option></select></div><div class="form-group"><label for="vehicle-edit-model-year">Model year</label><select id="vehicle-edit-model-year" name="modelYear"><option value="">Select year</option><option>2018</option><option>2019</option><option>2020</option><option>2021</option><option>2022</option><option>2023</option><option>2024</option></select></div><div class="form-group"><label for="vehicle-edit-mileage">Current mileage</label><input id="vehicle-edit-mileage" name="mileage" type="number" min="0" max="500000"></div><div class="form-group"><label for="vehicle-edit-owned-since">Owned since</label><input id="vehicle-edit-owned-since" name="ownedSince" type="date" data-not-future></div><div class="form-group"><label for="vehicle-edit-first-registration">First registration date</label><input id="vehicle-edit-first-registration" name="firstReg" type="date" data-not-future></div></div><div class="cluster"><button class="btn btn--primary" type="submit">Save vehicle changes</button><button class="btn btn--secondary" type="button" data-close-edit-vehicle>Cancel</button></div><p class="form-hint" data-form-status role="status" aria-live="polite"></p></form></section>';
-    html += '<section class="member-form-panel account-vehicle-editor" data-delete-panel hidden aria-labelledby="vehicle-delete-title"><h3 id="vehicle-delete-title">Delete vehicle</h3><form data-delete-form data-delete-url="/api/delete-vehicle"><p data-delete-copy></p><input type="hidden" name="id"><div class="cluster"><div class="form-group"><label for="vehicle-delete-confirmation">Confirmation</label><input id="vehicle-delete-confirmation" name="confirmation" autocomplete="off"></div><button class="btn btn--secondary" type="submit">Confirm deletion</button><button class="btn btn--secondary" type="button" data-close-delete>Cancel</button></div><p class="form-hint" data-form-status role="status" aria-live="polite"></p></form></section>';
-    vehicleList.innerHTML = html;
-   }
-
-  function populateJoinInfo(container, records) {
-    var joinEl = container.querySelector('[data-join-info]');
-    if (!joinEl || !records || records.length === 0) return;
-
-    var rec = records[0];
-    var contact = rec.contact || {};
-    var membership = rec.membership || {};
-
-    var html = '<div class="join-info" style="font-size:var(--text-sm);">';
-    if (contact.name) html += '<p><strong>Name:</strong> ' + escapeHtml(contact.name) + '</p>';
-    if (contact.country) html += '<p><strong>Country:</strong> ' + escapeHtml(contact.country) + '</p>';
-    if (membership.relationship) html += '<p><strong>Relationship:</strong> ' + escapeHtml(formatRelationship(membership.relationship)) + '</p>';
-    if (rec.createdAt) html += '<p><strong>Joined:</strong> ' + escapeHtml(formatDate(rec.createdAt)) + '</p>';
-    html += '</div>';
-    joinEl.innerHTML = html;
-   }
-
   function preferenceRow(label, enabled, enabledLabel, disabledLabel) {
     var statusClass = enabled ? 'preference-list__status preference-list__status--on' : 'preference-list__status';
     var statusText = enabled ? enabledLabel : disabledLabel;
@@ -308,6 +226,7 @@
     }
     html += preferenceRow('Willing to help', membership.willingToHelp, 'Yes', 'Not currently');
     html += preferenceRow('Press story available', membership.pressStory, 'Yes, subject to discussion', 'Not currently');
+    html += preferenceRow('Feature testing', membership.betaTester, 'Early-access tester', 'Not enrolled');
     if (membership.expertise) {
       html += '<div class="preference-list__row"><dt>Expertise</dt><dd>' + escapeHtml(membership.expertise) + '</dd></div>';
     }
@@ -316,7 +235,7 @@
     }
     html += '</dl>';
     html += '<div class="cluster" style="margin-top:var(--space-4)"><button class="btn btn--secondary btn--sm" type="button" data-toggle-preferences>Edit preferences</button></div>';
-    html += '<form class="member-form-panel" data-preferences-form hidden><fieldset><legend>Update preferences</legend><label for="member-country">Country / region <span aria-hidden="true">*</span></label><select id="member-country" name="country" required autocomplete="country">' + memberCountryOptions((rec.contact || {}).country) + '</select><label for="member-display-name">Display name</label><input id="member-display-name" name="displayName" type="text" maxlength="80" value="' + escapeHtml(membership.displayName || window.ipaceMemberDefaultDisplayName || '') + '" placeholder="For example: Alex"><p class="form-hint">Shown with member experiences. It does not need to be unique. If left blank, we use the first name from your saved legal name.</p><label class="check-label"><input name="contact" type="checkbox"' + (consents.contact ? ' checked' : '') + '> Receive group contact</label><label class="check-label"><input name="anonymisedAnalysis" type="checkbox"' + (consents.anonymisedAnalysis ? ' checked' : '') + '> Allow my anonymised vehicle and evidence data in aggregate statistics</label><label class="check-label"><input name="willingToHelp" type="checkbox"' + (membership.willingToHelp ? ' checked' : '') + '> I would like to help the group</label><label class="check-label"><input name="pressStory" type="checkbox"' + (membership.pressStory ? ' checked' : '') + '> I have a story I would be happy to discuss with the press</label><label for="member-expertise">Relevant expertise or experience</label><textarea id="member-expertise" name="expertise" maxlength="500" rows="3" placeholder="For example: solicitor, EV mechanic, battery engineer, journalist, or community organiser">' + escapeHtml(membership.expertise || '') + '</textarea><p class="form-hint">This records interest only. We would discuss your story with you before sharing anything.</p></fieldset><div class="cluster"><button class="btn btn--primary btn--sm" type="submit">Save changes</button><button class="btn btn--secondary btn--sm" type="button" data-close-preferences>Cancel</button></div><p class="form-hint" data-form-status role="status" aria-live="polite"></p></form>';
+    html += '<form class="member-form-panel" data-preferences-form hidden><fieldset><legend>Update preferences</legend><label for="member-country">Country / region <span aria-hidden="true">*</span></label><select id="member-country" name="country" required autocomplete="country">' + memberCountryOptions((rec.contact || {}).country) + '</select><label for="member-display-name">Display name</label><input id="member-display-name" name="displayName" type="text" maxlength="80" value="' + escapeHtml(membership.displayName || window.ipaceMemberDefaultDisplayName || '') + '" placeholder="For example: Alex"><p class="form-hint">Shown with member experiences. It does not need to be unique. If left blank, we use the first name from your saved legal name.</p><label class="check-label"><input name="contact" type="checkbox"' + (consents.contact ? ' checked' : '') + '> Receive group contact</label><label class="check-label"><input name="anonymisedAnalysis" type="checkbox"' + (consents.anonymisedAnalysis ? ' checked' : '') + '> Allow my anonymised vehicle and evidence data in aggregate statistics</label><label class="check-label"><input name="willingToHelp" type="checkbox"' + (membership.willingToHelp ? ' checked' : '') + '> I would like to help the group</label><label class="check-label"><input name="pressStory" type="checkbox"' + (membership.pressStory ? ' checked' : '') + '> I have a story I would be happy to discuss with the press</label><label class="check-label"><input name="betaTester" type="checkbox"' + (membership.betaTester ? ' checked' : '') + '> I want to try new member features before wider release</label><p class="form-hint">We may invite you to test a feature, but this does not guarantee early access.</p><label for="member-expertise">Relevant expertise or experience</label><textarea id="member-expertise" name="expertise" maxlength="500" rows="3" placeholder="For example: solicitor, EV mechanic, battery engineer, journalist, or community organiser">' + escapeHtml(membership.expertise || '') + '</textarea><p class="form-hint">This records interest only. We would discuss your story with you before sharing anything.</p></fieldset><div class="cluster"><button class="btn btn--primary btn--sm" type="submit">Save changes</button><button class="btn btn--secondary btn--sm" type="button" data-close-preferences>Cancel</button></div><p class="form-hint" data-form-status role="status" aria-live="polite"></p></form>';
     preferencesEl.innerHTML = html;
    }
 
@@ -345,10 +264,6 @@
 
   function renderMemberData(container, data) {
     hideMemberGate(container);
-    var vehicleContainer = container.querySelector('[data-vehicle-container]');
-    if (vehicleContainer && data.vehicleRecords) populateVehicleRecords(vehicleContainer, data.vehicleRecords, data.batteryReadings || []);
-    var joinContainer = container.querySelector('[data-join-container]');
-    if (joinContainer && data.joinRecords) populateJoinInfo(joinContainer, data.joinRecords);
     populatePreferences(container, data.joinRecords || []);
     container.dataset.memberData = JSON.stringify(data);
     document.dispatchEvent(new CustomEvent('member:data', { detail: { container: container, data: data } }));
@@ -373,6 +288,7 @@
     }).then(function (res) {
       if (res.noToken) throw new Error('TOKEN_UNAVAILABLE');
       if (!window.ipaceIdentityUser || window.ipaceIdentityUser.uid !== expectedUID) return;
+      if (res.headers) container.dataset.errorTrace = res.headers.get('X-Trace-Id') || '';
       if (res.status === 401 || res.status === 403) {
         reportAuthDiagnostic('member-verification', res.status === 401 && tokenRetried ? 'unauthorized-after-refresh' : 'access-rejected');
         showMemberError(container, 'Your browser still has a sign-in session, but we could not verify it with the member service. Please try again.');
@@ -601,11 +517,12 @@
     });
   }
 
-  function adminAuthorizationRequest(forceRefresh) {
+  function adminAuthorizationRequest(forceRefresh, evidence) {
     return getIdentityToken(forceRefresh).then(function (token) {
       if (!token) return { noToken: true };
       var headers = authTraceHeaders();
       headers.Authorization = 'Bearer ' + token;
+      if (evidence) return fetch('/api/admin/evidence', { headers: headers, cache: 'no-store' });
       return fetch('/api/admin/authorize', { headers: headers });
     });
   }
@@ -614,7 +531,7 @@
     if (container.hasAttribute('data-admin-data-required')) {
       return adminDataRequest(forceRefresh);
     }
-    return adminAuthorizationRequest(forceRefresh);
+    return adminAuthorizationRequest(forceRefresh, container.hasAttribute('data-admin-evidence'));
   }
 
   function renderAdminData(container, data) {
@@ -653,6 +570,7 @@
     }).then(function (res) {
       if (res.noToken) throw new Error('TOKEN_UNAVAILABLE');
       if (!window.ipaceIdentityUser || window.ipaceIdentityUser.uid !== expectedUID) return;
+      if (res.headers) container.dataset.errorTrace = res.headers.get('X-Trace-Id') || '';
       if (res.status === 401) {
         reportAuthDiagnostic('admin-verification', tokenRetried ? 'unauthorized-after-refresh' : 'access-rejected');
         return showAdminError(container, 'Your browser still has a sign-in session, but we could not verify it with the administrator service. Please try again.');
@@ -662,7 +580,9 @@
         return showAdminOnlyGate(container);
       }
       if (!res.ok) throw new Error('SERVER_' + res.status);
-      return res.json().then(function (data) { renderAdminData(container, data); });
+      return res.json().then(function (data) {
+        if (window.ipaceIdentityUser && window.ipaceIdentityUser.uid === expectedUID) renderAdminData(container, data);
+      });
     }).catch(function (err) {
       if (!window.ipaceIdentityUser || window.ipaceIdentityUser.uid !== expectedUID) return;
       console.warn('[member-auth] Failed to verify admin auth:', err);
@@ -780,7 +700,7 @@
         var deleteForm = deleteConfirmationPanel.querySelector('[data-delete-form]');
         deleteForm.elements.id.value = remove.dataset.deleteId;
         deleteForm.elements.confirmation.value = '';
-        deleteConfirmationPanel.querySelector('[data-delete-copy]').innerHTML = '<strong>Delete ' + escapeHtml(remove.dataset.deleteLabel) + '?</strong> This is a soft delete: it is removed from your account and anonymised totals, but retained securely for recovery. Type <strong>DELETE</strong> to confirm.';
+        deleteConfirmationPanel.querySelector('[data-delete-copy]').innerHTML = '<strong>Delete ' + escapeHtml(remove.dataset.deleteLabel) + '?</strong> The vehicle is removed from your account and group totals. The vehicle record is retained for recovery. Saved journeys and their summary are permanently deleted. Type <strong>DELETE</strong> to confirm.';
         deleteConfirmationPanel.hidden = false;
         var vehicleEditor = list.querySelector('[data-vehicle-edit-panel]');
         if (vehicleEditor) vehicleEditor.hidden = true;
@@ -818,6 +738,7 @@
       payload.willingToHelp = form.elements.willingToHelp.checked;
       payload.expertise = form.elements.expertise.value;
       payload.pressStory = form.elements.pressStory.checked;
+      payload.betaTester = form.elements.betaTester.checked;
     } else {
       new FormData(form).forEach(function (value, key) { payload[key] = value; });
     }

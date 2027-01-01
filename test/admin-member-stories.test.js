@@ -16,6 +16,9 @@ test('member story admin workspace is paged, filterable and supports bulk archiv
   assert.match(js, /Approve selected/);
   assert.match(js, /Publish selected/);
   assert.match(js, /Archive selected/);
+  assert.match(js, /Delete selected/);
+  assert.match(js, /data-confirm-bulk-delete/);
+  assert.match(js, /Type DELETE to delete selected experiences/);
   assert.doesNotMatch(js, /data-bulk-action" aria-label/);
   var editor = fs.readFileSync(path.join(root, 'src/assets/js/admin-member-story-edit.js'), 'utf8');
   assert.match(editor, /Share clicks by platform/);
@@ -24,9 +27,13 @@ test('member story admin workspace is paged, filterable and supports bulk archiv
   assert.match(editor, /Sentiment:/);
   assert.match(editor, /findStory\(page \+ 1\)/);
   assert.match(js, /btn--danger btn--sm" data-bulk-action="archive"/);
+  assert.match(editor, /Markdown reference/);
+  assert.match(editor, /Copy Markdown/);
+  assert.match(editor, /story-media:/);
   assert.match(go, /hasNext/);
   assert.match(go, /query.Get\("status"\)/);
-  assert.match(go, /input.Action == "archive" \|\| input.Action == "approve" \|\| input.Action == "publish"/);
+  assert.match(go, /input.Action == "archive" \|\| input.Action == "approve" \|\| input.Action == "publish" \|\| input.Action == "delete"/);
+  assert.match(go, /input.Action == "delete" && input.Confirmation != deleteConfirmation/);
 });
 
 test('public story sharing provides platform actions and records platform click context', function () {
@@ -37,7 +44,7 @@ test('public story sharing provides platform actions and records platform click 
   }
   assert.match(js, /navigator\.share/);
   assert.match(js, /platform: platform \|\| ''/);
-  assert.match(js, /Owners’ story/);
+  assert.doesNotMatch(js, /Owners’ story/);
   assert.match(js, /Read this story/);
   assert.match(js, /An I-PACE owner story/);
   assert.match(go, /SharePlatforms map\[string\]int/);

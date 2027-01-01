@@ -15,7 +15,7 @@
     <div data-database-error hidden>
       <p class="join-result__error"><strong>We could not save your join form just now.</strong>
       Please try again or contact
-      <a href="mailto:contact@ipace-owners.org">contact@ipace-owners.org</a>.</p>
+      <a href="mailto:{{ mailboxes.support }}">{{ mailboxes.support }}</a>.</p>
     </div>
 
     <div data-registration-guest hidden>
@@ -30,8 +30,9 @@
           When it arrives, use the secure button in the email to verify your account and sign in.
         </p>
         <p>
-          Once signed in, you can add your vehicles and their data, and access all the
-          features available to members.
+          Once signed in, check your preferences in your account. If you own an I-PACE,
+          open <strong>Vehicles</strong> and choose <strong>Add vehicle</strong> to register it
+          with its VIN or registration number, even if it’s fault-free.
         </p>
         <p class="join-result__note">
           Delivery can sometimes be delayed or filtered. Check your spam or junk folder,
@@ -42,7 +43,7 @@
       <div data-registration-error hidden>
         <p class="join-result__error"><strong>Your join details were saved, but we couldn't send your sign-in link.</strong></p>
         <p class="text-muted">Use the <strong>Sign in</strong> button in the header, or email us at
-        <a href="mailto:contact@ipace-owners.org">contact@ipace-owners.org</a>.</p>
+        <a href="mailto:{{ mailboxes.support }}">{{ mailboxes.support }}</a>.</p>
       </div>
     </div>
   </div>

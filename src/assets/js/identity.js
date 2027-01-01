@@ -87,12 +87,14 @@
 		window.fetch('/api/auth-diagnostics', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', 'X-Ipace-Auth-Trace': authTrace },
-			body: JSON.stringify({ traceCode: authTrace, stage: stage, outcome: outcome }),
+			body: JSON.stringify({ traceCode: authTrace, stage: stage, outcome: outcome,
+				landingPath: window.location.pathname === '/member/account/' ? '/member/account/' : undefined }),
 			keepalive: true
 		}).catch(function () {});
 	};
 
 	function withAuthTrace(message) {
+		if (window.ipaceErrorPanel) return message;
 		return message + ' If you contact us, please quote sign-in code ' + authTrace + ' and the approximate time.';
 	}
 
@@ -196,8 +198,30 @@
 
 	function setAllMagicLinkStatuses(message, tone) {
 		document.querySelectorAll('[data-magic-link-status]').forEach(function (status) {
-			status.textContent = message;
+			if (tone === 'error' && window.ipaceErrorPanel) window.ipaceErrorPanel(status, message);
+			else status.textContent = message;
 			status.style.color = tone === 'error' ? 'var(--color-danger)' : 'var(--color-text-muted)';
+		});
+	}
+
+	function rememberSignInEmail(email) {
+		try {
+			if (email) window.localStorage.setItem('ipaceEmailForSignIn', email);
+			else window.localStorage.removeItem('ipaceEmailForSignIn');
+		} catch {
+			// Browsers can block storage. The recipient can still confirm the address.
+		}
+	}
+
+	function showEmailConfirmation(active) {
+		document.querySelectorAll('[data-auth-login-gate] [data-confirm-copy]').forEach(function (element) {
+			if (active) {
+				element.dataset.requestCopy = element.textContent;
+				element.textContent = element.dataset.confirmCopy;
+			} else if (element.dataset.requestCopy) {
+				element.textContent = element.dataset.requestCopy;
+				delete element.dataset.requestCopy;
+			}
 		});
 	}
 
@@ -205,12 +229,17 @@
 		if (!auth || !pendingEmailLinkUrl) {
 			return Promise.resolve(false);
 		}
-		var email = window.localStorage.getItem('ipaceEmailForSignIn') || '';
+		var email = '';
+		try {
+			email = window.localStorage.getItem('ipaceEmailForSignIn') || '';
+		} catch {
+			// Use the same confirmation step as a link opened on another device.
+		}
 
 		function signInWithEmailLink(emailAddress) {
 			window.ipaceReportAuthDiagnostic('email-link-completion', 'started');
 			return auth.signInWithEmailLink(emailAddress, pendingEmailLinkUrl).then(function () {
-				window.localStorage.removeItem('ipaceEmailForSignIn');
+				rememberSignInEmail('');
 				pendingEmailLinkUrl = '';
 				window.ipaceIdentityLinkCompleted = true;
 				clearAuthQuery();
@@ -221,16 +250,14 @@
 
 		email = email.trim();
 		if (!email) {
-			setAllMagicLinkStatuses('Enter the email address that received this link to finish signing in.', 'info');
-			document.querySelectorAll('[data-magic-link-form] input[name="email"]').forEach(function (input) {
-				input.focus();
-			});
+			showEmailConfirmation(true);
+			window.ipaceReportAuthDiagnostic('email-link-completion', 'email-required');
 			return Promise.resolve(false);
 		}
 
 		return signInWithEmailLink(email).catch(function (err) {
 			console.warn('[identity.js] Email-link sign-in failed.', err);
-			window.localStorage.removeItem('ipaceEmailForSignIn');
+			rememberSignInEmail('');
 			pendingEmailLinkUrl = '';
 			window.ipaceReportAuthDiagnostic('email-link-completion', 'failed');
 			setAllMagicLinkStatuses(withAuthTrace('We could not finish sign-in with that link. Request a new sign-in link using the email address that received it.'), 'error');
@@ -245,8 +272,9 @@
 		setMagicLinkStatus(form, 'Completing sign-in...', 'info');
 		window.ipaceReportAuthDiagnostic('email-link-completion', 'started');
 		return auth.signInWithEmailLink(email, pendingEmailLinkUrl).then(function () {
-			window.localStorage.removeItem('ipaceEmailForSignIn');
+			rememberSignInEmail('');
 			pendingEmailLinkUrl = '';
+			showEmailConfirmation(false);
 			window.ipaceIdentityLinkCompleted = true;
 			clearAuthQuery();
 			window.ipaceReportAuthDiagnostic('email-link-completion', 'completed');
@@ -255,6 +283,7 @@
 		}).catch(function (err) {
 			console.warn('[identity.js] Email-link sign-in failed from form.', err);
 			pendingEmailLinkUrl = '';
+			showEmailConfirmation(false);
 			window.ipaceReportAuthDiagnostic('email-link-completion', 'failed');
 			setMagicLinkStatus(form, withAuthTrace('We could not finish sign-in with that link. Request a new sign-in link using the email address that received it.'), 'error');
 			clearAuthQuery();
@@ -361,10 +390,12 @@
 
 	window.ipaceGetIdentityToken = getIdentityToken;
 
-	function setMagicLinkStatus(form, message, tone) {
+	function setMagicLinkStatus(form, message, tone, traceID) {
 		var status = form.querySelector('[data-magic-link-status]');
 		if (!status) return;
-		status.textContent = message;
+		if (tone === 'error' && window.ipaceErrorPanel && traceID !== false) {
+			window.ipaceErrorPanel(status, message, traceID);
+		} else status.textContent = message;
 		status.style.color = tone === 'error' ? 'var(--color-danger)' : 'var(--color-text-muted)';
 	}
 
@@ -377,7 +408,7 @@
 				var email = emailInput ? emailInput.value.trim() : '';
 
 				if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-					setMagicLinkStatus(form, 'Enter a valid email address.', 'error');
+					setMagicLinkStatus(form, 'Enter a valid email address.', 'error', false);
 					if (emailInput) emailInput.focus();
 					return;
 				}
@@ -389,7 +420,7 @@
 
 				if (submitBtn) submitBtn.disabled = true;
 				setMagicLinkStatus(form, 'Checking registration and requesting a sign-in link...', 'info');
-				window.localStorage.setItem('ipaceEmailForSignIn', email);
+				rememberSignInEmail(email);
 				window.ipaceReportAuthDiagnostic('magic-link-request', 'started');
 
 				fetch('/api/send-magic-link', {
@@ -399,7 +430,9 @@
 				}).then(function (res) {
 					return res.json().catch(function () { return {}; }).then(function (data) {
 						if (!res.ok || !data.ok) {
-							throw new Error(data && data.error ? data.error : 'Could not send sign-in link');
+							var failure = new Error('Could not send sign-in link');
+							failure.traceId = data.traceId || (res.headers && res.headers.get('X-Trace-Id'));
+							throw failure;
 						}
 						window.ipaceReportAuthDiagnostic('magic-link-request', 'accepted');
 						setMagicLinkStatus(form, 'If this email address is registered, a secure sign-in link will be sent. You can return here after opening it.', 'info');
@@ -407,7 +440,7 @@
 				}).catch(function (err) {
 					console.warn('[identity.js] Magic link request failed.', err);
 					window.ipaceReportAuthDiagnostic('magic-link-request', 'failed');
-					setMagicLinkStatus(form, withAuthTrace('We could not send a sign-in link right now. Please try again or contact us.'), 'error');
+					setMagicLinkStatus(form, withAuthTrace('We could not send a sign-in link. Please try again.'), 'error', err.traceId);
 				}).finally(function () {
 					if (submitBtn) submitBtn.disabled = false;
 				});
@@ -467,7 +500,7 @@
 						throw new Error(data && data.error ? data.error : 'Database submission failed');
 					}
 					if (email && data.magicLinkSent && !data.signedIn) {
-						window.localStorage.setItem('ipaceEmailForSignIn', email);
+						rememberSignInEmail(email);
 					}
 					showDatabaseSaved(result, data.id);
 					showRegistrationState(result, data);

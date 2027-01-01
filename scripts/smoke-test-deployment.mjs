@@ -1,3 +1,4 @@
+import { checkHostingPolicy } from './hosting-policy.mjs';
 import { checkAuthLinkRedirect } from './auth-link-redirect-smoke.mjs';
 
 const rawBaseUrl = process.env.SMOKE_BASE_URL;
@@ -36,6 +37,9 @@ async function fetchText(path) {
   const res = await fetch(target, { redirect: 'follow' });
   if (!res.ok) {
     throw new Error(`${path} returned ${res.status} from ${target}`);
+  }
+  if (baseUrl.protocol === 'https:' && ['/', '/member/account/', '/admin/marketing-messages/'].includes(path)) {
+    checkHostingPolicy(path, res.headers);
   }
   return res.text();
 }
@@ -78,6 +82,9 @@ async function main() {
   assertIncludes(account, 'data-magic-link-form', 'account page');
   assertNotIncludes(account, 'data-identity-open', 'account page');
 
+  const admin = await fetchText('/admin/marketing-messages/');
+  assertIncludes(admin, 'data-admin-content hidden', 'signed-out admin page');
+
   const vehicle = await fetchText('/member/submit-vehicle-data/');
   assertIncludes(vehicle, 'data-magic-link-form', 'vehicle page');
 
@@ -87,6 +94,12 @@ async function main() {
   const storyPath = '/member-stories/smoke-story-slug-Av9rBPh9/';
   const storyPage = await fetchText(storyPath);
   assertIncludes(storyPage, 'data-public-stories', `published story route ${storyPath}`);
+
+  for (const html of [publicStories, storyPage]) {
+    assertIncludes(html, 'property="og:title" content="Owners’ stories', 'story social title');
+    assertIncludes(html, 'name="twitter:title" content="Owners’ stories', 'story card title');
+    assertNotIncludes(html, 'Page Not Found', 'public story HTML');
+  }
 
   const identityJs = await fetchText('/assets/js/identity.js');
   assertIncludes(identityJs, '/api/send-magic-link', 'identity.js');
@@ -126,16 +139,23 @@ async function main() {
     throw new Error(`upsert-service-event unauthenticated returned ${eventUnauthenticated.status}, expected 401`);
   }
 
-  const publicStats = await fetch(url('/api/public-stats'));
+  const publicStats = await fetch(url('/api/public-stats?v=7'));
   if (!publicStats.ok) {
     throw new Error(`public-stats returned ${publicStats.status}, expected 200`);
   }
   const publicStatsData = await publicStats.json();
-  if (publicStatsData.schemaVersion !== 6) {
-    throw new Error(`public-stats returned schema ${publicStatsData.schemaVersion}, expected 6`);
+  if (publicStatsData.schemaVersion !== 7) {
+    throw new Error(`public-stats returned schema ${publicStatsData.schemaVersion}, expected 7`);
   }
   if (!Number.isFinite(publicStatsData.joinedOwners)) {
     throw new Error('public-stats did not return a numeric joinedOwners aggregate');
+  }
+
+  for (const key of ['modalReportedSoh', 'sohByMileage', 'sohByModelYear', 'sohByModelYearAndMileage']) {
+    if (!Array.isArray(publicStatsData[key])) throw new Error(`public-stats missing ${key} array`);
+  }
+  if (publicStatsData.vehiclesWithSoh > 0 && !Number.isFinite(publicStatsData.medianReportedSoh)) {
+    throw new Error('public-stats did not return the median for eligible readings');
   }
 
   console.log(`Smoke tests passed for ${baseUrl.toString()}`);

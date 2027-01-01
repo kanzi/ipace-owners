@@ -9,7 +9,8 @@ campaign_media_work_retention_days = 30
 instagram_publishing_enabled = false
 
 member_feature_access = {
-  member-experiences = "admin,member-experiences-preview"
+  owners-stories     = "public"
+  incontrol-journeys = "all"
 }
 # instagram_user_id          = "17841400000000000"
 # instagram_graph_api_version = "vNN.0"
@@ -29,15 +30,15 @@ firebase_project_display_name = "I-PACE Owners"
 # gcp_folder_id     = "replace-with-folder-id"
 # billing_account   = "000000-000000-000000"
 
-github_owner = "dgem"
+github_owner = "kanzi"
 github_repo  = "ipace-owners"
 
 # dan@kanzi.co.uk is always included by the shared module and resolved to this
 # environment's UID after sign-in. Add any further admins here; the set is authoritative.
 manage_firebase_admins = true
-firebase_admin_users = {
-  # another_admin = "person@example.org"
-}
+# firebase_admin_users = {
+#   # another_admin = "person@example.org"
+# }
 
 allowed_origins = "https://ipace-owners.org,https://www.ipace-owners.org"
 site_url        = "https://ipace-owners.org/member/account/"
@@ -51,6 +52,12 @@ firebase_auth_email_action_domain = "ipace-owners.org"
 
 # Set RESEND_API_KEY in the shell when OpenTofu manages a Resend domain or adds a
 # `resend-api-key` Secret Manager version.
+
+# Set only after adding a version of resend-webhook-secret to Secret Manager.
+resend_webhook_enabled = false
+# Publish each mailbox only after testing access and delivery.
+support_inbox_ready = false
+privacy_inbox_ready = false
 
 resend_from           = "I-PACE Owners <members@ipace-owners.org>"
 resend_reply_to       = "contact@ipace-owners.org"
@@ -75,3 +82,10 @@ manage_github_actions = true
 # A local apply creates or rotates versions from any exported VIN_PEPPER,
 # RESEND_API_KEY, IDEAL_POSTCODES_API_KEY, or INSTAGRAM_ACCESS_TOKEN value.
 # Unset values are skipped and never enter OpenTofu state.
+
+# After Cloud DNS delegation and Resend Forge activation for each sending domain,
+# use only the exact label returned for that domain. Empty keeps legacy sending.
+# resend_forge_labels = {
+#   staging    = "mail" # mail.stage.ipace-owners.org
+#   production = "mail" # only if Resend confirms mail.ipace-owners.org
+# }

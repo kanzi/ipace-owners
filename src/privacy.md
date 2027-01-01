@@ -12,11 +12,23 @@ website. We will update it when our services or data use materially change.
 
 ## Who is responsible for your data
 
-The I-PACE Owners' Advocacy Group is an informal, UK-led owners' initiative and is the
+The I-PACE Owners' Advocacy Group is the
 controller for personal data submitted through this website.
 
 For privacy questions or requests, email
-[contact@ipace-owners.org](mailto:contact@ipace-owners.org).
+[{{ mailboxes.privacy }}](mailto:{{ mailboxes.privacy }}).
+
+## Bug reports and feature requests
+
+We store your description, feedback type, replies, timestamps, site area and available sign-in and request
+references in a private support inbox. These help administrators investigate problems.
+Only the account that opened a member conversation and authorised administrators can read
+and reply to it. A saved link alone does not grant access.
+
+If you cannot sign in, you can send a sign-in problem with a reply email address. An
+administrator may email you about it. This does not give anyone access to an account or a
+conversation. To diagnose sign-in problems we record the site and recognised sign-in paths
+with a support reference. We exclude link parameters and sign-in codes from these diagnostics.
 
 ## Data we collect
 
@@ -30,6 +42,32 @@ Depending on what you choose to provide, we may collect:
   an administrator's separate identity-verification decision.
 - Vehicle registration, country, model year, mileage, ownership dates, and the final six
   characters of a VIN.
+- **Save Privately** links InControl journeys to your account and vehicle. If you choose this, we keep
+  numbered journeys with duration, charge limit and available distance, average
+  speed, energy used and energy regenerated. Keyed hashes let us match overlapping
+  exports and group trips by day. We use city or address labels in your browser to
+  match return journeys. We store a number linking the legs of each matched return. These records are personal data. Your original
+  files, locations, exact dates, clock times and changeover date stay on your device.
+  We can associate trips with one another and with your car.
+  Delete saved journeys or the vehicle to remove these records.
+- **Share my results** sends counts of trips, days and top-ups by charge limit,
+  whether distances were estimated, and return journey comparisons at fixed reserves.
+  We check your sign-in. The shared record contains no account or vehicle ID,
+  trip identifiers or individual journeys. Request logs and distinctive totals
+  could still identify you. Admins see group totals.
+- Optional driving research groups five or more trips by starting country, whether
+  the end country differs, season across years and charge limit. We store counts,
+  duration and totals for distance, energy used and regenerated, speed, temperature
+  and elevation changes where available, plus the latest measured battery health
+  in five-point bands. Countries are read locally from address endings. Unknown
+  values stay unknown. No coordinates, journey dates or submission date are added
+  to the research record. Hosting logs and database metadata can include times.
+- Your browser keeps a random private code for each car you share. We receive it
+  separately and store its hash to replace or withdraw your counts and any research statistics. Keep a copy
+  under **Save options**. Anyone with calculator access and the code
+  can change or withdraw your contribution. Use it on a new device to avoid duplicates.
+  We can’t recover it from your account. Saving or deleting private records leaves
+  shared counts unchanged. Withdraw before deleting your car or account.
 - Battery State of Health readings, measurement dates, mileage, and source.
 - Service, fault, repair, recall, and inspection records, including notes, campaigns,
   status, service-provider name and postcode, fix duration, courtesy vehicle information,
@@ -90,6 +128,10 @@ identifying details. AI classifications do not determine any member's rights or 
 We do not use your information for solely automated decisions or profiling that produces
 legal or similarly significant effects.
 
+### Press coverage
+
+We publish links, bylines and summaries of relevant reporting. We keep professional contact details and outreach notes in the admin workspace. When an administrator requests an AI draft, Google Vertex AI processes the article text or a supplied excerpt. We do not save the source text in the press register.
+
 ## Who processes or receives data
 
 We use service providers to operate the site:
@@ -97,7 +139,7 @@ We use service providers to operate the site:
 - **Google Cloud and Firebase** provide hosting, authentication, Cloud Functions, structured
   storage, logs, and security services.
 - **Resend** processes email addresses and delivery information when it sends sign-in links
-  or consented group emails.
+  or consented group emails. For mass mailings we share eligible email addresses with Resend Contacts to manage delivery and unsubscribes. We do not upload names or vehicle details to the mailing list. When you unsubscribe through Resend, we use your email address to turn off group emails in your member preferences. You can still request a sign-in link. Administrators can see delivery problems, including the affected address and whether the email was a sign-in link. We schedule delivery records for deletion 30 days after the last new event. We keep a separate block against an email fingerprint after a permanent bounce or spam complaint to prevent further marketing.
 
 These providers process data under their own data-protection and security terms. Their
 services may involve processing outside the UK. Where UK data-protection law restricts a
@@ -160,7 +202,7 @@ Depending on the circumstances and lawful basis, you may have rights to:
 - Receive eligible data you provided in a structured, commonly used, machine-readable format.
 
 These rights are not absolute in every situation. Contact us at
-[contact@ipace-owners.org](mailto:contact@ipace-owners.org) and we will respond in line with
+[{{ mailboxes.privacy }}](mailto:{{ mailboxes.privacy }}) and we will respond in line with
 applicable data-protection law. We may need to verify your identity before acting.
 
 If you are unhappy with our response, you can complain to the

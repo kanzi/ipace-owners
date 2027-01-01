@@ -22,12 +22,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: functions/firebase-go/go.mod
           cache-dependency-path: functions/firebase-go/go.sum
@@ -50,6 +50,8 @@ jobs:
 
       - name: Build site
         env:
+          SUPPORT_INBOX_READY: ${{ vars.SUPPORT_INBOX_READY_PRODUCTION }}
+          PRIVACY_INBOX_READY: ${{ vars.PRIVACY_INBOX_READY_PRODUCTION }}
           FIREBASE_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY_PRODUCTION }}
           FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN_PRODUCTION }}
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PRODUCTION_PROJECT_ID }}
@@ -58,7 +60,7 @@ jobs:
         run: make build
 
       - id: gcp-auth
-        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         with:
           project_id: ${{ vars.FIREBASE_PRODUCTION_PROJECT_ID }}
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER_PRODUCTION }}
@@ -99,7 +101,7 @@ jobs:
           SNAPSHOT_BUCKET: ${{ vars.SNAPSHOT_BUCKET_PRODUCTION }}
           CAMPAIGN_MEDIA_BUCKET: ${{ vars.CAMPAIGN_MEDIA_BUCKET_PRODUCTION }}
           MEMBER_STORY_MEDIA_BUCKET: ${{ vars.MEMBER_STORY_MEDIA_BUCKET_PRODUCTION }}
-          MEMBER_FEATURE_ACCESS: ${{ vars.MEMBER_FEATURE_ACCESS_PRODUCTION || '{"member-experiences":"admin,member-experiences-preview"}' }}
+          MEMBER_FEATURE_ACCESS: ${{ vars.MEMBER_FEATURE_ACCESS_PRODUCTION || '{"owners-stories":"public"}' }}
           VEO_LOCATION: ${{ vars.VEO_LOCATION_PRODUCTION }}
           VEO_MODEL_ID: ${{ vars.VEO_MODEL_ID_PRODUCTION }}
           SEED_NEXT_STEPS_SURVEY: "true"
@@ -107,6 +109,12 @@ jobs:
           ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS_PRODUCTION }}
           FIREBASE_EMAIL_CONTINUE_URL: ${{ vars.FIREBASE_EMAIL_CONTINUE_URL_PRODUCTION }}
           FIREBASE_EMAIL_LINK_DOMAIN: ${{ vars.FIREBASE_EMAIL_LINK_DOMAIN_PRODUCTION }}
+          RESEND_BROADCASTS: "true"
+          # Existing I-PACE consented member segments, reserved for this app.
+          RESEND_SMALL_SEGMENT_ID: "10fed213-7ad8-4d0b-bd78-19666e125a7d"
+          RESEND_MEMBER_SEGMENT_ID: "2a81c0ed-669d-4faa-80b6-1cf4432d01f7"
+          RESEND_SUPPORT_REPLY_TO: ${{ vars.SUPPORT_INBOX_READY_PRODUCTION == 'true' && 'support@ipace-owners.org' || '' }}
+          RESEND_WEBHOOK_ENABLED: ${{ vars.RESEND_WEBHOOK_ENABLED_PRODUCTION }}
           RESEND_FROM: ${{ vars.RESEND_FROM_PRODUCTION }}
           RESEND_REPLY_TO: ${{ vars.RESEND_REPLY_TO_PRODUCTION }}
           RESEND_ASSET_BASE_URL: ${{ vars.RESEND_ASSET_BASE_URL_PRODUCTION }}

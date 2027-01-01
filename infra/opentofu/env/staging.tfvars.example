@@ -9,7 +9,8 @@ campaign_media_work_retention_days = 30
 instagram_publishing_enabled = false
 
 member_feature_access = {
-  member-experiences = "all"
+  owners-stories     = "public"
+  incontrol-journeys = "all"
 }
 # instagram_user_id          = "17841400000000000"
 # instagram_graph_api_version = "vNN.0"
@@ -29,15 +30,15 @@ firebase_project_display_name = "I-PACE Owners Staging"
 # gcp_folder_id     = "replace-with-folder-id"
 # billing_account   = "000000-000000-000000"
 
-github_owner = "dgem"
+github_owner = "kanzi"
 github_repo  = "ipace-owners"
 
 # dan@kanzi.co.uk is always included by the shared module and resolved to this
 # environment's UID after sign-in. Add any further admins here; the set is authoritative.
 manage_firebase_admins = true
-firebase_admin_users = {
-  # another_admin = "person@example.org"
-}
+# firebase_admin_users = {
+#   # another_admin = "person@example.org"
+# }
 
 allowed_origins = "https://stage.ipace-owners.org,http://localhost:8080,http://localhost:5000"
 site_url        = "https://stage.ipace-owners.org/member/account/"
@@ -49,8 +50,8 @@ site_url        = "https://stage.ipace-owners.org/member/account/"
 firebase_auth_email_domain        = "auth.stage.ipace-owners.org"
 firebase_auth_email_action_domain = "stage.ipace-owners.org"
 
-resend_from           = "I-PACE Owners Staging <members@stage.ipace-owners.org>"
-resend_reply_to       = "contact@ipace-owners.org"
+resend_from           = "I-PACE Owners Staging <contact@stage.ipace-owners.org>"
+resend_reply_to       = "contact@stage.ipace-owners.org"
 # Email clients need a durable public asset host. The staging custom domain does not serve
 # Hosting assets, so staging delivery deliberately reuses the canonical public hero.
 resend_asset_base_url = "https://ipace-owners.org"
@@ -75,3 +76,6 @@ manage_github_actions = true
 # A local apply creates or rotates versions from any exported VIN_PEPPER,
 # RESEND_API_KEY, IDEAL_POSTCODES_API_KEY, or INSTAGRAM_ACCESS_TOKEN value.
 # Unset values are skipped and never enter OpenTofu state.
+
+# Set only after adding a version of resend-webhook-secret to Secret Manager.
+resend_webhook_enabled = false

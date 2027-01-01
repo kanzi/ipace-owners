@@ -174,3 +174,7 @@ Update Node tests for browser wiring and Go tests for handlers. Required coverag
 
 - Run `make test`.
 - Run `make build`.
+
+## Mail routing and production delivery
+
+Derive the noreply sender from the configured Resend domain. For sign-in and registration replies prefer RESEND_SUPPORT_REPLY_TO and otherwise keep the existing RESEND_REPLY_TO. Never attach the human reply address to updates.
