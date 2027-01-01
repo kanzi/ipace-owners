@@ -39,7 +39,8 @@ test('the live magic-link journey is opt-in and does not retain sensitive diagno
   assert.match(spec, /'\/emails\/receiving'/);
   assert.match(spec, /test\.skip\(!hasLiveAuthConfiguration/);
   assert.match(spec, /magicLinkFromMessage/);
-  assert.match(spec, /Publish this experience and selected media on this website/);
+  assert.ok(spec.includes(`root.locator('input[name="websiteConsent"][type="checkbox"]').check()`));
+  assert.match(spec, /!story\.consent\?\.website/);
   assert.match(spec, /I own, or have permission to supply, uploaded media/);
   assert.match(spec, /This is true to the best of my knowledge/);
   assert.match(spec, /publication permissions and uploaded video reference/);
